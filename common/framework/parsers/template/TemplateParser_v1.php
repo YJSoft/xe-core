@@ -1,4 +1,7 @@
 <?php
+/* Adapted for XE and PHP 5.3 on 2026-11-29 from rhymix/rhymix@57157b24f.
+ * Copyright the original XE and Rhymix contributors. GPL-2.0-or-later; see COPYRIGHT.
+ */
 
 namespace Rhymix\Framework\Parsers\Template;
 
@@ -33,11 +36,11 @@ class TemplateParser_v1
 	 * @param Template $template
 	 * @return string
 	 */
-	public function convert(string $content, Template $template): string
+	public function convert($content, Template $template)
 	{
 		// Prepare default settings.
 		ini_set('pcre.jit', false);
-		$this->autoescape_config_exists = str_contains($content, '$this->config->autoescape = ');
+		$this->autoescape_config_exists = Template::contains($content, '$this->config->autoescape = ');
 		$this->source_type = preg_match('!^((?:m\.)?[a-z]+)/!', $template->relative_dirname, $matches) ? $matches[1] : null;
 		$this->template = $template;
 
@@ -67,7 +70,7 @@ class TemplateParser_v1
 		}
 
 		// prevent from calling directly before writing into file
-		$content = '<?php if (!defined("RX_VERSION")) exit();?>' . $content;
+		$content = '<?php if (!defined("__XE__")) exit();?>' . $content;
 
 		// restore curly braces from temporary entities
 		$content = self::_replaceTempEntities($content);
@@ -78,15 +81,15 @@ class TemplateParser_v1
 		}, $content);
 
 		// remove empty lines
-		$content = preg_replace([
+		$content = preg_replace(array(
 			'/>\<\?php } \?\>\n[\t\x20]*?(?=\n<!--)/',
 			'/\n[\t\x20]*?(?=\n<!--)/',
 			'/\n[\t\x20]+?\<\?php/',
-		], [
+		), array(
 			"><?php } ?>\n<?php echo \"\\n\"; ?>",
 			"\n<?php ?>",
 			"\n\t<?php",
-		], $content);
+		), $content);
 
 		return $content;
 	}
@@ -105,7 +108,7 @@ class TemplateParser_v1
 		// check rx-autoform attribute
 		if (preg_match('/\srx-autoform="([^">]*?)"/', $matches[1], $m1))
 		{
-			$autoform = toBool($m1[1]);
+			$autoform = Template::toBool($m1[1]);
 			$matches[1] = preg_replace('/\srx-autoform="([^">]*?)"/', '', $matches[1]);
 		}
 		else
@@ -157,13 +160,13 @@ class TemplateParser_v1
 		if ($autoform)
 		{
 			preg_match_all('/<(?:input|select)[^>]* name="(act|mid)"/is', $matches[2], $m2);
-			$missing_inputs = array_diff(['act', 'mid'], $m2[1]);
+			$missing_inputs = array_diff(array('act', 'mid'), $m2[1]);
 			if(is_array($missing_inputs))
 			{
 				$generatedHidden = '';
 				foreach($missing_inputs as $key)
 				{
-					$generatedHidden .= '<input type="hidden" name="' . $key . '" value="<?php echo $__Context->' . $key . ' ?? \'\'; ?>" />';
+					$generatedHidden .= '<input type="hidden" name="' . $key . '" value="<?php echo isset($__Context->' . $key . ') ? $__Context->' . $key . ' : \'\'; ?>" />';
 				}
 				$matches[2] = $generatedHidden . $matches[2];
 			}
@@ -226,7 +229,7 @@ class TemplateParser_v1
 
 		$src = preg_replace('@^(\./)+@', '', trim($match[1]));
 
-		$src = \RX_BASEURL . $this->template->relative_dirname . $src;
+		$src = \getScriptPath() . $this->template->relative_dirname . $src;
 		$src = str_replace('/./', '/', $src);
 
 		// for backward compatibility
@@ -276,9 +279,9 @@ class TemplateParser_v1
 		// list of self closing tags
 		$self_closing = array('area' => 1, 'base' => 1, 'basefont' => 1, 'br' => 1, 'hr' => 1, 'input' => 1, 'img' => 1, 'link' => 1, 'meta' => 1, 'param' => 1, 'frame' => 1, 'col' => 1);
 
-		$skip = sprintf('(?!%s)', implode('|', ['marquee']));
+		$skip = sprintf('(?!%s)', implode('|', array('marquee')));
 		$split_regex = "@(</?{$skip}[a-zA-Z](?>[^<>{}\"]+|<!--.*?-->.*?<!--.*?end-->|{[^}]*}|\"(?>'.*?'|.)*?\"|.)*?>)@s";
-		$nodes = preg_split($split_regex, $content, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
+		$nodes = preg_split($split_regex, $content, -1, PREG_SPLIT_DELIM_CAPTURE) ?: array();
 
 		for($idx = 1, $node_len = count($nodes); $idx < $node_len; $idx+=2)
 		{
@@ -307,7 +310,7 @@ class TemplateParser_v1
 						case 'cond':
 							if (preg_match('/^\$[\\\\\w\[\]\'":>-]+$/i', $expr))
 							{
-								$expr = "$expr ?? false";
+								$expr = "(isset($expr) ? $expr : false)";
 							}
 							$nodes[$idx - 1] .= "<?php if({$expr}){ ?>";
 							break;
@@ -398,7 +401,7 @@ class TemplateParser_v1
 		// {@ ... } or {$var} or {func(...)}
 		if($m[1])
 		{
-			if(preg_match('@^(\w+)\(@', $m[1], $mm) && (!function_exists($mm[1]) && !in_array($mm[1], ['isset', 'unset', 'empty'])))
+			if(preg_match('@^(\w+)\(@', $m[1], $mm) && (!function_exists($mm[1]) && !in_array($mm[1], array('isset', 'unset', 'empty'))))
 			{
 				return $m[0];
 			}
@@ -590,7 +593,7 @@ class TemplateParser_v1
 
 					if (preg_match('!^\\^/(.+)!', $attr['target'], $tmatches))
 					{
-						$pathinfo = pathinfo(\RX_BASEDIR . $tmatches[1]);
+						$pathinfo = pathinfo(\_XE_PATH_ . $tmatches[1]);
 						$fileDir = $pathinfo['dirname'];
 					}
 					else
@@ -674,14 +677,14 @@ class TemplateParser_v1
 						case 'js':
 							if($doUnload)
 							{
-								$result = vsprintf("Context::unloadFile('%s', '');", [$attr['target'] ?? '']);
+								$result = vsprintf("Context::unloadFile('%s', '');", array((isset($attr['target']) ? $attr['target'] : '')));
 							}
 							else
 							{
 								$metafile = isset($attr['target']) ? $attr['target'] : '';
-								$result = vsprintf("Context::loadFile(['%s', '%s', '%s', '%s']);", [
-									$attr['target'] ?? '', $attr['type'] ?? '', $isRemote ? $this->source_type : '', $attr['index'] ?? '',
-								]);
+								$result = vsprintf("Context::loadFile(array('%s', '%s', '%s', '%s'));", array(
+									(isset($attr['target']) ? $attr['target'] : ''), (isset($attr['type']) ? $attr['type'] : ''), $isRemote ? $this->source_type : '', (isset($attr['index']) ? $attr['index'] : ''),
+								));
 							}
 							break;
 						case 'css':
@@ -689,18 +692,18 @@ class TemplateParser_v1
 						case 'scss':
 							if($doUnload)
 							{
-								$result = vsprintf("Context::unloadFile('%s', '', '%s');", [
-									$attr['target'] ?? '', $attr['media'] ?? '',
-								]);
+								$result = vsprintf("Context::unloadFile('%s', '', '%s');", array(
+									(isset($attr['target']) ? $attr['target'] : ''), (isset($attr['media']) ? $attr['media'] : ''),
+								));
 							}
 							else
 							{
 								$metafile = isset($attr['target']) ? $attr['target'] : '';
 								$metavars = isset($attr['vars']) ? ($attr['vars'] ? self::_replaceVar($attr['vars']) : '') : '';
-								$result = vsprintf("Context::loadFile(['%s', '%s', '%s', '%s', %s]);", [
-									$attr['target'] ?? '', $attr['media'] ?? '', $isRemote ? $this->source_type : '', $attr['index'] ?? '',
-									isset($attr['vars']) ? ($attr['vars'] ? self::_replaceVar($attr['vars']) : '[]') : '[]',
-								]);
+								$result = vsprintf("Context::loadFile(array('%s', '%s', '%s', '%s', %s));", array(
+									(isset($attr['target']) ? $attr['target'] : ''), (isset($attr['media']) ? $attr['media'] : ''), $isRemote ? $this->source_type : '', (isset($attr['index']) ? $attr['index'] : ''),
+									isset($attr['vars']) ? ($attr['vars'] ? self::_replaceVar($attr['vars']) : 'array()') : 'array()',
+								));
 							}
 							break;
 					}
@@ -727,7 +730,7 @@ class TemplateParser_v1
 					{
 						foreach($config_matches as $config_match)
 						{
-							$config_value = toBool(trim(strtolower($config_match[2]))) ? 'true' : 'false';
+							$config_value = Template::toBool(trim(strtolower($config_match[2]))) ? 'true' : 'false';
 							$result .= "\$this->config->{$config_match[1]} = $config_value;";
 						}
 					}
@@ -790,7 +793,7 @@ class TemplateParser_v1
 	{
 		if (preg_match('/^\$[\\\\\w\[\]\'":>-]+$/i', $str))
 		{
-			$str = preg_match('/^\$(__Context->)?lang->/', $str) ? $str : "$str ?? ''";
+			$str = preg_match('/^\$(__Context->)?lang->/', $str) ? $str : "(isset($str) ? $str : '')";
 		}
 
 		switch($escape_option)
@@ -842,7 +845,7 @@ class TemplateParser_v1
 			}
 		}
 
-		$path = preg_replace('/^' . preg_quote(\RX_BASEDIR, '/') . '/', '', $path);
+		$path = preg_replace('/^' . preg_quote(\_XE_PATH_, '/') . '/', '', $path);
 
 		return $path;
 	}
@@ -872,9 +875,7 @@ class TemplateParser_v1
 		}
 
 		// Replace variables that need to be enclosed in curly braces, using temporary entities to prevent double-replacement.
-		$php = preg_replace_callback('@(?<!\$__Context)->\$([a-z_][a-z0-9_]*)@i', function($matches) {
-			return '->' . self::_getTempEntityForChar('{') . '$__Context->' . $matches[1] . self::_getTempEntityForChar('}');
-		}, $php);
+		$php = preg_replace_callback('@(?<!\$__Context)->\$([a-z_][a-z0-9_]*)@i', array(__CLASS__, 'replaceDynamicProperty'), $php);
 
 		// Replace all other variables with Context attributes.
 		$php = preg_replace_callback('@(?<!::|\\\\|\$__Context->|(?<!eval\()\')\$([a-z_][a-z0-9_]*)@i', function($matches) {
@@ -891,6 +892,11 @@ class TemplateParser_v1
 		return $php;
 	}
 
+	private static function replaceDynamicProperty($matches)
+	{
+		return '->' . self::_getTempEntityForChar('{') . '$__Context->' . $matches[1] . self::_getTempEntityForChar('}');
+	}
+
 	/**
 	 * Replace temporary entities to curly braces.
 	 *
@@ -899,10 +905,10 @@ class TemplateParser_v1
 	 */
 	private static function _replaceTempEntities($str)
 	{
-		return strtr($str, [
+		return strtr($str, array(
 			'&#x1B;&#x7B;' => '{',
 			'&#x1B;&#x7D;' => '}',
-		]);
+		));
 	}
 
 	/**

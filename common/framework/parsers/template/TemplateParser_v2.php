@@ -1,4 +1,7 @@
 <?php
+/* Adapted for XE and PHP 5.3 on 2026-11-29 from rhymix/rhymix@57157b24f.
+ * Copyright the original XE and Rhymix contributors. GPL-2.0-or-later; see COPYRIGHT.
+ */
 
 namespace Rhymix\Framework\Parsers\Template;
 
@@ -28,8 +31,8 @@ class TemplateParser_v2
 	/**
 	 * Properties for internal bookkeeping.
 	 */
-	protected $_aliases = [];
-	protected $_stack = [];
+	protected $_aliases = array();
+	protected $_stack = array();
 	protected $_uniq_order = 1;
 
 	/**
@@ -44,76 +47,76 @@ class TemplateParser_v2
 	 * %remainder : The remainder of the foreach/forelse loop ($key => $val)
 	 * %uniq      : A random string that identifies a specific loop or condition.
 	 */
-	protected static $_directives = [
-		'if' => ['if (%s):', 'endif;'],
-		'unless' => ['if (!(%s)):', 'endif;'],
-		'for' => ['for (%s):', 'endfor;'],
-		'while' => ['while (%s):', 'endwhile;'],
-		'switch' => ['switch (%s):', 'endswitch;'],
-		'foreach' => [
-			'$__tmp_%uniq = %array ?? []; $__loop_%uniq = $this->_v2_initLoopVar("%uniq", $__tmp_%uniq); foreach ($__tmp_%uniq as %remainder):',
+	protected static $_directives = array(
+		'if' => array('if (%s):', 'endif;'),
+		'unless' => array('if (!(%s)):', 'endif;'),
+		'for' => array('for (%s):', 'endfor;'),
+		'while' => array('while (%s):', 'endwhile;'),
+		'switch' => array('switch (%s):', 'endswitch;'),
+		'foreach' => array(
+			'$__tmp_%uniq = %array; $__loop_%uniq = $this->_v2_initLoopVar("%uniq", $__tmp_%uniq); foreach ($__tmp_%uniq as %remainder):',
 			'$this->_v2_incrLoopVar($__loop_%uniq); endforeach; $this->_v2_removeLoopVar($__loop_%uniq); unset($__loop_%uniq);',
-		],
-		'forelse' => [
-			'$__tmp_%uniq = %array ?? []; if($__tmp_%uniq): $__loop_%uniq = $this->_v2_initLoopVar("%uniq", $__tmp_%uniq); foreach ($__tmp_%uniq as %remainder):',
+		),
+		'forelse' => array(
+			'$__tmp_%uniq = %array; if($__tmp_%uniq): $__loop_%uniq = $this->_v2_initLoopVar("%uniq", $__tmp_%uniq); foreach ($__tmp_%uniq as %remainder):',
 			'$this->_v2_incrLoopVar($__loop_%uniq); endforeach; $this->_v2_removeLoopVar($__loop_%uniq); unset($__loop_%uniq); else:',
 			'endif;',
-		],
-		'once' => [
+		),
+		'once' => array(
 			"if (!isset(\$GLOBALS['tplv2_once']['%uniq'])):",
 			"\$GLOBALS['tplv2_once']['%uniq'] = true; endif;",
-		],
-		'fragment' => [
+		),
+		'fragment' => array(
 			'ob_start(); $__last_fragment_name = %s;',
 			'$this->_fragments[$__last_fragment_name] = ob_get_flush();',
-		],
-		'error' => [
+		),
+		'error' => array(
 			'if ($this->_v2_errorExists(%s)):',
 			'endif;',
-		],
-		'push' => [
-			'ob_start(); if (!isset(self::$_stacks[%s])): self::$_stacks[%s] = []; endif;',
+		),
+		'push' => array(
+			'ob_start(); if (!isset(self::$_stacks[%s])): self::$_stacks[%s] = array(); endif;',
 			'array_push(self::$_stacks[%s], trim(ob_get_clean()));',
-		],
-		'pushif' => [
-			'list($__stack_cond, $__stack_name) = [%s]; if ($__stack_cond): ob_start(); if (!isset(self::$_stacks[$__stack_name])): self::$_stacks[$__stack_name] = []; endif;',
+		),
+		'pushif' => array(
+			'list($__stack_cond, $__stack_name) = array(%s); if ($__stack_cond): ob_start(); if (!isset(self::$_stacks[$__stack_name])): self::$_stacks[$__stack_name] = array(); endif;',
 			'array_push(self::$_stacks[$__stack_name], trim(ob_get_clean())); endif;',
-		],
-		'pushonce' => [
-			'ob_start(); if (!isset(self::$_stacks[%s])): self::$_stacks[%s] = []; endif;',
+		),
+		'pushonce' => array(
+			'ob_start(); if (!isset(self::$_stacks[%s])): self::$_stacks[%s] = array(); endif;',
 			'$__tmp_%uniq = trim(ob_get_clean()); if (!in_array($__tmp_%uniq, self::$_stacks[%s])): array_push(self::$_stacks[%s], $__tmp_%uniq); endif;',
-		],
-		'prepend' => [
-			'ob_start(); if (!isset(self::$_stacks[%s])): self::$_stacks[%s] = []; endif;',
+		),
+		'prepend' => array(
+			'ob_start(); if (!isset(self::$_stacks[%s])): self::$_stacks[%s] = array(); endif;',
 			'array_unshift(self::$_stacks[%s], trim(ob_get_clean()));',
-		],
-		'prependif' => [
-			'list($__stack_cond, $__stack_name) = [%s]; if ($__stack_cond): ob_start(); if (!isset(self::$_stacks[$__stack_name])): self::$_stacks[$__stack_name] = []; endif;',
+		),
+		'prependif' => array(
+			'list($__stack_cond, $__stack_name) = array(%s); if ($__stack_cond): ob_start(); if (!isset(self::$_stacks[$__stack_name])): self::$_stacks[$__stack_name] = array(); endif;',
 			'array_unshift(self::$_stacks[$__stack_name], trim(ob_get_clean())); endif;',
-		],
-		'prependonce' => [
-			'ob_start(); if (!isset(self::$_stacks[%s])): self::$_stacks[%s] = []; endif;',
+		),
+		'prependonce' => array(
+			'ob_start(); if (!isset(self::$_stacks[%s])): self::$_stacks[%s] = array(); endif;',
 			'$__tmp_%uniq = trim(ob_get_clean()); if (!in_array($__tmp_%uniq, self::$_stacks[%s])): array_unshift(self::$_stacks[%s], $__tmp_%uniq); endif;',
-		],
-		'isset' => ['if (isset(%s)):', 'endif;'],
-		'unset' => ['if (!isset(%s)):', 'endif;'],
-		'empty' => ['if (empty(%s)):', 'endif;'],
-		'admin' => ['if ($this->user->isAdmin()):', 'endif;'],
-		'auth' => ['if ($this->_v2_checkAuth(%s)):', 'endif;'],
-		'can' => ['if ($this->_v2_checkCapability(1, %s)):', 'endif;'],
-		'cannot' => ['if ($this->_v2_checkCapability(2, %s)):', 'endif;'],
-		'canany' => ['if ($this->_v2_checkCapability(3, %s)):', 'endif;'],
-		'guest' => ['if (!$this->user->isMember()):', 'endif;'],
-		'desktop' => ['if (!$this->_v2_isMobile()):', 'endif;'],
-		'mobile' => ['if ($this->_v2_isMobile()):', 'endif;'],
-		'env' => ['if (!empty($_ENV[%s])):', 'endif;'],
-		'else' => ['else:'],
-		'elseif' => ['elseif (%s):'],
-		'case' => ['case %s:'],
-		'default' => ['default:'],
-		'continue' => ['continue;'],
-		'break' => ['break;'],
-	];
+		),
+		'isset' => array('if (isset(%s)):', 'endif;'),
+		'unset' => array('if (!isset(%s)):', 'endif;'),
+		'empty' => array('if (empty(%s)):', 'endif;'),
+		'admin' => array('if ($this->_v2_checkAuth("admin")):', 'endif;'),
+		'auth' => array('if ($this->_v2_checkAuth(%s)):', 'endif;'),
+		'can' => array('if ($this->_v2_checkCapability(1, %s)):', 'endif;'),
+		'cannot' => array('if ($this->_v2_checkCapability(2, %s)):', 'endif;'),
+		'canany' => array('if ($this->_v2_checkCapability(3, %s)):', 'endif;'),
+		'guest' => array('if (!$this->_v2_checkAuth("member")):', 'endif;'),
+		'desktop' => array('if (!$this->_v2_isMobile()):', 'endif;'),
+		'mobile' => array('if ($this->_v2_isMobile()):', 'endif;'),
+		'env' => array('if (!empty($_ENV[%s])):', 'endif;'),
+		'else' => array('else:'),
+		'elseif' => array('elseif (%s):'),
+		'case' => array('case %s:'),
+		'default' => array('default:'),
+		'continue' => array('continue;'),
+		'break' => array('break;'),
+	);
 
 	/**
 	 * Cache the compiled regexp for directives here.
@@ -127,7 +130,7 @@ class TemplateParser_v2
 	 * @param Template $template
 	 * @return string
 	 */
-	public function convert(string $content, Template $template): string
+	public function convert($content, Template $template)
 	{
 		// Store template info in instance property.
 		$this->template = $template;
@@ -163,7 +166,7 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _preprocess(string $content): string
+	protected function _preprocess($content)
 	{
 		// Remove trailing whitespace.
 		$content = preg_replace('#[\x20\x09]+$#m', '', $content);
@@ -177,9 +180,9 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _addContextSwitches(string $content): string
+	protected function _addContextSwitches($content)
 	{
-		$context_index = random_int(12000, 99000);
+		$context_index = mt_rand(12000, 99000);
 
 		// Inline styles.
 		$content = preg_replace_callback('#(?<=\s)(style=")([^"]*?)"#i', function($match) {
@@ -211,7 +214,7 @@ class TemplateParser_v2
 			{
 				return '<?php $this->config->context = \'HTML\'; /* !CTX' . $context_index . '! */?>' . $match[1];
 			}
-			elseif (!str_contains($match[2] ?? '', 'src="'))
+			elseif (!Template::contains((isset($match[2]) ? $match[2] : ''), 'src="'))
 			{
 				$context_index++;
 				return $match[1] . '<?php $this->config->context = \'JS\'; /* !CTX' . $context_index . '! */?>';
@@ -243,7 +246,7 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected static function _removeContextSwitches(string $content): string
+	protected static function _removeContextSwitches($content)
 	{
 		return preg_replace('#<\?php \$this->config->context = \'[A-Z]+\'; \?>#', '', $content);
 	}
@@ -257,12 +260,12 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _removeComments(string $content): string
+	protected function _removeComments($content)
 	{
-		return preg_replace([
+		return preg_replace(array(
 			'#<!--//[^\n]+?-->#',
 			'#\{\{--[^\n]+?--\}\}#',
-		], '', $content);
+		), '', $content);
 	}
 
 	/**
@@ -271,24 +274,25 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _convertRelativePaths(string $content): string
+	protected function _convertRelativePaths($content)
 	{
 		// Get the base path for this template.
-		$basepath = \RX_BASEURL . $this->template->relative_dirname;
+		$template = $this->template;
+		$basepath = \getScriptPath() . $template->relative_dirname;
 
 		// Convert all src and srcset attributes.
 		$regexp = '#(<(?:img|audio|video|script|input|source|link)\s[^>]*)(?<=\s)(src|srcset|poster)="([^"]+)"#';
-		$content = preg_replace_callback($regexp, function($match) use ($basepath) {
+		$content = preg_replace_callback($regexp, function($match) use ($basepath, $template) {
 			if ($match[2] !== 'srcset')
 			{
 				$src = trim($match[3]);
-				return $match[1] . sprintf('%s="%s"', $match[2], $this->template->isRelativePath($src) ? $this->template->convertPath($src, $basepath) : $src);
+				return $match[1] . sprintf('%s="%s"', $match[2], $template->isRelativePath($src) ? $template->convertPath($src, $basepath) : $src);
 			}
 			else
 			{
 				$srcset = array_map('trim', explode(',', $match[3]));
-				$result = array_map(function($src) use($basepath) {
-					return $this->template->isRelativePath($src) ? $this->template->convertPath($src, $basepath) : $src;
+				$result = array_map(function($src) use($basepath, $template) {
+					return $template->isRelativePath($src) ? $template->convertPath($src, $basepath) : $src;
 				}, array_filter($srcset, function($src) {
 					return !empty($src);
 				}));
@@ -297,13 +301,13 @@ class TemplateParser_v2
 		}, $content);
 
 		// Convert relative paths in CSS url() function.
-		$regexp = ['#\b(style=")([^"]+)(")#', '#(<style\b)(.*?)(</style>)#s'];
-		$content = preg_replace_callback($regexp, function($match) use ($basepath) {
+		$regexp = array('#\b(style=")([^"]+)(")#', '#(<style\b)(.*?)(</style>)#s');
+		$content = preg_replace_callback($regexp, function($match) use ($basepath, $template) {
 			$regexp = '#\b(url\([\'"]?)([^\'"\(\)]+)([\'"]?\))#';
-			$match[2] = preg_replace_callback($regexp, function($match) use ($basepath) {
-				if ($this->template->isRelativePath($match[2] = trim($match[2])))
+			$match[2] = preg_replace_callback($regexp, function($match) use ($basepath, $template) {
+				if ($template->isRelativePath($match[2] = trim($match[2])))
 				{
-					$match[2] = $this->template->convertPath($match[2], $basepath);
+					$match[2] = $template->convertPath($match[2], $basepath);
 				}
 				return $match[1] . $match[2] . $match[3];
 			}, $match[2]);
@@ -326,25 +330,28 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _convertPHPSections(string $content): string
+	protected function _convertPHPSections($content)
 	{
-		$callback = function($match) {
-			if ($match[1] === '<?=')
-			{
-				$open = '<?php echo' . (preg_match('#^\s#', $match[2]) ? '' : ' ');
-			}
-			else
-			{
-				$open = '<?php' . (preg_match('#^\s#', $match[2]) ? '' : ' ');
-			}
-			$close = (preg_match('#\s$#', $match[2]) ? '' : ' ') . '?>';
-			return $open . self::_convertVariableScope(self::_removeContextSwitches($match[2])) . $close;
-		};
+		$callback = array($this, 'convertPhpBlock');
 
 		$content = preg_replace_callback('#(<\?php|<\?=?)(.+?)(\?>)#s', $callback, $content);
 		$content = preg_replace_callback('#(\{@)(.+?)(\})#s', $callback, $content);
 		$content = preg_replace_callback('#(?<!@)(@php)\b(.+?)(?<!@)(@endphp)\b#s', $callback, $content);
 		return $content;
+	}
+
+	private function convertPhpBlock($match)
+	{
+		if ($match[1] === '<?=')
+		{
+			$open = '<?php echo' . (preg_match('#^\s#', $match[2]) ? '' : ' ');
+		}
+		else
+		{
+			$open = '<?php' . (preg_match('#^\s#', $match[2]) ? '' : ' ');
+		}
+		$close = (preg_match('#\s$#', $match[2]) ? '' : ' ') . '?>';
+		return $open . self::_convertVariableScope(self::_removeContextSwitches($match[2])) . $close;
 	}
 
 	/**
@@ -355,14 +362,14 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _convertVerbatimSections(string $content): string
+	protected function _convertVerbatimSections($content)
 	{
-		$conversions = [
+		$conversions = array(
 			'#(?<!\{)\{(?!\s)([^{}]+?)\}#' => '&#x1B;&#x7B;$1&#x1B;&#x7D;',
 			'#(?<!@)\{\{#' => '@{{',
 			'#(?<!@)@([a-z]+)#' => '@@$1',
 			'#\$#' => '&#x1B;&#x24;',
-		];
+		);
 
 		$content = preg_replace_callback('#(@verbatim)\b(.+?)(@endverbatim)\b#s', function($match) use($conversions) {
 			return preg_replace(array_keys($conversions), array_values($conversions), $match[2]);
@@ -381,7 +388,7 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _convertFragments(string $content): string
+	protected function _convertFragments($content)
 	{
 		// Convert XE-style fragment code. Blade-style is handled elsewhere.
 		$regexp = '#<fragment\s+name="([^"]+)"\s*/?>(.*?)</fragment>#s';
@@ -414,16 +421,11 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _convertClassAliases(string $content): string
+	protected function _convertClassAliases($content)
 	{
 		// Find all alias directives.
 		$regexp = '#(?:<use\s+class="([^"]+)"\s+as="([^"]+)"\s*/?>|(?<!@)@use\x20?\([\'"]([^\'"]+)[\'"],\s*[\'"]([^\'"]+)[\'"]\))#';
-		$content = preg_replace_callback($regexp, function($match) {
-			$class = isset($match[3]) ? $match[3] : $match[1];
-			$alias = isset($match[4]) ? $match[4] : $match[2];
-			$this->_aliases[$alias] = $class;
-			return '';
-		}, $content);
+		$content = preg_replace_callback($regexp, array($this, 'recordAlias'), $content);
 
 		// Replace aliases.
 		if (count($this->_aliases))
@@ -432,13 +434,24 @@ class TemplateParser_v2
 				return preg_quote($str, '#');
 			}, array_keys($this->_aliases)));
 
-			$content = preg_replace_callback('#\b(new\s+)?(' . $regexp . ')\b#', function($match) {
-				return $match[1] . $this->_aliases[$match[2]];
-			}, $content);
+			$content = preg_replace_callback('#\b(new\s+)?(' . $regexp . ')\b#', array($this, 'replaceAlias'), $content);
 		}
 
 		return $content;
 	}
+
+	private function recordAlias($match)
+	{
+		$class = isset($match[3]) ? $match[3] : $match[1];
+		$alias = isset($match[4]) ? $match[4] : $match[2];
+		$this->_aliases[$alias] = $class;
+		return '';
+	}
+
+	private function replaceAlias($match)
+	{
+			return $match[1] . $this->_aliases[$match[2]];
+		}
 
 	/**
 	 * Convert include directives.
@@ -462,75 +475,80 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _convertIncludes(string $content): string
+	protected function _convertIncludes($content)
 	{
 		// Convert XE-style include directives.
 		$regexp = '#(<include(?:\s+(?:target|src|if|when|cond|unless|vars)="(?:[^"]+)")+\s*/?>)#';
-		$content = preg_replace_callback($regexp, function($match) {
-
-			// Convert the path if necessary.
-			$attrs = self::_getTagAttributes($match[1]);
-			$path = $attrs['src'] ?? ($attrs['target'] ?? null);
-			if (!$path) return $match[0];
-			$dir = '$this->relative_dirname';
-			if (preg_match('#^\^/?(\w.+)$#s', $path, $m))
-			{
-				$dir = '"' . (str_contains($m[1], '/') ? dirname($m[1]) : '') . '"';
-				$path = basename($m[1]);
-			}
-			if (preg_match('#^(.+)/([^/]+)$#', $path, $match))
-			{
-				$dir = '$this->normalizePath(' . $dir . ' . "' . $match[1] . '")';
-				$path = $match[2];
-			}
-
-			// Generate the code to create a new Template object and compile it.
-			$tpl = '<?php $__tpl = new \Rhymix\Framework\Template(' . $dir . ', "' . $path . '", "' . ($this->template->extension ?: 'auto') . '"); ';
-			$tpl .= '$__tpl->setParent($this); if ($this->vars): $__tpl->setVars($this->vars); endif; ';
-			$tpl .= !empty($attrs['vars']) ? '$__tpl->addVars(' . self::_convertVariableScope($attrs['vars']) . '); ' : '';
-			$tpl .= 'echo $__tpl->compile(); ?>';
-
-			// Add conditions around the code.
-			if (!empty($attrs['if']) || !empty($attrs['when']) || !empty($attrs['cond']))
-			{
-				$condition = $attrs['if'] ?? ($attrs['when'] ?? $attrs['cond']);
-				$tpl = '<?php if(!empty(' . $condition . ')): ?>' . $tpl . '<?php endif; ?>';
-			}
-			if (!empty($attrs['unless']))
-			{
-				$condition = $attrs['unless'];
-				$tpl = '<?php if(empty(' . $condition . ')): ?>' . $tpl . '<?php endif; ?>';
-			}
-			return self::_escapeVars($tpl);
-		}, $content);
+		$content = preg_replace_callback($regexp, array($this, 'convertIncludeTag'), $content);
 
 		// Convert Blade-style include directives.
 		$parentheses = self::_getRegexpForParentheses(2);
 		$regexp = '#(?<!@)@(include(?:If|When|Unless)?)\x20?(' . $parentheses . ')#';
-		$content = preg_replace_callback($regexp, function($match) {
-			$directive = trim($match[1]);
-			$args = self::_convertVariableScope(substr($match[2], 1, -1));
-			return sprintf("<?php echo \$this->_v2_include('%s', %s); ?>", $directive, $args);
-		}, $content);
+		$content = preg_replace_callback($regexp, array($this, 'convertIncludeDirective'), $content);
 
 		// Handle the @each directive.
 		$parentheses = self::_getRegexpForParentheses(1);
 		$regexp = '#(?<!@)@each\x20?(' . $parentheses . ')#';
-		$content = preg_replace_callback($regexp, function($match) {
-
-			// Convert the path if necessary.
-			$args = self::_convertVariableScope(substr($match[1], 1, -1));
-
-			// Generate the loop code.
-			$tpl = '<?php (function($__filename, $__vars, $__varname, $__empty = null) { ';
-			$tpl .= 'if (!$__vars): $__vars = []; if ($__empty): $__filename = $__empty; $__vars[] = \'\'; endif; endif; ';
-			$tpl .= 'foreach ($__vars as $__var): ';
-			$tpl .= 'echo $this->_v2_include("include", $__filename, [(string)$__varname => $__var]); ';
-			$tpl .= 'endforeach; })(' . $args . '); ?>';
-			return self::_escapeVars($tpl);
-		}, $content);
+		$content = preg_replace_callback($regexp, array($this, 'convertEachDirective'), $content);
 
 		return $content;
+	}
+
+	private function convertIncludeTag($match)
+	{
+
+		// Convert the path if necessary.
+		$attrs = self::_getTagAttributes($match[1]);
+		$path = (isset($attrs['src']) ? $attrs['src'] : ((isset($attrs['target']) ? $attrs['target'] : null)));
+		if (!$path) return $match[0];
+		$dir = '$this->relative_dirname';
+		if (preg_match('#^\^/?(\w.+)$#s', $path, $m))
+		{
+			$dir = '"' . (Template::contains($m[1], '/') ? dirname($m[1]) : '') . '"';
+			$path = basename($m[1]);
+		}
+		if (preg_match('#^(.+)/([^/]+)$#', $path, $match))
+		{
+			$dir = '$this->normalizePath(' . $dir . ' . "' . $match[1] . '")';
+			$path = $match[2];
+		}
+
+		// Generate the code to create a new Template object and compile it.
+		$tpl = '<?php $__tpl = new \Rhymix\Framework\Template(' . $dir . ', "' . $path . '", "' . ($this->template->extension ?: 'auto') . '"); ';
+		$tpl .= '$__tpl->setParent($this); if ($this->vars): $__tpl->setVars($this->vars); endif; ';
+		$tpl .= !empty($attrs['vars']) ? '$__tpl->addVars(' . self::_convertVariableScope($attrs['vars']) . '); ' : '';
+		$tpl .= 'echo $__tpl->compile(); ?>';
+
+		// Add conditions around the code.
+		if (!empty($attrs['if']) || !empty($attrs['when']) || !empty($attrs['cond']))
+		{
+			$condition = (isset($attrs['if']) ? $attrs['if'] : ((isset($attrs['when']) ? $attrs['when'] : $attrs['cond'])));
+			$tpl = '<?php if(!empty(' . $condition . ')): ?>' . $tpl . '<?php endif; ?>';
+		}
+		if (!empty($attrs['unless']))
+		{
+			$condition = $attrs['unless'];
+			$tpl = '<?php if(empty(' . $condition . ')): ?>' . $tpl . '<?php endif; ?>';
+		}
+		return self::_escapeVars($tpl);
+	}
+
+	private function convertIncludeDirective($match)
+	{
+		$directive = trim($match[1]);
+		$args = self::_convertVariableScope(substr($match[2], 1, -1));
+		return sprintf("<?php echo \$this->_v2_include('%s', %s); ?>", $directive, $args);
+	}
+
+	private function convertEachDirective($match)
+	{
+
+		// Convert the path if necessary.
+		$args = self::_convertVariableScope(substr($match[1], 1, -1));
+
+		// Generate the loop code.
+		$tpl = '<?php echo $this->_v2_each(' . $args . '); ?>';
+		return self::_escapeVars($tpl);
 	}
 
 	/**
@@ -552,46 +570,52 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _convertResource(string $content): string
+	protected function _convertResource($content)
 	{
 		// Convert XE-style load directives.
 		$regexp = '#(<(load|unload)(?:\s+(?:target|src|type|media|index|vars)="(?:[^"]+)")+\s*/?>)#';
-		$content = preg_replace_callback($regexp, function($match) {
-			$attrs = self::_getTagAttributes($match[1]);
-			if ($match[2] === 'load')
-			{
-				return vsprintf('<?php \$this->_v2_loadResource(%s, %s, %s, %s); ?>', [
-					var_export($attrs['src'] ?? ($attrs['target'] ?? ''), true),
-					var_export($attrs['type'] ?? ($attrs['media'] ?? ''), true),
-					var_export($attrs['index'] ?? '', true),
-					self::_convertVariableScope($attrs['vars'] ?? '') ?: '[]',
-				]);
-			}
-			else
-			{
-				return vsprintf('<?php \Context::unloadFile(%s, \'\', %s); ?>', [
-					var_export($this->template->convertPath($attrs['src'] ?? ($attrs['target'] ?? '')), true),
-					var_export($attrs['media'] ?? 'all', true),
-				]);
-			}
-		}, $content);
+		$content = preg_replace_callback($regexp, array($this, 'convertResourceTag'), $content);
 
 		// Convert Blade-style load directives.
 		$parentheses = self::_getRegexpForParentheses(2);
 		$regexp = '#(?<!@)@(load|unload)\x20?(' . $parentheses . ')#';
-		$content = preg_replace_callback($regexp, function($match) {
-			$args = self::_convertVariableScope(substr($match[2], 1, -1));
-			if ($match[1] === 'load')
-			{
-				return sprintf('<?php \$this->_v2_loadResource(%s); ?>', $args);
-			}
-			else
-			{
-				return sprintf('<?php \Context::unloadFile(\$this->convertPath(%s)); ?>', $args);
-			}
-		}, $content);
+		$content = preg_replace_callback($regexp, array($this, 'convertResourceDirective'), $content);
 
 		return $content;
+	}
+
+	private function convertResourceTag($match)
+	{
+		$attrs = self::_getTagAttributes($match[1]);
+		if ($match[2] === 'load')
+		{
+			return vsprintf('<?php \$this->_v2_loadResource(%s, %s, %s, %s); ?>', array(
+				var_export((isset($attrs['src']) ? $attrs['src'] : ((isset($attrs['target']) ? $attrs['target'] : ''))), true),
+				var_export((isset($attrs['type']) ? $attrs['type'] : ((isset($attrs['media']) ? $attrs['media'] : ''))), true),
+				var_export((isset($attrs['index']) ? $attrs['index'] : ''), true),
+				self::_convertVariableScope((isset($attrs['vars']) ? $attrs['vars'] : '')) ?: 'array()',
+			));
+		}
+		else
+		{
+			return vsprintf('<?php \Context::unloadFile(%s, \'\', %s); ?>', array(
+				var_export($this->template->convertPath((isset($attrs['src']) ? $attrs['src'] : ((isset($attrs['target']) ? $attrs['target'] : '')))), true),
+				var_export((isset($attrs['media']) ? $attrs['media'] : 'all'), true),
+			));
+		}
+	}
+
+	private function convertResourceDirective($match)
+	{
+		$args = self::_convertVariableScope(substr($match[2], 1, -1));
+		if ($match[1] === 'load')
+		{
+			return sprintf('<?php \$this->_v2_loadResource(%s); ?>', $args);
+		}
+		else
+		{
+			return sprintf('<?php \Context::unloadFile(\$this->convertPath(%s)); ?>', $args);
+		}
 	}
 
 	/**
@@ -617,14 +641,14 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _convertLoopDirectives(string $content): string
+	protected function _convertLoopDirectives($content)
 	{
 		// Generate the list of directives to match.
 		if (self::$_directives_regexp === null)
 		{
 			foreach (self::$_directives as $directive => $def)
 			{
-				$directive = preg_replace(['#(?<=\w)once$#', '#(?<=\w)if$#'], ['[Oo]nce', '[Ii]f'], $directive);
+				$directive = preg_replace(array('#(?<=\w)once$#', '#(?<=\w)if$#'), array('[Oo]nce', '[Ii]f'), $directive);
 				$directives[] = $directive;
 
 				if (count($def) > 1)
@@ -639,87 +663,100 @@ class TemplateParser_v2
 		// Convert both XE-style and Blade-style directives.
 		$parentheses = self::_getRegexpForParentheses(2);
 		$regexp = '#(?:<!--)?(?<!@)@(' . self::$_directives_regexp . ')\b\x20?(' . $parentheses . ')?(?:[\x20\x09]*-->)?#';
-		$content = preg_replace_callback($regexp, function($match) {
-
-			// Collect the necessary information.
-			$directive = strtolower($match[1]);
-			$args = isset($match[2]) ? self::_convertVariableScope(substr($match[2], 1, -1)) : '';
-			$stack = null;
-			$code = null;
-
-			// If this is an ending directive, find the loop information in the stack.
-			if (preg_match('#^end(.*)$#', $directive, $m))
-			{
-				$stack = array_pop($this->_stack);
-				$directive = $m[1] ?: ($stack ? $stack['directive'] : '');
-			}
-
-			// Handle intermediate directives first.
-			if ($directive === 'empty' && !$args && !$stack && end($this->_stack)['directive'] === 'forelse')
-			{
-				$stack = end($this->_stack);
-				$code = self::$_directives['forelse'][1];
-				$code = strtr($code, ['%uniq' => $stack['uniq'], '%array' => $stack['array'], '%remainder' => $stack['remainder']]);
-			}
-
-			// Single directives.
-			elseif (isset(self::$_directives[$directive]) && count(self::$_directives[$directive]) === 1)
-			{
-				$code = self::$_directives[$directive][0];
-				$code = str_contains($code, '%s') ? sprintf($code, $args) : $code;
-			}
-
-			// Paired directives.
-			elseif (isset(self::$_directives[$directive]))
-			{
-				// Starting directive.
-				if (!$stack)
-				{
-					$uniq = substr(sha1($this->template->absolute_path . ':' . $this->_uniq_order++), 0, 14);
-					$array = '';
-					$remainder = '';
-					if ($directive === 'foreach' || $directive === 'forelse')
-					{
-						if (preg_match('#^(.+?)\sas\s(.+)#is', $args, $m))
-						{
-							$array = trim($m[1]);
-							$remainder = trim($m[2]);
-						}
-						else
-						{
-							$array = $args;
-							$remainder = '';
-						}
-					}
-					$code = self::$_directives[$directive][0];
-					$code = strtr($code, ['%s' => $args, '%uniq' => $uniq, '%array' => $array, '%remainder' => $remainder]);
-					$this->_stack[] = [
-						'directive' => $directive,
-						'args' => $args,
-						'uniq' => $uniq,
-						'array' => $array,
-						'remainder' => $remainder,
-					];
-				}
-
-				// Ending directive.
-				else
-				{
-					$code = end(self::$_directives[$directive]);
-					$code = strtr($code, ['%s' => $stack['args'], '%uniq' => $stack['uniq'], '%array' => $stack['array'], '%remainder' => $stack['remainder']]);
-				}
-			}
-			else
-			{
-				return $match[0];
-			}
-
-			// Put together the PHP code.
-			return self::_escapeVars("<?php $code ?>");
-
-		}, $content);
+		$content = preg_replace_callback($regexp, array($this, 'convertLoopDirective'), $content);
 
 		return $content;
+	}
+
+	private function convertLoopDirective($match)
+	{
+
+		// Collect the necessary information.
+		$directive = strtolower($match[1]);
+		$args = isset($match[2]) ? self::_convertVariableScope(substr($match[2], 1, -1)) : '';
+		$stack = null;
+		$code = null;
+
+		// If this is an ending directive, find the loop information in the stack.
+		if (preg_match('#^end(.*)$#', $directive, $m))
+		{
+			$stack = array_pop($this->_stack);
+			$directive = $m[1] ?: ($stack ? $stack['directive'] : '');
+		}
+
+		// Handle intermediate directives first.
+		$last = end($this->_stack);
+		if ($directive === 'empty' && !$args && !$stack && $last && $last['directive'] === 'forelse')
+		{
+			$stack = end($this->_stack);
+			$code = self::$_directives['forelse'][1];
+			$code = strtr($code, array('%uniq' => $stack['uniq'], '%array' => $stack['array'], '%remainder' => $stack['remainder']));
+		}
+
+		// Single directives.
+		elseif (isset(self::$_directives[$directive]) && count(self::$_directives[$directive]) === 1)
+		{
+			$code = self::$_directives[$directive][0];
+			$code = Template::contains($code, '%s') ? sprintf($code, $args) : $code;
+		}
+
+		// Paired directives.
+		elseif (isset(self::$_directives[$directive]))
+		{
+			// Starting directive.
+			if (!$stack)
+			{
+				$uniq = substr(sha1($this->template->absolute_path . ':' . $this->_uniq_order++), 0, 14);
+				$array = '';
+				$remainder = '';
+				if ($directive === 'foreach' || $directive === 'forelse')
+				{
+					if (preg_match('#^(.+?)\sas\s(.+)#is', $args, $m))
+					{
+						$array = trim($m[1]);
+						$remainder = trim($m[2]);
+					}
+					else
+					{
+						$array = $args;
+						$remainder = '';
+					}
+					if (preg_match('/^\$[\w>\-]+$/', $array))
+					{
+						$array = "(isset($array) ? $array : array())";
+					}
+					else
+					{
+						// Expressions may have side effects; evaluate them once.
+						$array = "(" . $array . " ?: array())";
+					}
+				}
+				$code = self::$_directives[$directive][0];
+				$code = strtr($code, array('%s' => $args, '%uniq' => $uniq, '%array' => $array, '%remainder' => $remainder));
+				$this->_stack[] = array(
+					'directive' => $directive,
+					'args' => $args,
+					'uniq' => $uniq,
+					'array' => $array,
+					'remainder' => $remainder,
+				);
+			}
+
+			// Ending directive.
+			else
+			{
+				$code = end(self::$_directives[$directive]);
+				$code = strtr($code, array('%s' => $stack['args'], '%uniq' => $stack['uniq'], '%array' => $stack['array'], '%remainder' => $stack['remainder']));
+			}
+		}
+		else
+		{
+			return $match[0];
+		}
+
+		// Put together the PHP code.
+		return self::_escapeVars("<?php $code ?>");
+
 	}
 
 	/**
@@ -739,32 +776,41 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _convertInlineDirectives(string $content): string
+	protected function _convertInlineDirectives($content)
 	{
 		// Convert XE-style inline directives.
 		$regexp = '#\s*([a-zA-Z0-9_-]+)(?:="([^"]+)")?\|(if|when|cond|unless)="([^"]+)"#i';
-		$content = preg_replace_callback($regexp, function($match) {
-			$condition = sprintf(($match[3] === 'unless') ? 'if (!(%s)):' : 'if (%s):', self::_convertVariableScope($match[4]));
-			return sprintf('<?php %s ?> %s="%s"<?php endif; ?>', $condition, $match[1], $match[2] ?: $match[1]);
-		}, $content);
+		$content = preg_replace_callback($regexp, array($this, 'convertAttributeCondition'), $content);
 
 		// Convert Blade-style inline directives.
 		$parentheses = self::_getRegexpForParentheses(2);
 		$regexp = '#\s*(?<!@)@(checked|selected|disabled|readonly|required)\x20?(' . $parentheses . ')#';
-		$content = preg_replace_callback($regexp, function($match) {
-			$condition = self::_convertVariableScope($match[2]);
-			return sprintf('<?php if %s: ?> %s="%s"<?php endif; ?>', $condition, $match[1], $match[1]);
-		}, $content);
+		$content = preg_replace_callback($regexp, array($this, 'convertAttributeDirective'), $content);
 
 		// Convert Blade-style @class and @style conditions.
 		$regexp = '#\s*(?<!@)@(class|style)\x20?(' . $parentheses . ')#';
-		$content = preg_replace_callback($regexp, function($match) {
-			$attribute = trim($match[1]);
-			$definitions = self::_convertVariableScope(substr($match[2], 1, -1));
-			return sprintf("<?php echo \$this->_v2_buildAttribute('%s', %s); ?>", $attribute, $definitions);
-		}, $content);
+		$content = preg_replace_callback($regexp, array($this, 'convertAttributeList'), $content);
 
 		return $content;
+	}
+
+	private function convertAttributeCondition($match)
+	{
+		$condition = sprintf(($match[3] === 'unless') ? 'if (!(%s)):' : 'if (%s):', self::_convertVariableScope($match[4]));
+		return sprintf('<?php %s ?> %s="%s"<?php endif; ?>', $condition, $match[1], $match[2] ?: $match[1]);
+	}
+
+	private function convertAttributeDirective($match)
+	{
+		$condition = self::_convertVariableScope($match[2]);
+		return sprintf('<?php if %s: ?> %s="%s"<?php endif; ?>', $condition, $match[1], $match[1]);
+	}
+
+	private function convertAttributeList($match)
+	{
+		$attribute = trim($match[1]);
+		$definitions = self::_convertVariableScope(substr($match[2], 1, -1));
+		return sprintf("<?php echo \$this->_v2_buildAttribute('%s', %s); ?>", $attribute, $definitions);
 	}
 
 	/**
@@ -782,7 +828,7 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _convertMiscDirectives(string $content): string
+	protected function _convertMiscDirectives($content)
 	{
 		// Insert CSRF tokens.
 		$content = preg_replace_callback('#(?<!@)@csrf\b#', function($match) {
@@ -791,32 +837,35 @@ class TemplateParser_v2
 
 		// Insert JSON, lang codes, and dumps.
 		$parentheses = self::_getRegexpForParentheses(2);
-		$content = preg_replace_callback('#(?<!@)@(json|lang|dump|dd|stack|url|widget)\x20?('. $parentheses . ')#', function($match) {
-			$args = self::_convertVariableScope(substr($match[2], 1, -1));
-			switch ($match[1])
-			{
-				case 'json':
-					return sprintf('<?php echo $this->config->context === \'JS\' ? ' .
-						'json_encode(%s, self::$_json_options2) : ' .
-						'htmlspecialchars(json_encode(%s, self::$_json_options), \ENT_QUOTES, \'UTF-8\', false); ?>', $args, $args);
-				case 'lang':
-					return sprintf('<?php echo $this->config->context === \'HTML\' ? $this->_v2_lang(%s) : $this->_v2_escape($this->_v2_lang(%s)); ?>', $args, $args);
-				case 'dump':
-					return sprintf('<?php ob_start(); var_dump(%s); \$__dump = ob_get_clean(); echo rtrim(\$__dump); ?>', $args);
-				case 'dd':
-					return sprintf('<?php while (ob_get_level()) ob_end_flush(); var_dump(%s); exit(); ?>', $args);
-				case 'stack':
-					return sprintf('<?php echo implode("\n", self::\$_stacks[%s] ?? []) . "\n"; ?>', $args);
-				case 'url':
-					return sprintf('<?php echo $this->config->context === \'HTML\' ? getUrl(%s) : $this->_v2_escape(getNotEncodedUrl(%s)); ?>', $args, $args);
-				case 'widget':
-					return sprintf('<?php echo \WidgetController::getInstance()->execute(%s); ?>', $args);
-				default:
-					return $match[0];
-			}
-		}, $content);
+		$content = preg_replace_callback('#(?<!@)@(json|lang|dump|dd|stack|url|widget)\x20?('. $parentheses . ')#', array($this, 'convertMiscDirective'), $content);
 
 		return $content;
+	}
+
+	private function convertMiscDirective($match)
+	{
+		$args = self::_convertVariableScope(substr($match[2], 1, -1));
+		switch ($match[1])
+		{
+			case 'json':
+				return sprintf('<?php echo $this->config->context === \'JS\' ? ' .
+					'json_encode(%s, self::$_json_options2) : ' .
+					'htmlspecialchars(json_encode(%s, self::$_json_options), \ENT_QUOTES, \'UTF-8\', false); ?>', $args, $args);
+			case 'lang':
+				return sprintf('<?php echo $this->config->context === \'HTML\' ? $this->_v2_lang(%s) : $this->_v2_escape($this->_v2_lang(%s)); ?>', $args, $args);
+			case 'dump':
+				return sprintf('<?php ob_start(); var_dump(%s); \$__dump = ob_get_clean(); echo rtrim(\$__dump); ?>', $args);
+			case 'dd':
+				return sprintf('<?php while (ob_get_level()) ob_end_flush(); var_dump(%s); exit(); ?>', $args);
+			case 'stack':
+				return sprintf('<?php echo implode("\n", (isset(self::\$_stacks[%1$s]) ? self::\$_stacks[%1$s] : array())) . "\n"; ?>', $args);
+			case 'url':
+				return sprintf('<?php echo $this->config->context === \'HTML\' ? getUrl(%s) : $this->_v2_escape(getNotEncodedUrl(%s)); ?>', $args, $args);
+			case 'widget':
+				return sprintf('<?php echo \WidgetController::getInstance()->execute(%s); ?>', $args);
+			default:
+				return $match[0];
+		}
 	}
 
 	/**
@@ -831,16 +880,13 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _convertEchoStatements(string $content): string
+	protected function _convertEchoStatements($content)
 	{
 		// Convert {{ double }} curly braces.
-		$content = preg_replace_callback('#(?<!@)\{\{(.+?)\}\}#s', [$this, '_arrangeOutputFilters'], $content);
+		$content = preg_replace_callback('#(?<!@)\{\{(.+?)\}\}#s', array($this, '_arrangeOutputFilters'), $content);
 
 		// Convert {!! unescaped !!} curly braces.
-		$content = preg_replace_callback('#(?<!@)\{!!(.+?)!!\}#s', function($match) {
-			$match[1] .= '|noescape';
-			return $this->_arrangeOutputFilters($match);
-		}, $content);
+		$content = preg_replace_callback('#(?<!@)\{!!(.+?)!!\}#s', array($this, 'convertRawEcho'), $content);
 
 		// Exclude {single} curly braces in non-HTML contexts.
 		$content = preg_replace_callback('#(<\?php \$this->config->context = \'(?:CSS|JS)\'; \?>)(.*?)(<\?php \$this->config->context = \'HTML\'; \?>)#s', function($match) {
@@ -852,9 +898,15 @@ class TemplateParser_v2
 		}, $content);
 
 		// Convert {single} curly braces.
-		$content = preg_replace_callback('#(?<!\{)\{(?!\s)([^{}]+?)\}#', [$this, '_arrangeOutputFilters'], $content);
+		$content = preg_replace_callback('#(?<!\{)\{(?!\s)([^{}]+?)\}#', array($this, '_arrangeOutputFilters'), $content);
 
 		return $content;
+	}
+
+	private function convertRawEcho($match)
+	{
+		$match[1] .= '|noescape';
+		return $this->_arrangeOutputFilters($match);
 	}
 
 	/**
@@ -863,11 +915,11 @@ class TemplateParser_v2
 	 * @param array $match
 	 * @return string
 	 */
-	protected function _arrangeOutputFilters(array $match): string
+	protected function _arrangeOutputFilters(array $match)
 	{
 		// Split content into filters.
 		$filters = array_map('trim', preg_split('#(?<![\\\\\|])\|(?![\|\'"])#', $match[1]));
-		$str = strtr(array_shift($filters), ['\\|' => '|']);
+		$str = strtr(array_shift($filters), array('\\|' => '|'));
 
 		// Set default escape option.
 		if (preg_match('/^\\$(?:user_)?lang->\\w+$/', $str))
@@ -880,9 +932,9 @@ class TemplateParser_v2
 		}
 
 		// Prevent null errors.
-		if (preg_match('#^\$[\\\\\w\[\]\'":>-]+$#', $str) && !str_starts_with($str, '$lang->'))
+		if (preg_match('#^\$[\\\\\w\[\]\'":>-]+$#', $str) && !Template::startsWith($str, '$lang->'))
 		{
-			$str = "$str ?? ''";
+			$str = "(isset($str) ? $str : '')";
 		}
 
 		// Convert variable scope and escape any curly braces.
@@ -892,7 +944,7 @@ class TemplateParser_v2
 		// Process the escape option first.
 		foreach ($filters as $filter)
 		{
-			if (in_array($filter, ['autoescape', 'autolang', 'escape', 'noescape']))
+			if (in_array($filter, array('autoescape', 'autolang', 'escape', 'noescape')))
 			{
 				$escape_option = $filter;
 			}
@@ -906,7 +958,7 @@ class TemplateParser_v2
 			if (preg_match('#^([a-z0-9_-]+):(.+)$#', $filter, $m))
 			{
 				$filter = $m[1];
-				$filter_option = strtr($m[2], ['\|' => '|']);
+				$filter_option = strtr($m[2], array('\|' => '|'));
 				if (!preg_match('#^\$#', $filter_option) && !preg_match('#^([\'"]).*\1$#', $filter_option))
 				{
 					$filter_option = "'" . escape_sqstr($filter_option) . "'";
@@ -999,9 +1051,9 @@ class TemplateParser_v2
 	 * @param string $option
 	 * @return string
 	 */
-	protected static function _applyEscapeOption(string $str, string $option): string
+	protected static function _applyEscapeOption($str, $option)
 	{
-		$str2 = strtr($str, ["\n" => ' ']);
+		$str2 = strtr($str, array("\n" => ' '));
 		switch($option)
 		{
 			case 'autocontext':
@@ -1029,7 +1081,7 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _addDeprecationMessages(string $content): string
+	protected function _addDeprecationMessages($content)
 	{
 		// <!--#include-->, <!--%import-->, etc.
 		$content = preg_replace_callback('#<!--(\#include|%import|%unload|%load_js_plugin)\s?\(.+?-->#', function($match) {
@@ -1059,36 +1111,36 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _postprocess(string $content): string
+	protected function _postprocess($content)
 	{
 		// Restore curly braces and escaped variables.
-		$content = strtr($content, [
+		$content = strtr($content, array(
 			'&#x1B;&#x7B;' => '{',
 			'&#x1B;&#x7D;' => '}',
 			'&#x1B;&#x24;' => '$',
 			'\\$' => '$',
-		]);
+		));
 
 		// Restore escaped Blade-style directives.
-		$content = preg_replace([
+		$content = preg_replace(array(
 			'#@(@[a-z]{2,})#',
 			'#@(\{\{)#',
-		], '$1', $content);
+		), '$1', $content);
 
 		// Prepend the version number.
-		if (!str_contains($content, '$this->config->version'))
+		if (!Template::contains($content, '$this->config->version'))
 		{
 			$content = '<?php $this->config->version = 2; ?>' . $content;
 		}
 
 		// Prepend constant check to block direct invocation of the cache file.
-		$content = '<?php if (!defined("RX_VERSION")) exit(); ?>' . $content;
+		$content = '<?php if (!defined("__XE__")) exit(); ?>' . $content;
 
 		// Remove unnecessary spaces before and after PHP tags.
-		$content = preg_replace([
+		$content = preg_replace(array(
 			'#^[\x20\x09]+(<\?(?:php\b|=))#m',
 			'#(\?>)[\x20\x09]+$#m',
-		], '$1', $content);
+		), '$1', $content);
 
 		return $content;
 	}
@@ -1099,20 +1151,20 @@ class TemplateParser_v2
 	 * @param string $content
 	 * @return string
 	 */
-	protected function _convertVariableScope(string $content): string
+	protected function _convertVariableScope($content)
 	{
 		// Pre-escape function declarations and closures so that variables inside them are not converted.
-		$used_vars = [];
+		$used_vars = array();
 		$function_regexp = '#\b(function(?:\s+[a-zA-Z_][a-zA-Z0-9_]*)?)' .
 			'(\s*)(' . self::_getRegexpForParentheses(3) . ')' .
 			'(\s*)(use\s*\([^()]+\))?' .
 			'(\s*:\s*\w+)?' .
 			'(\s*)(' . self::_getRegexpForCurlyBraces(8) . ')#';
 		$content = preg_replace_callback($function_regexp, function($match) use (&$used_vars) {
-			$fn = $match[1] . $match[2] . self::_escapeVars($match[3]) .
-				$match[4] . self::_escapeVars($match[5]) .
-				$match[6] . $match[7] . self::_escapeVars($match[8]);
-			if (str_starts_with($match[5], 'use'))
+			$fn = $match[1] . $match[2] . TemplateParser_v2::_escapeVars($match[3]) .
+				$match[4] . TemplateParser_v2::_escapeVars($match[5]) .
+				$match[6] . $match[7] . TemplateParser_v2::_escapeVars($match[8]);
+			if (Template::startsWith($match[5], 'use'))
 			{
 				preg_match_all('#\$([a-zA-Z_][a-zA-Z0-9_]*)#', $match[5], $uses);
 				foreach ($uses[1] as $var)
@@ -1133,9 +1185,7 @@ class TemplateParser_v2
 		}
 
 		// Replace variables that need to be enclosed in curly braces, using temporary entities to prevent double-replacement.
-		$content = preg_replace_callback('#(?<!\$__Context)->\$([a-zA-Z_][a-zA-Z0-9_]*)#', function($match) {
-			return '->' . self::_escapeCurly('{') . '$__Context->' . $match[1] . self::_escapeCurly('}');
-		}, $content);
+		$content = preg_replace_callback('#(?<!\$__Context)->\$([a-zA-Z_][a-zA-Z0-9_]*)#', array($this, 'replaceDynamicProperty'), $content);
 
 		// Replace all other variables with Context attributes.
 		$content = preg_replace_callback('#(?<!::|\\\\|\$__Context->|\')\$([a-zA-Z_][a-zA-Z0-9_]*)#', function($match) {
@@ -1156,15 +1206,20 @@ class TemplateParser_v2
 		return $content;
 	}
 
+	private function replaceDynamicProperty($match)
+	{
+		return '->' . self::_escapeCurly('{') . '$__Context->' . $match[1] . self::_escapeCurly('}');
+	}
+
 	/**
 	 * Get attributes of an HTML tag as an associative array.
 	 *
 	 * @param string $html
 	 * @return array
 	 */
-	protected static function _getTagAttributes(string $html): array
+	protected static function _getTagAttributes($html)
 	{
-		$result = [];
+		$result = array();
 		if (preg_match_all('#([a-zA-Z0-9_-]+)="([^"]*)"#', $html, $matches, \PREG_SET_ORDER))
 		{
 			foreach ($matches as $match)
@@ -1187,7 +1242,7 @@ class TemplateParser_v2
 	 * @param int $position_in_regexp
 	 * @return string
 	 */
-	protected static function _getRegexpForParentheses(int $position_in_regexp): string
+	protected static function _getRegexpForParentheses($position_in_regexp)
 	{
 		return '\([^)(]*+(?:(?' . $position_in_regexp . ')[^)(]*)*+\)';
 	}
@@ -1198,7 +1253,7 @@ class TemplateParser_v2
 	 * @param int $position_in_regexp
 	 * @return string
 	 */
-	protected static function _getRegexpForCurlyBraces(int $position_in_regexp): string
+	protected static function _getRegexpForCurlyBraces($position_in_regexp)
 	{
 		return '\{[^}{]*+(?:(?' . $position_in_regexp . ')[^}{]*)*+\}';
 	}
@@ -1209,12 +1264,12 @@ class TemplateParser_v2
 	 * @param string $code
 	 * @return string
 	 */
-	protected static function _escapeCurly(string $code): string
+	protected static function _escapeCurly($code)
 	{
-		return strtr($code, [
+		return strtr($code, array(
 			'{' => '&#x1B;&#x7B;',
 			'}' => '&#x1B;&#x7D;',
-		]);
+		));
 	}
 
 	/**
@@ -1223,10 +1278,10 @@ class TemplateParser_v2
 	 * @param string $code
 	 * @return string
 	 */
-	protected static function _escapeVars(string $code): string
+	public static function _escapeVars($code)
 	{
-		return strtr($code, [
+		return strtr($code, array(
 			'$' => '&#x1B;&#x24;',
-		]);
+		));
 	}
 }

@@ -1,4 +1,7 @@
 <?php
+/* Adapted for XE and PHP 5.3 on 2026-11-29 from rhymix/rhymix@57157b24f.
+ * Copyright the original XE and Rhymix contributors. GPL-2.0-or-later; see COPYRIGHT.
+ */
 
 namespace Rhymix\Framework;
 
@@ -49,15 +52,14 @@ class Template
 	 * Properties for state management during compilation/execution
 	 */
 	protected $_ob_level;
-	protected $_fragments = [];
-	protected static $_loopvars = [];
-	protected static $_stacks = [];
+	protected $_fragments = array();
+	protected static $_loopvars = array();
+	protected static $_stacks = array();
 
 	/**
 	 * Properties for optimization
 	 */
 	protected static $_mtime;
-	protected static $_delay_compile;
 	protected static $_json_options;
 	protected static $_json_options2;
 
@@ -66,7 +68,7 @@ class Template
 	 *
 	 * @return self
 	 */
-	public static function getInstance(): self
+	public static function getInstance()
 	{
 		return new self();
 	}
@@ -79,37 +81,35 @@ class Template
 	 * @param ?string $extension
 	 * @return void
 	 */
-	public function __construct(?string $dirname = null, ?string $filename = null, ?string $extension = null)
+	public function __construct($dirname = null, $filename = null, $extension = null)
 	{
 		// Initialize configuration.
 		$this->_initConfig();
 
 		// Set user and current request information.
-		$this->user = Session::getMemberInfo() ?: new Helpers\SessionHelper();
-		$this->request = \Context::getCurrentRequest();
+		$this->user = \Context::get('logged_info');
+		$this->request = \Context::getRequestVars();
 
 		// Populate static properties for optimization.
 		if (self::$_mtime === null)
 		{
-			self::$_mtime = filemtime(__FILE__);
-		}
-		if (self::$_delay_compile === null)
-		{
-			self::$_delay_compile = config('view.delay_compile') ?? 0;
+			self::$_mtime = max(filemtime(__FILE__),
+				filemtime(dirname(__FILE__) . '/parsers/template/TemplateParser_v1.php'),
+				filemtime(dirname(__FILE__) . '/parsers/template/TemplateParser_v2.php'));
 		}
 		if (self::$_json_options === null)
 		{
-			self::$_json_options = \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT | \JSON_UNESCAPED_UNICODE;
+			self::$_json_options = \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT | (defined('JSON_UNESCAPED_UNICODE') ? JSON_UNESCAPED_UNICODE : 0);
 		}
 		if (self::$_json_options2 === null)
 		{
-			self::$_json_options2 = \JSON_HEX_TAG | \JSON_HEX_QUOT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES;
+			self::$_json_options2 = \JSON_HEX_TAG | \JSON_HEX_QUOT | (defined('JSON_UNESCAPED_UNICODE') ? JSON_UNESCAPED_UNICODE : 0) | (defined('JSON_UNESCAPED_SLASHES') ? JSON_UNESCAPED_SLASHES : 0);
 		}
 
 		// If paths were provided, initialize immediately.
 		if ($dirname !== null && $filename !== null)
 		{
-			$this->_setSourcePath($dirname, $filename, $extension ?? 'auto');
+			$this->_setSourcePath($dirname, $filename, (isset($extension) ? $extension : 'auto'));
 		}
 	}
 
@@ -118,7 +118,7 @@ class Template
 	 *
 	 * @return void
 	 */
-	protected function _initConfig(): void
+	protected function _initConfig()
 	{
 		$this->config = new \stdClass;
 		$this->config->version = 1;
@@ -134,33 +134,36 @@ class Template
 	 * @param string $extension
 	 * @return void
 	 */
-	protected function _setSourcePath(string $dirname, string $filename, string $extension = 'auto'): void
+	protected function _setSourcePath($dirname, $filename, $extension = 'auto')
 	{
+		$this->exists = $this->extension = null;
+		$this->source_type = $this->source_name = null;
+
 		// Normalize the template path. Result will look like 'modules/foo/views/'
-		$dirname = trim(preg_replace('@^(' . preg_quote(\RX_BASEDIR, '@') . '|\./)@', '', strtr($dirname, ['\\' => '/', '//' => '/'])), '/') . '/';
+		$dirname = trim(preg_replace('@^(' . preg_quote(\_XE_PATH_, '@') . '|\./)@', '', strtr($dirname, array('\\' => '/', '//' => '/'))), '/') . '/';
 		$dirname = preg_replace('/[\{\}\(\)\[\]<>\$\'"]/', '', $dirname);
-		$this->absolute_dirname = \RX_BASEDIR . $dirname;
+		$this->absolute_dirname = \_XE_PATH_ . $dirname;
 		$this->relative_dirname = $dirname;
 
 		// Normalize the filename. Result will look like 'bar/example.html'
-		$filename = trim(strtr($filename, ['\\' => '/', '//' => '/']), '/');
+		$filename = trim(strtr($filename, array('\\' => '/', '//' => '/')), '/');
 		$filename = preg_replace('/[\{\}\(\)\[\]<>\$\'"]/', '', $filename);
 
 		// If the filename doesn't have a typical extension and doesn't exist, try adding common extensions.
-		if (!preg_match('/\.(?:html?|php)$/', $filename) && !Storage::isFile($this->absolute_dirname . $filename))
+		if (!preg_match('/\.(?:html?|php)$/', $filename) && !is_file($this->absolute_dirname . $filename))
 		{
 			if ($extension !== 'auto')
 			{
 				$filename .= '.' . $extension;
 				$this->extension = $extension;
 			}
-			elseif (Storage::isFile($this->absolute_dirname . $filename . '.html'))
+			elseif (is_file($this->absolute_dirname . $filename . '.html'))
 			{
 				$filename .= '.html';
 				$this->extension = 'html';
 				$this->exists = true;
 			}
-			elseif (Storage::isFile($this->absolute_dirname . $filename . '.blade.php'))
+			elseif (is_file($this->absolute_dirname . $filename . '.blade.php'))
 			{
 				$filename .= '.blade.php';
 				$this->extension = 'blade.php';
@@ -183,7 +186,7 @@ class Template
 		}
 		if ($this->exists === null)
 		{
-			$this->exists = Storage::isFile($this->absolute_path);
+			$this->exists = is_file($this->absolute_path);
 		}
 		if ($this->exists && $this->extension === 'blade.php')
 		{
@@ -196,7 +199,7 @@ class Template
 			$this->source_name = $match[2];
 		}
 		$this->path = $this->absolute_dirname;
-		$this->web_path = \RX_BASEURL . $this->relative_dirname;
+		$this->web_path = \getScriptPath() . $this->relative_dirname;
 		$this->setCachePath();
 	}
 
@@ -206,14 +209,10 @@ class Template
 	 * @param ?string $cache_path
 	 * @return void
 	 */
-	public function setCachePath(?string $cache_path = null)
+	public function setCachePath($cache_path = null)
 	{
 		$clean_path = str_replace('../', '__parentdir/', $this->relative_path);
-		$this->cache_path = $cache_path ?? (\RX_BASEDIR . 'files/cache/template/' . $clean_path . '.compiled.php');
-		if ($this->exists)
-		{
-			Debug::addFilenameAlias($this->absolute_path, $this->cache_path);
-		}
+		$this->cache_path = (isset($cache_path) ? $cache_path : (\_XE_PATH_ . 'files/cache/template/' . $clean_path . '.compiled.php'));
 	}
 
 	/**
@@ -221,7 +220,7 @@ class Template
 	 *
 	 * @return void
 	 */
-	public function disableCache(): void
+	public function disableCache()
 	{
 		$this->cache_enabled = false;
 	}
@@ -231,7 +230,7 @@ class Template
 	 *
 	 * @return bool
 	 */
-	public function exists(): bool
+	public function exists()
 	{
 		return $this->exists ? true : false;
 	}
@@ -241,7 +240,7 @@ class Template
 	 *
 	 * @return ?self
 	 */
-	public function getParent(): ?self
+	public function getParent()
 	{
 		return $this->parent;
 	}
@@ -252,7 +251,7 @@ class Template
 	 * @param ?self $parent
 	 * @return void
 	 */
-	public function setParent(self $parent): void
+	public function setParent(self $parent)
 	{
 		$this->parent = $parent;
 	}
@@ -262,7 +261,7 @@ class Template
 	 *
 	 * @return ?object
 	 */
-	public function getVars(): ?object
+	public function getVars()
 	{
 		return $this->vars;
 	}
@@ -273,7 +272,7 @@ class Template
 	 * @param array|object $vars
 	 * @return void
 	 */
-	public function setVars($vars): void
+	public function setVars($vars)
 	{
 		if (is_array($vars))
 		{
@@ -285,7 +284,7 @@ class Template
 		}
 		else
 		{
-			throw new Exception('Template vars must be an array or object');
+			throw new \RuntimeException('Template vars must be an array or object');
 		}
 	}
 
@@ -295,7 +294,7 @@ class Template
 	 * @param array|object $vars
 	 * @return void
 	 */
-	public function addVars($vars): void
+	public function addVars($vars)
 	{
 		if (!isset($this->vars))
 		{
@@ -322,7 +321,7 @@ class Template
 	 * @param ?string $override_filename
 	 * @return string
 	 */
-	public function compile(?string $dirname = null, ?string $filename = null, ?string $override_filename = null)
+	public function compile($dirname = null, $filename = null, $override_filename = null)
 	{
 		// If paths are given, initialize now.
 		if ($dirname && $filename)
@@ -332,11 +331,11 @@ class Template
 		}
 		if ($override_filename)
 		{
-			$override_filename = trim(preg_replace('@^' . preg_quote(\RX_BASEDIR, '@') . '|\./@', '', strtr($override_filename, ['\\' => '/', '//' => '/'])), '/');
+			$override_filename = trim(preg_replace('@^' . preg_quote(\_XE_PATH_, '@') . '|\./@', '', strtr($override_filename, array('\\' => '/', '//' => '/'))), '/');
 			$override_filename = preg_replace('/[\{\}\(\)\[\]<>\$\'"]/', '', $override_filename);
-			$this->absolute_path = \RX_BASEDIR . $override_filename;
+			$this->absolute_path = \_XE_PATH_ . $override_filename;
 			$this->relative_path = $override_filename;
-			$this->exists = Storage::exists($this->absolute_path);
+			$this->exists = file_exists($this->absolute_path);
 			$this->setCachePath();
 		}
 
@@ -348,38 +347,25 @@ class Template
 			return escape($error_message);
 		}
 
-		// Record the starting time.
-		$start = microtime(true);
-
 		// Find the latest mtime of the source template and the template parser.
-		$filemtime = filemtime($this->absolute_path);
-		if ($filemtime > time() - self::$_delay_compile)
-		{
-			$latest_mtime = self::$_mtime;
-		}
-		else
-		{
-			$latest_mtime = max($filemtime, self::$_mtime);
-		}
+		$latest_mtime = max(filemtime($this->absolute_path), self::$_mtime);
 
 		// If a cached result does not exist, or if it is stale, compile again.
-		if (!Storage::exists($this->cache_path) || filemtime($this->cache_path) < $latest_mtime || !$this->cache_enabled)
+		if (!file_exists($this->cache_path) || filemtime($this->cache_path) < $latest_mtime || !$this->cache_enabled)
 		{
 			$content = $this->parse();
-			if (!Storage::write($this->cache_path, $content))
+			$dir = dirname($this->cache_path);
+			\FileHandler::makeDir($dir);
+			$tmp = tempnam($dir, 'tpl-');
+			if ($tmp === false || file_put_contents($tmp, $content) !== strlen($content) || !rename($tmp, $this->cache_path))
 			{
-				if (!Storage::write($this->cache_path, $content))
-				{
-					throw new Exception('Cannot write template cache file: ' . $this->cache_path);
-				}
+				if ($tmp !== false && is_file($tmp)) unlink($tmp);
+				throw new \RuntimeException('Cannot write template cache file: ' . $this->cache_path);
 			}
+			\FileHandler::invalidateOpcache($this->cache_path);
 		}
 
-		$output = $this->execute();
-
-		// Record the time elapsed.
-		Debug::addTime('template', microtime(true) - $start);
-		return $output;
+		return $this->execute();
 	}
 
 	/**
@@ -389,7 +375,7 @@ class Template
 	 * @param string $filename
 	 * @return string
 	 */
-	public function compileDirect(string $dirname, string $filename): string
+	public function compileDirect($dirname, $filename)
 	{
 		// Initialize paths. Return error if file does not exist.
 		$this->_initConfig();
@@ -413,12 +399,12 @@ class Template
 	 *
 	 * @return string
 	 */
-	public function parse(?string $content = null): string
+	public function parse($content = null)
 	{
 		// Read the source, or use the provided content.
 		if ($content === null && $this->exists)
 		{
-			$content = Storage::read($this->absolute_path);
+			$content = file_get_contents($this->absolute_path);
 			$content = trim($content) . PHP_EOL;
 		}
 		if ($content === null || $content === '' || $content === PHP_EOL)
@@ -427,21 +413,24 @@ class Template
 		}
 
 		// Remove UTF-8 BOM and convert CRLF to LF.
-		$content = preg_replace(['/^\xEF\xBB\xBF/', '/\r\n/'], ['', "\n"], $content);
+		$content = preg_replace(array('/^\xEF\xBB\xBF/', '/\r\n/'), array('', "\n"), $content);
 
 		// Check the config tag: <config version="2" /> or <config autoescape="on" />
-		$content = preg_replace_callback('!(?<=^|\n)<config\s+(\w+)="([^"]+)"\s*/?>!', function($match) {
-			$this->config->{$match[1]} = ($match[1] === 'version' ? intval($match[2]) : toBool($match[2]));
-			return sprintf('<?php $this->config->%s = %s; ?>', $match[1], var_export($this->config->{$match[1]}, true));
-		}, $content);
+		$content = preg_replace_callback('!(?<=^|\n)<config\s+(\w+)="([^"]+)"\s*/?>!', array($this, 'readConfig'), $content);
 
 		// Check the alternative version directive: @version(2)
-		$content = preg_replace_callback('!(?<=^|\n)@version\s?\(([0-9]+)\)!', function($match) {
-			$this->config->version = intval($match[1]);
-			return sprintf('<?php $this->config->version = %s; ?>', var_export($this->config->version, true));
-		}, $content);
+		$content = preg_replace_callback('!(?<=^|\n)@version\s?\(([0-9]+)\)!', array($this, 'readVersion'), $content);
 
 		// Call a version-specific parser to convert template code into PHP.
+		if ($this->config->version !== 1 && $this->config->version !== 2)
+		{
+			throw new \UnexpectedValueException('Unsupported template version: ' . $this->config->version);
+		}
+		if ($this->config->version === 1 && \TemplateHandler::isBundledTemplatePath($this->relative_dirname)
+			&& !preg_match('/^<\?php \$this->config->autoescape = /m', $content))
+		{
+			$content = '<?php $this->config->autoescape = true; ?>' . $content;
+		}
 		$class_name = '\Rhymix\Framework\Parsers\Template\TemplateParser_v' . $this->config->version;
 		$parser = new $class_name;
 		$content = $parser->convert($content, $this);
@@ -449,12 +438,44 @@ class Template
 		return $content;
 	}
 
+	public static function contains($string, $part)
+	{
+		return $part === '' || strpos($string, $part) !== false;
+	}
+
+	public static function startsWith($string, $part)
+	{
+		return strncmp($string, $part, strlen($part)) === 0;
+	}
+
+	public static function toBool($input)
+	{
+		if (is_scalar($input))
+		{
+			if (preg_match('/^(?:1|[ty].*|on|ok.*|oui|si|vrai|aye)$/i', $input)) return true;
+			if (preg_match('/^(?:0|[fn].*|off|out)$/i', $input)) return false;
+		}
+		return (bool)$input;
+	}
+
+	private function readConfig($match)
+	{
+		$this->config->{$match[1]} = ($match[1] === 'version' ? intval($match[2]) : Template::toBool($match[2]));
+		return sprintf('<?php $this->config->%s = %s; ?>', $match[1], var_export($this->config->{$match[1]}, true));
+	}
+
+	private function readVersion($match)
+	{
+		$this->config->version = intval($match[1]);
+		return sprintf('<?php $this->config->version = %s; ?>', var_export($this->config->version, true));
+	}
+
 	/**
 	 * Execute the converted template and return the output.
 	 *
 	 * @return string
 	 */
-	public function execute(): string
+	public function execute()
 	{
 		// Import Context and lang as local variables.
 		$__Context = $this->vars ?: \Context::getAll();
@@ -475,7 +496,7 @@ class Template
 		}
 
 		// Insert comments for debugging.
-		if(Debug::isEnabledForCurrentUser() && \Context::getResponseMethod() === 'HTML' && !preg_match('/^<(?:\!DOCTYPE|\?xml)/', $content))
+		if(\__DEBUG__ == 3 && \Context::getResponseMethod() === 'HTML' && !preg_match('/^<(?:\!DOCTYPE|\?xml)/', $content))
 		{
 			$meta = '<!--Template%s:' . $this->relative_path . '-->' . "\n";
 			$content = sprintf($meta, 'Start') . $content . sprintf($meta, 'End');
@@ -490,7 +511,7 @@ class Template
 	 * @param string $name
 	 * @return ?string
 	 */
-	public function getFragment(string $name): ?string
+	public function getFragment($name)
 	{
 		if (isset($this->_fragments[$name]))
 		{
@@ -508,7 +529,7 @@ class Template
 	 * @param string $name
 	 * @return ?array
 	 */
-	public function getStack(string $name): ?array
+	public function getStack($name)
 	{
 		if (isset(self::$_stacks[$name]))
 		{
@@ -526,7 +547,7 @@ class Template
 	 * @param string $path
 	 * @return bool
 	 */
-	public function isRelativePath(string $path): bool
+	public function isRelativePath($path)
 	{
 		return !preg_match('#^((?:https?|file|data):|[\/\{\\\\<$\#@]|&\#x1B;)#i', $path);
 	}
@@ -538,7 +559,7 @@ class Template
 	 * @param ?string $basepath
 	 * @return string
 	 */
-	public function convertPath(string $path, ?string $basepath = null): string
+	public function convertPath($path, $basepath = null)
 	{
 		// If basepath is not provided, use the relative dir of the current instance.
 		if ($basepath === null)
@@ -549,7 +570,7 @@ class Template
 		// Path relative to the Rhymix installation directory?
 		if (preg_match('#^\^/?(\w.+)$#s', $path, $match))
 		{
-			$path = \RX_BASEURL . $match[1];
+			$path = \getScriptPath() . $match[1];
 		}
 
 		// Other paths will be relative to the given basepath.
@@ -568,7 +589,7 @@ class Template
 	 * @param string $path
 	 * @return string
 	 */
-	public function normalizePath(string $path): string
+	public function normalizePath($path)
 	{
 		$path = preg_replace('#[\\\\/]+#', '/', $path);
 		$path = preg_replace('#/\./#', '/', $path);
@@ -583,6 +604,23 @@ class Template
 	 * =================== HELPER FUNCTIONS FOR TEMPLATE v2 ===================
 	 */
 
+	/** Render one included template per item, or the empty-state template. */
+	protected function _v2_each($filename, $values, $name, $empty = null)
+	{
+		$output = '';
+		if (!$values)
+		{
+			if (!$empty) return '';
+			$filename = $empty;
+			$values = array('');
+		}
+		foreach ($values as $value)
+		{
+			$output .= $this->_v2_include('include', $filename, array($name => $value));
+		}
+		return $output;
+	}
+
 	/**
 	 * Include another template from v2 @include directive.
 	 *
@@ -593,16 +631,18 @@ class Template
 	 * @param ...$args
 	 * @return string
 	 */
-	protected function _v2_include(...$args): string
+	protected function _v2_include()
 	{
+		$args = func_get_args();
 		// Set some basic information.
 		$directive = $args[0];
 		$extension = $this->extension === 'blade.php' ? 'blade.php' : null;
-		$isConditional = in_array($directive, ['includeWhen', 'includeUnless']);
+		$isConditional = in_array($directive, array('includeWhen', 'includeUnless'));
 		$basedir = $this->relative_dirname;
 		$cond = $isConditional ? $args[1] : null;
 		$path = $isConditional ? $args[2] : $args[1];
-		$vars = $isConditional ? ($args[3] ?? null) : ($args[2] ?? null);
+		$varsIndex = $isConditional ? 3 : 2;
+		$vars = isset($args[$varsIndex]) ? $args[$varsIndex] : null;
 
 		// If the conditions are not met, return.
 		if ($isConditional && $directive === 'includeWhen' && !$cond)
@@ -617,7 +657,7 @@ class Template
 		// Handle paths relative to the Rhymix installation directory.
 		if (preg_match('#^\^/?(\w.+)$#s', $path, $match))
 		{
-			$basedir = str_contains($match[1], '/') ? dirname($match[1]) : \RX_BASEDIR;
+			$basedir = Template::contains($match[1], '/') ? dirname($match[1]) : \_XE_PATH_;
 			$path = basename($match[1]);
 		}
 
@@ -666,7 +706,7 @@ class Template
 	 * @param array|object $vars
 	 * @return void
 	 */
-	protected function _v2_loadResource(string $path, $media_type = null, $index = null, $vars = null): void
+	protected function _v2_loadResource($path, $media_type = null, $index = null, $vars = null)
 	{
 		// Assign the path.
 		if (empty($path))
@@ -691,31 +731,31 @@ class Template
 		}
 
 		// If any of the variables seems to be an array or object, it's $vars.
-		if (!is_scalar($media_type ?? ''))
+		if (!is_scalar((isset($media_type) ? $media_type : '')))
 		{
 			$vars = $media_type;
 			$media_type = null;
 		}
-		if (!is_scalar($index ?? ''))
+		if (!is_scalar((isset($index) ? $index : '')))
 		{
 			$vars = $index;
 			$index = null;
 		}
-		if (ctype_digit($media_type ?? ''))
+		if (ctype_digit((isset($media_type) ? $media_type : '')))
 		{
 			$index = $media_type;
 			$media_type = null;
 		}
 
 		// Split the media type if it has a colon in it.
-		if (preg_match('#^(css|js):(.+)$#s', $media_type ?? '', $match))
+		if (preg_match('#^(css|js):(.+)$#s', (isset($media_type) ? $media_type : ''), $match))
 		{
 			$media_type = trim($match[2]);
 			$type = $match[1];
 		}
 
 		// Determine the type of resource.
-		elseif (!$external && str_starts_with($path, './common/js/plugins/'))
+		elseif (!$external && Template::startsWith($path, './common/js/plugins/'))
 		{
 			$type = 'jsplugin';
 		}
@@ -756,22 +796,22 @@ class Template
 		}
 		elseif ($type === 'js')
 		{
-			\Context::loadFile([
+			\Context::loadFile(array(
 				$path,
-				$media_type ?? '',
+				(isset($media_type) ? $media_type : ''),
 				$external ? $this->source_type : '',
 				$index ? intval($index) : '',
-			]);
+			));
 		}
 		elseif ($type === 'css' || $type === 'scss' || $type === 'less')
 		{
-			\Context::loadFile([
+			\Context::loadFile(array(
 				$path,
-				$media_type ?? '',
+				(isset($media_type) ? $media_type : ''),
 				$external ? $this->source_type : '',
 				$index ? intval($index) : '',
-				$vars ?? [],
-			]);
+				(isset($vars) ? $vars : array()),
+			));
 		}
 		else
 		{
@@ -786,13 +826,13 @@ class Template
 	 * @param array|Traversable &$array
 	 * @return object
 	 */
-	protected function _v2_initLoopVar(string $stack_id, &$array): object
+	protected function _v2_initLoopVar($stack_id, &$array)
 	{
 		// Create the data structure.
 		$loop = new \stdClass;
 		$loop->index = 0;
 		$loop->iteration = 1;
-		$loop->count = is_countable($array) ? count($array) : countobj($array);
+		$loop->count = is_array($array) || $array instanceof \Countable ? count($array) : count((array)$array);
 		$loop->remaining = $loop->count - 1;
 		$loop->first = true;
 		$loop->last = ($loop->count === 1);
@@ -811,7 +851,7 @@ class Template
 	 * @param object $loopvar
 	 * @return void
 	 */
-	protected function _v2_incrLoopVar(object $loop): void
+	protected function _v2_incrLoopVar($loop)
 	{
 		// Update properties.
 		$loop->index++;
@@ -829,7 +869,7 @@ class Template
 	 * @param object $loopvar
 	 * @return void
 	 */
-	protected function _v2_removeLoopVar(object $loop): void
+	protected function _v2_removeLoopVar($loop)
 	{
 		// Remove from stack.
 		if ($loop === end(self::$_loopvars))
@@ -845,14 +885,14 @@ class Template
 	 * @param array $definition
 	 * @return string
 	 */
-	protected function _v2_buildAttribute(string $attribute, array $definition = []): string
+	protected function _v2_buildAttribute($attribute, array $definition = array())
 	{
-		$delimiters = [
+		$delimiters = array(
 			'class' => ' ',
 			'style' => '; ',
-		];
+		);
 
-		$values = [];
+		$values = array();
 		foreach ($definition as $key => $val)
 		{
 			if (is_int($key) && !empty($val))
@@ -881,15 +921,15 @@ class Template
 	 * @param string $type
 	 * @return bool
 	 */
-	protected function _v2_checkAuth(string $type = 'member'): bool
+	protected function _v2_checkAuth($type = 'member')
 	{
 		$grant = \Context::get('grant');
 		switch ($type)
 		{
-			case 'admin': return $this->user->isAdmin();
-			case 'manager': return $grant->manager ?? false;
-			case 'member': return $this->user->isMember();
-			default: false;
+			case 'admin': return isset($this->user->is_admin) && $this->user->is_admin === 'Y';
+			case 'manager': return (isset($grant->manager) ? $grant->manager : false);
+			case 'member': return !empty($this->user->member_srl);
+			default: return false;
 		}
 	}
 
@@ -900,7 +940,7 @@ class Template
 	 * @param string|array $capability
 	 * @return bool
 	 */
-	protected function _v2_checkCapability(int $check_type, $capability): bool
+	protected function _v2_checkCapability($check_type, $capability)
 	{
 		$grant = \Context::get('grant');
 		if (!($grant instanceof \Rhymix\Modules\Module\Models\Permission))
@@ -938,8 +978,9 @@ class Template
 	 * @param ...$args
 	 * @return bool
 	 */
-	protected function _v2_errorExists(...$args): bool
+	protected function _v2_errorExists()
 	{
+		$args = func_get_args();
 		$validator_id = \Context::get('XE_VALIDATOR_ID');
 		$validator_message = \Context::get('XE_VALIDATOR_MESSAGE');
 		if (empty($validator_id) || empty($validator_message))
@@ -954,9 +995,9 @@ class Template
 	 *
 	 * @return bool
 	 */
-	protected function _v2_isMobile(): bool
+	protected function _v2_isMobile()
 	{
-		return UA::isMobile() && (config('mobile.tablets') || !UA::isTablet());
+		return \Mobile::isFromMobilePhone();
 	}
 
 	/**
@@ -965,7 +1006,7 @@ class Template
 	 * @param string $str
 	 * @return string
 	 */
-	protected function _v2_escape($str): string
+	protected function _v2_escape($str)
 	{
 		switch ($this->config->context)
 		{
@@ -980,12 +1021,13 @@ class Template
 	 * @param ...$args
 	 * @return string
 	 */
-	protected function _v2_lang(...$args): string
+	protected function _v2_lang()
 	{
+		$args = func_get_args();
 		if (!isset($GLOBALS['lang']) || !$GLOBALS['lang'] instanceof Lang)
 		{
 			$GLOBALS['lang'] = Lang::getInstance(\Context::getLangType());
-			$GLOBALS['lang']->loadDirectory(\RX_BASEDIR . 'common/lang', 'common');
+			$GLOBALS['lang']->loadDirectory(\_XE_PATH_ . 'common/lang', 'common');
 		}
 
 		if (isset($args[0]) && !strncmp($args[0], 'this.', 5))
@@ -993,6 +1035,6 @@ class Template
 			$args[0] = $this->source_name . '.' . substr($args[0], 5);
 		}
 
-		return $GLOBALS['lang']->get(...$args);
+		return call_user_func_array(array($GLOBALS['lang'], 'get'), $args);
 	}
 }
