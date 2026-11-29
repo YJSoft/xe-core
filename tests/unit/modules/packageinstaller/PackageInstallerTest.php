@@ -183,6 +183,29 @@ class PackageInstallerTest extends CompatibilityTestCase
 		}
 	}
 
+	public function testCafeComponentsKeepTheirOriginalInstallationPaths()
+	{
+		$layout = array('type' => 'layout', 'id' => 'cafexe', 'source_path' => 'layouts/cafeXE');
+		$login = array('type' => 'widget_skin', 'id' => 'login_info_skin_cafe_site', 'source_path' => 'widgets/login_info/skins/cafe_site');
+		$language = array('type' => 'widget_skin', 'id' => 'language_select_skin_cafe_site', 'source_path' => 'widgets/language_select/skins/cafe_site');
+		foreach(array($layout, $login, $language) as $package)
+		{
+			$this->assertSame($package['source_path'], PackageRegistry::installPath($package));
+		}
+		foreach(array(array_merge($layout, array('source_path' => 'layouts/cafexe')),
+			array_merge($login, array('source_path' => $language['source_path'])),
+			array('type' => 'widget_skin', 'id' => 'login_info_skin_default', 'source_path' => 'widgets/login_info/skins/default'),
+			array('type' => 'widget_skin', 'id' => 'language_select_skin_default', 'source_path' => 'widgets/language_select/skins/default')) as $invalid)
+		{
+			try
+			{
+				PackageRegistry::installPath($invalid);
+				$this->fail('Accepted an incorrect CafeXE component destination.');
+			}
+			catch(RuntimeException $e) { $this->assertSame('pkg_registry_error', $e->getMessage()); }
+		}
+	}
+
 	public function testEditorSkinDestinations()
 	{
 		$skin = array('type' => 'editor_skin', 'id' => 'editor_skin_ckeditor5');

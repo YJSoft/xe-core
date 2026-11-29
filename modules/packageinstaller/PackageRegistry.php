@@ -1,12 +1,12 @@
 <?php
-/** Catalogue schema v4. The trusted public key is distributed with the core. */
+/** The trusted catalogue public key is distributed with the core. */
 class PackageRegistry
 {
 	public static $directories = array('module' => 'modules', 'addon' => 'addons', 'widget' => 'widgets', 'layout' => 'layouts', 'mobile_layout' => 'm.layouts');
 	public static $skinParents = array(
 		'module_skin' => array('modules/board/skins', 'modules/member/skins', 'modules/communication/skins'),
 		'mobile_module_skin' => array('modules/board/m.skins', 'modules/member/m.skins', 'modules/communication/m.skins'),
-		'widget_skin' => array('widgets/content/skins'),
+		'widget_skin' => array('widgets/content/skins', 'widgets/login_info/skins', 'widgets/language_select/skins'),
 		'editor_style' => array('modules/editor/styles'),
 		'editor_skin' => array('modules/editor/skins'),
 	);
@@ -19,6 +19,7 @@ class PackageRegistry
 		'mobile_layout' => ' default simplegray colorcode ',
 	);
 	const BASE = 'https://yjsoft.github.io/xe-package-registry/v1/';
+	const SCHEMA = 5;
 	private static $catalogs = array();
 
 	/** Bind each catalogue ID to one reviewed installation path. */
@@ -53,7 +54,9 @@ class PackageRegistry
 		}
 		if(!isset(self::$directories[$type]) || strpos(self::$reserved[$type], ' ' . $id . ' ') !== false)
 			throw new RuntimeException('pkg_registry_error');
-		$path = self::$directories[$type] . '/' . $id;
+		// CafeXE's original layout uses a mixed-case folder on case-sensitive filesystems.
+		$folder = ($type === 'layout' && $id === 'cafexe') ? 'cafeXE' : $id;
+		$path = self::$directories[$type] . '/' . $folder;
 		if(isset($package['source_path']) && $package['source_path'] !== $path) throw new RuntimeException('pkg_registry_error');
 		return $path;
 	}
@@ -109,7 +112,7 @@ class PackageRegistry
 		if(!$payload || !$sig || openssl_verify($payload, $sig, $key, 'sha256') !== 1) throw new RuntimeException('pkg_registry_error');
 		$index = json_decode($payload, true);
 		if(!isset($index['schema'], $index['issued'], $index['expires'], $index['generation'], $index['packages'])
-			|| $index['schema'] !== 4 || !is_int($index['generation']) || !is_int($index['issued']) || !is_int($index['expires'])
+			|| $index['schema'] !== self::SCHEMA || !is_int($index['generation']) || !is_int($index['issued']) || !is_int($index['expires'])
 			|| $index['generation'] < 1 || $index['issued'] > time() + 300 || $index['expires'] <= $index['issued']
 			|| $index['expires'] - $index['issued'] > 31 * 86400 || !is_array($index['packages']) || count($index['packages']) > 256)
 			throw new RuntimeException('pkg_registry_error');
@@ -170,7 +173,7 @@ class PackageRegistry
 	{
 		$site = realpath($site);
 		if(!$fresh && isset(self::$catalogs[$site])) return self::$catalogs[$site];
-		$path = $site . '/files/config/package-registry-v4.json';
+		$path = $site . '/files/config/package-registry-v' . self::SCHEMA . '.json';
 		$rows = array();
 		foreach(json_decode(file_get_contents(dirname(__FILE__) . '/conf/catalog.json'), true) as $p) $rows[$p['id']] = $p;
 		$valid = false;
@@ -201,7 +204,7 @@ class PackageRegistry
 				}
 				if($refresh)
 				{
-					$resource = $fresh ? 'index-v4.json?refresh=' . time() : 'index-v4.json';
+					$resource = 'index-v' . self::SCHEMA . '.json' . ($fresh ? '?refresh=' . time() : '');
 					$envelope = self::fetch($resource, 262144);
 					$index = self::index($envelope);
 					if($index['expires'] <= time() || ($previous && ($index['generation'] < $previous['generation']
