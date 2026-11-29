@@ -18,3 +18,10 @@ in modules/packageinstaller/tpl are adapted from the Rhymix Easy Install UI
 by Kijin Sung and contributors (GPL-2.0-or-later):
 https://github.com/rhymix/rhymix/tree/57157b24fb9ccb4e87bca1b56fa3e1a139310796/modules/autoinstall/tpl
 Adapted for XE templates, XEIcon and the signed registry on 2026-11-28.
+
+The template runtime, v1 and v2 parsers, reference tests and fixtures are from
+Rhymix, commit 57157b24fb9ccb4e87bca1b56fa3e1a139310796:
+https://github.com/rhymix/rhymix/tree/57157b24fb9ccb4e87bca1b56fa3e1a139310796
+Original XE code is copyright its respective owners, including NAVER.
+Rhymix changes are copyright their respective contributors, including Kijin Sung
+and dewekk. Imported for XE on 2026-11-29 under GPL-2.0-or-later; see LICENSE.
