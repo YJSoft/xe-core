@@ -8,7 +8,7 @@
 class page extends ModuleObject
 {
 	/** Resolve the path that may be saved or rendered. Empty settings are allowed. */
-	protected static function resolveExternalPath($path)
+	public static function resolveExternalPath($path)
 	{
 		if($path === '') return '';
 		if(!is_string($path) || trim($path) !== $path || preg_match('/[\x00-\x1f\x7f]/', $path)) return false;

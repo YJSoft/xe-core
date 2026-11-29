@@ -41,6 +41,7 @@ class Template
 	 */
 	public $cache_enabled = true;
 	public $cache_path;
+	private $external_directory;
 
 	/**
 	 * Properties for backward compatibility
@@ -51,7 +52,6 @@ class Template
 	/**
 	 * Properties for state management during compilation/execution
 	 */
-	protected $_ob_level;
 	protected $_fragments = array();
 	protected static $_loopvars = array();
 	protected static $_stacks = array();
@@ -91,12 +91,6 @@ class Template
 		$this->request = new TemplateRequest();
 
 		// Populate static properties for optimization.
-		if (self::$_mtime === null)
-		{
-			self::$_mtime = max(filemtime(__FILE__),
-				filemtime(dirname(__FILE__) . '/parsers/template/TemplateParser_v1.php'),
-				filemtime(dirname(__FILE__) . '/parsers/template/TemplateParser_v2.php'));
-		}
 		if (self::$_json_options === null)
 		{
 			self::$_json_options = \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT | (defined('JSON_UNESCAPED_UNICODE') ? JSON_UNESCAPED_UNICODE : 0);
@@ -111,6 +105,43 @@ class Template
 		{
 			$this->_setSourcePath($dirname, $filename, (isset($extension) ? $extension : 'auto'));
 		}
+	}
+
+	public static function getCompilerMtime()
+	{
+		if (self::$_mtime === null)
+		{
+			self::$_mtime = max(filemtime(__FILE__),
+				filemtime(dirname(__FILE__) . '/parsers/template/TemplateParser_v1.php'),
+				filemtime(dirname(__FILE__) . '/parsers/template/TemplateParser_v2.php'));
+		}
+		return self::$_mtime;
+	}
+
+	/** Keep external pages and their relative includes within the page module's path policy. */
+	public static function forExternalPage($path)
+	{
+		$path = \page::resolveExternalPath($path);
+		if (!$path || preg_match('!^https?://!i', $path)) throw new \RuntimeException('Invalid external page template.');
+		$directory = dirname($path);
+		$template = new self(self::relativeDirectory($directory), basename($path));
+		if (realpath($template->absolute_path) !== $path) throw new \RuntimeException('External template path does not match the selected file.');
+		$template->external_directory = rtrim(str_replace('\\', '/', $directory), '/') . '/';
+		$template->setCachePath();
+		return $template;
+	}
+
+	private static function relativeDirectory($directory)
+	{
+		$directory = str_replace('\\', '/', $directory);
+		$root = explode('/', trim(\_XE_PATH_, '/'));
+		$parts = explode('/', trim($directory, '/'));
+		while ($root && $parts && $root[0] === $parts[0])
+		{
+			array_shift($root);
+			array_shift($parts);
+		}
+		return str_repeat('../', count($root)) . implode('/', $parts);
 	}
 
 	/**
@@ -142,6 +173,7 @@ class Template
 		// Normalize the template path. Result will look like 'modules/foo/views/'
 		$dirname = trim(preg_replace('@^(' . preg_quote(\_XE_PATH_, '@') . '|\./)@', '', strtr($dirname, array('\\' => '/', '//' => '/'))), '/') . '/';
 		$dirname = preg_replace('/[\{\}\(\)\[\]<>\$\'"]/', '', $dirname);
+		if ($dirname === '/') $dirname = '';
 		$this->absolute_dirname = \_XE_PATH_ . $dirname;
 		$this->relative_dirname = $dirname;
 
@@ -211,7 +243,8 @@ class Template
 	 */
 	public function setCachePath($cache_path = null)
 	{
-		$this->cache_path = isset($cache_path) ? $cache_path : self::compiledPath(\_XE_PATH_, $this->relative_path);
+		$relative = $this->external_directory ? 'external-pages/' . sha1(realpath($this->absolute_path)) : $this->relative_path;
+		$this->cache_path = isset($cache_path) ? $cache_path : self::compiledPath(\_XE_PATH_, $relative);
 	}
 
 	private static function compiledPath($root, $relative)
@@ -219,11 +252,13 @@ class Template
 		return rtrim($root, '/') . '/files/cache/template/' . str_replace('../', '__parentdir/', $relative) . '.compiled.php';
 	}
 
-	/** Forget both the staged Rhymix cache and the XE handler's cached output or dispatch. */
+	/** Remove compiled templates, including caches created before the engine migration. */
 	public static function invalidateFile($root, $relative)
 	{
 		if (strncmp($relative, './', 2) === 0) $relative = substr($relative, 2);
 		$paths = array(self::compiledPath($root, $relative));
+		$source = rtrim($root, '/') . '/' . $relative;
+		$paths[] = self::compiledPath($root, 'external-pages/' . sha1(is_file($source) ? realpath($source) : $source));
 		foreach (array($relative, './' . $relative) as $legacy)
 		{
 			$paths[] = rtrim($root, '/') . '/files/cache/template_compiled/' . md5($legacy . \__XE_VERSION__) . '.compiled.php';
@@ -286,6 +321,11 @@ class Template
 	public function setParent(self $parent)
 	{
 		$this->parent = $parent;
+		if ($parent->external_directory)
+		{
+			$this->external_directory = $parent->external_directory;
+			$this->setCachePath();
+		}
 	}
 
 	/**
@@ -356,10 +396,17 @@ class Template
 	public function compile($dirname = null, $filename = null, $override_filename = null)
 	{
 		// If paths are given, initialize now.
-		if ($dirname && $filename)
+		if ($dirname !== null && $filename !== null)
 		{
 			$this->_initConfig();
+			$this->user = new TemplateUser(\Context::get('logged_info'));
+			$this->request = new TemplateRequest();
+			$this->_fragments = array();
 			$this->_setSourcePath($dirname, $filename);
+		}
+		if ($this->extension === 'blade.php' && !$this->external_directory && !self::isInstalledTemplate($this->absolute_path))
+		{
+			return '';
 		}
 		if ($override_filename)
 		{
@@ -379,20 +426,29 @@ class Template
 			return escape($error_message);
 		}
 
-		if ($this->parent && !self::isInstalledTemplate($this->absolute_path))
+		if ($this->parent)
 		{
-			throw new \RuntimeException('Invalid included template.');
+			$real = str_replace('\\', '/', realpath($this->absolute_path));
+			$localPartial = $this->external_directory && strpos($real, $this->external_directory) === 0
+				&& preg_match('/\.(?:html?|blade\.php)$/iD', $real);
+			if ((!$localPartial && !self::isInstalledTemplate($real)) || ($this->external_directory && !\page::resolveExternalPath($real)))
+			{
+				throw new \RuntimeException('Invalid included template.');
+			}
 		}
 
 		// Find the latest mtime of the source template and the template parser.
-		$latest_mtime = max(filemtime($this->absolute_path), self::$_mtime);
+		$latest_mtime = max(filemtime($this->absolute_path), self::getCompilerMtime());
 
 		// If a cached result does not exist, or if it is stale, compile again.
-		if (!file_exists($this->cache_path) || filemtime($this->cache_path) < $latest_mtime || !$this->cache_enabled)
+		if (!file_exists($this->cache_path) || filemtime($this->cache_path) <= $latest_mtime || !$this->cache_enabled)
 		{
 			$content = $this->parse();
 			$dir = dirname($this->cache_path);
-			\FileHandler::makeDir($dir);
+			if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir))
+			{
+				throw new \RuntimeException('Cannot create template cache directory: ' . $dir);
+			}
 			$tmp = tempnam($dir, 'tpl-');
 			if ($tmp === false || file_put_contents($tmp, $content) !== strlen($content) || !rename($tmp, $this->cache_path))
 			{
@@ -459,11 +515,15 @@ class Template
 		$content = preg_replace_callback('!(?<=^|\n)@version\s?\(([0-9]+)\)!', array($this, 'readVersion'), $content);
 
 		// Call a version-specific parser to convert template code into PHP.
+		if ($this->config->version === 2 && !$this->external_directory && !self::isInstalledTemplate($this->absolute_dirname . $this->filename))
+		{
+			$this->config->version = 1;
+		}
 		if ($this->config->version !== 1 && $this->config->version !== 2)
 		{
 			throw new \UnexpectedValueException('Unsupported template version: ' . $this->config->version);
 		}
-		if ($this->config->version === 1 && \TemplateHandler::isBundledTemplatePath($this->relative_dirname)
+		if ($this->config->version === 1 && ($this->config->autoescape || \TemplateHandler::isBundledTemplatePath($this->relative_dirname))
 			&& !preg_match('/^<\?php \$this->config->autoescape = /m', $content))
 		{
 			$content = '<?php $this->config->autoescape = true; ?>' . $content;
@@ -473,6 +533,12 @@ class Template
 		$content = $parser->convert($content, $this);
 
 		return $content;
+	}
+
+	/** Only variables, properties and literal array offsets can be guarded with isset() on PHP 5.3. */
+	public static function isVariablePath($expression)
+	{
+		return (bool)preg_match('/^\$[a-zA-Z_]\w*(?:->[a-zA-Z_]\w*|\[(?:[0-9]+|\'[\w-]*\'|"[\w-]*")\])*$/D', $expression);
 	}
 
 	public static function contains($string, $part)
@@ -539,13 +605,20 @@ class Template
 	{
 		// Import Context and lang as local variables.
 		$__Context = $this->vars ?: \Context::getAll();
-		$__Context->tpl_path = './' . $this->relative_dirname;
+		global $lang;
+		$hadPath = property_exists($__Context, 'tpl_path');
+		$previousPath = $hadPath ? $__Context->tpl_path : null;
+		$__Context->tpl_path = $this->relative_dirname;
+		if ($this->external_directory)
+		{
+			$__Context->tpl_path = dirname(realpath($this->absolute_path));
+			$includePath = get_include_path();
+			set_include_path($__Context->tpl_path . PATH_SEPARATOR . $includePath);
+		}
 
-		// Start the output buffer.
-		$this->_ob_level = ob_get_level();
+		$level = ob_get_level();
 		ob_start();
-
-		// Previews are compiled from the administrator's unsaved layout in this same scope.
+		$error = null;
 		try
 		{
 			if ($compiledPreview === null) include $this->cache_path;
@@ -553,21 +626,19 @@ class Template
 		}
 		catch (\Exception $e)
 		{
-			while (ob_get_level() > $this->_ob_level) ob_end_clean();
-			throw $e;
+			$error = $e;
 		}
 		catch (\Throwable $e)
 		{
-			while (ob_get_level() > $this->_ob_level) ob_end_clean();
-			throw $e;
+			$error = $e;
 		}
 
-		// Fetch the content of the output buffer until the buffer level is the same as before.
 		$content = '';
-		while (ob_get_level() > $this->_ob_level)
-		{
-			$content .= ob_get_clean();
-		}
+		while (ob_get_level() > $level) $content .= ob_get_clean();
+		if (isset($includePath)) set_include_path($includePath);
+		if ($hadPath) $__Context->tpl_path = $previousPath;
+		else unset($__Context->tpl_path);
+		if ($error) throw $error;
 
 		// Insert comments for debugging.
 		if(\__DEBUG__ == 3 && \Context::getResponseMethod() === 'HTML' && !preg_match('/^<(?:\!DOCTYPE|\?xml)/', $content))
@@ -680,7 +751,12 @@ class Template
 
 	protected function _v1_include($directory, $filename)
 	{
+		if ($this->external_directory && substr($directory, 0, 1) === '/')
+		{
+			$directory = self::relativeDirectory($directory);
+		}
 		$template = new self($directory, $filename);
+		$template->vars = $this->vars;
 		$template->setParent($this);
 		return $template->compile();
 	}

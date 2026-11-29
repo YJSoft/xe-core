@@ -721,7 +721,7 @@ class TemplateParser_v2
 						$array = $args;
 						$remainder = '';
 					}
-					if (preg_match('/^\$[\w>\-]+$/', $array))
+					if (Template::isVariablePath($array))
 					{
 						$array = "(isset($array) ? $array : array())";
 					}
@@ -932,7 +932,7 @@ class TemplateParser_v2
 		}
 
 		// Prevent null errors.
-		if (preg_match('#^\$[\\\\\w\[\]\'":>-]+$#', $str) && !Template::startsWith($str, '$lang->'))
+		if (Template::isVariablePath($str) && !Template::startsWith($str, '$lang->'))
 		{
 			$str = "(isset($str) ? $str : '')";
 		}

@@ -26,9 +26,11 @@ register_shutdown_function(function() use ($directory, $cacheDirectory) {
 	FileHandler::removeDir($cacheDirectory);
 });
 
-$vars = array('title' => '<XE>', 'rows' => array('A', 'B'));
+$vars = array('title' => '<XE>', 'rows' => array('A', 'B'), 'pager' => (object)array('page' => 3));
 Context::set('title', $vars['title'], false);
 $cases = array(
+	'arithmetic.html' => array('<block cond="$pager->page-1">{$pager->page-1}</block>', '2'),
+	'arithmetic.blade.php' => array('{{ $pager->page-1 }}', '2'),
 	'list.html' => array('{$title}', '<XE>'),
 	'list.blade.php' => array('{{ $title }}', '&lt;XE&gt;'),
 	'config.html' => array('<config version="2" />' . "\n" . '{{ $title }}', '&lt;XE&gt;'),
@@ -38,7 +40,7 @@ $cases = array(
 	'include.blade.php' => array("@include('list')", '&lt;XE&gt;'),
 	'mixed.blade.php' => array("@include('list.html')", '<XE>'),
 	'each.blade.php' => array("@each('list', \$rows, 'title')", 'AB'),
-	'form.html' => array('<form no-return-url="true"></form>', '<form ><input type="hidden" name="act" value="" /><input type="hidden" name="mid" value="" /></form>'),
+	'form.html' => array('<form no-return-url="true"></form>', '<form ><input type="hidden" name="act" value="" /><input type="hidden" name="mid" value="" /><input type="hidden" name="vid" value="" /></form>'),
 );
 foreach ($cases as $name => $case)
 {
@@ -73,17 +75,13 @@ foreach (array('v2pushstack', 'v2validation', 'v2loops') as $fixture)
 		preg_replace('/\s+/', ' ', trim($template->compile())));
 }
 
-$legacy = TemplateHandler::getInstance();
+$handler = TemplateHandler::getInstance();
 foreach (array('{$title}' => '&lt;XE&gt;', '<config autoescape="off" />' . "\n" . '{$title}' => '<XE>') as $source => $expected)
 {
 	// Use the FaceOff override argument to exercise the actual bundled path policy.
 	$file = $directory . md5($source) . '.html';
 	FileHandler::writeFile($file, $source);
-	$template = new Rhymix\Framework\Template();
-	checkTemplateResult('XE bundled v1', $expected, trim($legacy->compile('common/tpl', 'default_layout.html', $file)));
-	checkTemplateResult('Rhymix bundled v1', $expected, trim($template->compile('common/tpl', 'default_layout.html', $file)));
-	$oldCache = _XE_PATH_ . 'files/cache/template_compiled/' . md5($file . __XE_VERSION__) . '.compiled.php';
-	FileHandler::removeFile($oldCache);
+	checkTemplateResult('XE bundled v1', $expected, trim($handler->compile('common/tpl', 'default_layout.html', $file)));
 }
 // Exercise selection through the same public entry points as a module view.
 Context::set('layout', 'none');
@@ -109,11 +107,6 @@ $view->setLayoutFile('outer');
 $view->setLayoutPath($directory);
 FileHandler::writeFile($directory . 'outer.blade.php', '<main>{!! $content !!}</main>');
 checkTemplateResult('Blade layout', '<main>&lt;XE&gt;</main>', trim($display->toDoc($view)));
-foreach (array('config.html', 'list.html') as $name)
-{
-	FileHandler::removeFile('files/cache/template_compiled/' . md5($directory . $name . __XE_VERSION__) . '.compiled.php');
-}
-
 // Layout discovery uses the same entry name on desktop and mobile.
 $layoutName = basename($directory);
 foreach (array('layouts' => 'P', 'm.layouts' => 'M') as $root => $device)
@@ -139,16 +132,16 @@ $runtime = <<<'TEMPLATE'
 TEMPLATE;
 FileHandler::writeFile($directory . 'runtime.blade.php', $runtime);
 $expected = "Hello Pat|Board|board.unknown_key|This module|\nmember/read/readonly/any|\n4|POST|http://template.example/xe/notice|Pat";
-checkTemplateResult('XE language, grants, request and user', $expected, trim($legacy->compile($directory, 'runtime.blade.php')));
+checkTemplateResult('XE language, grants, request and user', $expected, trim($handler->compile($directory, 'runtime.blade.php')));
 checkTemplateResult('Scoped language leaves current module intact', 'current module meaning', Context::getLang('board'));
 
 FileHandler::writeFile($directory . 'widget.blade.php', "@widget('widgetContent', array('body' => '" . base64_encode('XE widget body') . "'))");
-checkTemplateResult('Widget directive invokes the XE controller', true, strpos($legacy->compile($directory, 'widget.blade.php'), 'XE widget body') !== false);
-checkTemplateResult('Preview uses Blade layout syntax', '<p>&lt;XE&gt;</p>', trim($legacy->renderLayoutPreview($directory, 'outer', '<p>{{ $title }}</p>')));
+checkTemplateResult('Widget directive invokes the XE controller', true, strpos($handler->compile($directory, 'widget.blade.php'), 'XE widget body') !== false);
+checkTemplateResult('Preview uses Blade layout syntax', '<p>&lt;XE&gt;</p>', trim($handler->renderLayoutPreview($directory, 'outer', '<p>{{ $title }}</p>')));
 checkTemplateResult('Preview does not replace the saved layout cache', '<main>&lt;XE&gt;</main>', trim($display->toDoc($view)));
 
 FileHandler::writeFile($directory . 'form.blade.php', '<form method="post">@csrf</form>');
-$form = $legacy->compile($directory, 'form.blade.php');
+$form = $handler->compile($directory, 'form.blade.php');
 checkTemplateResult('Token field', 1, preg_match('/name="_rx_csrf_token" value="([a-f0-9]{64})"/', $form, $match));
 Context::set('site_module_info', (object)array('domain' => 'template.example'));
 $_SERVER['HTTP_ORIGIN'] = 'http://template.example';
@@ -162,4 +155,57 @@ checkTemplateResult('Invalid submitted token', false, Security::checkCSRFRequest
 unset($_POST['_rx_csrf_token']);
 checkTemplateResult('Legacy form without token', true, Security::checkCSRFRequest());
 checkTemplateResult('Personalized form is unsuitable for a shared cache', true, Security::containsTemplateFormToken($form));
+// A configured local external page may be shared by XE installations above the XE root.
+$outside = sys_get_temp_dir() . '/' . basename($directory) . '_page';
+FileHandler::makeDir($outside);
+register_shutdown_function(array('FileHandler', 'removeDir'), $outside);
+$page = new pageView;
+$page->proc_tpl = true;
+$outputCache = $outside . '/result.cache.php';
+$file = $outside . '/index.html';
+$child = $outside . '/child.html';
+FileHandler::writeFile($file, "@version(2)\n@include('child.html')");
+FileHandler::writeFile($child, '<config autoescape="on" />{$title}<?php include "label.inc"; ?>');
+FileHandler::writeFile($outside . '/label.inc', '<?php echo " external";');
+foreach (array($file, $child) as $source)
+{
+	$external = Rhymix\Framework\Template::forExternalPage($source);
+	register_shutdown_function(array('FileHandler', 'removeFile'), $external->cache_path);
+}
+$includePath = get_include_path();
+Context::set('tpl_path', 'parent/');
+checkTemplateResult('External page and relative includes', '&lt;XE&gt; external', trim($page->executeFile($file, 5, $outputCache)));
+checkTemplateResult('External page restores the template path', 'parent/', Context::get('tpl_path'));
+checkTemplateResult('External page restores the PHP include path', $includePath, get_include_path());
+touch($outputCache, time() + 5);
+clearstatcache();
+Context::set('title', 'Changed');
+checkTemplateResult('External page reuses output during its interval', '&lt;XE&gt; external', trim($page->executeFile($file, 5, $outputCache)));
+FileHandler::writeFile($file, "@version(2)\n<form>@csrf</form>");
+touch($file, time() + 10);
+clearstatcache();
+checkTemplateResult('External source change replaces cached output', true, Security::containsTemplateFormToken($page->executeFile($file, 5, $outputCache)));
+checkTemplateResult('Token-bearing external page clears its shared output', false, is_file($outputCache));
+FileHandler::writeFile($file, '<?php throw new Exception("external template test"); ?>');
+touch($file, time() + 20);
+clearstatcache();
+$level = ob_get_level();
+try
+{
+	$page->executeFile($file, 0, $outputCache);
+	throw new RuntimeException('Expected external template exception');
+}
+catch (Exception $e)
+{
+	checkTemplateResult('Propagate external template exceptions', 'external template test', $e->getMessage());
+}
+checkTemplateResult('Restore include path after exception', $includePath, get_include_path());
+checkTemplateResult('Restore context after exception', 'parent/', Context::get('tpl_path'));
+checkTemplateResult('Restore output buffer after exception', $level, ob_get_level());
+$page->proc_tpl = false;
+FileHandler::writeFile($file, '<?php echo "PHP"; ?>{{ $title }}');
+checkTemplateResult('Raw external page', '<?php echo "PHP"; ?>{{ $title }}', $page->executeFile($file, 0, $outputCache));
+$page->proc_php = true;
+checkTemplateResult('PHP-only external page', 'PHP{{ $title }}', $page->executeFile($file, 0, $outputCache));
+
 echo 'Template rendering passed on PHP ' . PHP_VERSION . PHP_EOL;

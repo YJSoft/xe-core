@@ -39,7 +39,8 @@ class TemplateParser_v1
 	{
 		// Prepare default settings.
 		ini_set('pcre.jit', false);
-		$this->autoescape_config_exists = Template::contains($content, '$this->config->autoescape = ');
+		$this->autoescape_config_exists = Template::contains($content, '$this->config->autoescape = ')
+			|| preg_match('/<config\s+[^>]*\bautoescape="/', $content);
 		$this->source_type = preg_match('!^((?:m\.)?[a-z]+)/!', $template->relative_dirname, $matches) ? $matches[1] : null;
 		$this->template = $template;
 
@@ -158,8 +159,8 @@ class TemplateParser_v1
 		// if not exists default hidden tag, generate hidden tag
 		if ($autoform)
 		{
-			preg_match_all('/<(?:input|select)[^>]* name="(act|mid)"/is', $matches[2], $m2);
-			$missing_inputs = array_diff(array('act', 'mid'), $m2[1]);
+			preg_match_all('/<(?:input|select)[^>]* name="(act|mid|vid)"/is', $matches[2], $m2);
+			$missing_inputs = array_diff(array('act', 'mid', 'vid'), $m2[1]);
 			if(is_array($missing_inputs))
 			{
 				$generatedHidden = '';
@@ -307,7 +308,7 @@ class TemplateParser_v1
 					switch($stmt)
 					{
 						case 'cond':
-							if (preg_match('/^\$[\\\\\w\[\]\'":>-]+$/i', $expr))
+							if (Template::isVariablePath($expr))
 							{
 								$expr = "(isset($expr) ? $expr : false)";
 							}
@@ -421,7 +422,7 @@ class TemplateParser_v1
 				{
 					$escape_option = 'noescape';
 				}
-				elseif(preg_match('/^lang\(.+\)$/', $m[1]))
+				elseif(preg_match('/^(?:lang\(.+\)$|(?:htmlspecialchars|nl2br)\()/', $m[1]))
 				{
 					$escape_option = 'noescape';
 				}
@@ -479,10 +480,12 @@ class TemplateParser_v1
 
 						case 'escapejs':
 							$var = "escape_js({$var})";
+							$escape_option = 'noescape';
 							break;
 
 						case 'json':
 							$var = "json_encode({$var})";
+							$escape_option = 'noescape';
 							break;
 
 						case 'strip':
@@ -496,6 +499,7 @@ class TemplateParser_v1
 
 						case 'urlencode':
 							$var = "rawurlencode({$var})";
+							$escape_option = 'noescape';
 							break;
 
 						case 'lower':
@@ -531,10 +535,10 @@ class TemplateParser_v1
 							break;
 
 						case 'link':
-							$var = $this->_applyEscapeOption($var, $escape_option);
+							$var = $this->_applyEscapeOption($var, 'autoescape');
 							if ($filter_option)
 							{
-								$filter_option = $this->_applyEscapeOption($filter_option, $escape_option);
+								$filter_option = $this->_applyEscapeOption($filter_option, 'autoescape');
 								$var = "'<a href=\"' . ($filter_option) . '\">' . ($var) . '</a>'";
 							}
 							else
@@ -675,7 +679,7 @@ class TemplateParser_v1
 						case 'js':
 							if($doUnload)
 							{
-								$result = vsprintf("Context::unloadFile('%s', '');", array((isset($attr['target']) ? $attr['target'] : '')));
+								$result = vsprintf("Context::unloadFile('%s', '%s');", array($attr['target'], isset($attr['type']) ? $attr['type'] : ''));
 							}
 							else
 							{
@@ -789,7 +793,7 @@ class TemplateParser_v1
 	 */
 	private function _applyEscapeOption($str, $escape_option)
 	{
-		if (preg_match('/^\$[\\\\\w\[\]\'":>-]+$/i', $str))
+		if (Template::isVariablePath($str))
 		{
 			$str = preg_match('/^\$(__Context->)?lang->/', $str) ? $str : "(isset($str) ? $str : '')";
 		}
@@ -797,16 +801,16 @@ class TemplateParser_v1
 		switch($escape_option)
 		{
 			case 'escape':
-				return "htmlspecialchars({$str}, ENT_QUOTES, 'UTF-8', true)";
+				return "escape({$str}, true)";
 			case 'noescape':
 				return "{$str}";
 			case 'autoescape':
-				return "htmlspecialchars({$str}, ENT_QUOTES, 'UTF-8', false)";
+				return "escape({$str}, false)";
 			case 'autolang':
-				return "(preg_match('/^\\$(?:user_)?lang->[a-zA-Z0-9\_]+$/', {$str}) ? ({$str}) : htmlspecialchars({$str}, ENT_QUOTES, 'UTF-8', false))";
+				return "(preg_match('/^\\$(?:user_)?lang->[a-zA-Z0-9\_]+$/', {$str}) ? ({$str}) : escape({$str}, false))";
 			case 'auto':
 			default:
-				return "(\$this->config->autoescape ? htmlspecialchars({$str}, ENT_QUOTES, 'UTF-8', false) : ({$str}))";
+				return "(\$this->config->autoescape ? escape({$str}, false) : ({$str}))";
 		}
 	}
 

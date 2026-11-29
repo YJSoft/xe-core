@@ -47,7 +47,7 @@ class pageView extends page
 				$this->module_info->module_srl,
 				Context::getSslStatus(),
 				$this->proc_php ? 'php' : 'nophp',
-				$this->proc_tpl ? 'tpl' : 'notpl',
+				$this->proc_tpl ? 'template' : 'notpl',
 				$this instanceof pageMobile ? 'm' : 'pc',
 			));
 		}
@@ -215,41 +215,21 @@ class pageView extends page
 	function executeFile($target_file, $caching_interval, $cache_file)
 	{
 		$real_target_file = FileHandler::getRealPath($target_file);
-		if (!file_exists($real_target_file)){
+		if (!is_file($real_target_file)){
 			return;
 		}
 
 		// Return content from cache if available.
-		if ($caching_interval > 0 && file_exists($cache_file) && filemtime($cache_file) + ($caching_interval * 60) > $_SERVER['REQUEST_TIME'] && filemtime($cache_file) > filemtime($real_target_file)){
+		$source_mtime = filemtime($real_target_file);
+		if ($this->proc_tpl) $source_mtime = max($source_mtime, \Rhymix\Framework\Template::getCompilerMtime());
+		if ($caching_interval > 0 && is_file($cache_file) && filemtime($cache_file) + ($caching_interval * 60) > $_SERVER['REQUEST_TIME'] && filemtime($cache_file) > $source_mtime){
 			return file_get_contents($cache_file);
 		}
 
 		// Parse as template if enabled.
 		if ($this->proc_tpl){
-			// Store compiled template in a temporary file.
-			$oTemplate = &TemplateHandler::getInstance();
-			$real_target_dir = dirname($real_target_file);
-			$tmp_cache_file = preg_replace('/\.cache\.php$/', '.compiled.php', $cache_file);
-			$content = $oTemplate->compileDirect($real_target_dir . '/', basename($real_target_file));
-			FileHandler::writeFile($tmp_cache_file, $content);
-			if(!file_exists($tmp_cache_file)) return;
-
-			// Include template file in an isolated scope.
-			$content = '';
-			$include_path = get_include_path();
-			$ob_level = ob_get_level();
-			ob_start();
-			set_include_path($real_target_dir . PATH_SEPARATOR . $include_path);
-			call_user_func(function() use($real_target_dir, $tmp_cache_file) {
-				$__Context = Context::getAll();
-				$__Context->tpl_path = $real_target_dir;
-				global $lang;
-				include $tmp_cache_file;
-			});
-			set_include_path($include_path);
-			while (ob_get_level() > $ob_level){
-				$content .= ob_get_clean();
-			}
+			$template = \Rhymix\Framework\Template::forExternalPage($real_target_file);
+			$content = $template->compile();
 		}
 
 		// Parse as PHP if enabled.
@@ -271,7 +251,8 @@ class pageView extends page
 		$content = preg_replace_callback('/\b(target=|src=|href=|url\()("|\')?([^"\'\)]+)("|\'\))?/is', array($this, '_replacePath'), $content);
 		$content = preg_replace_callback('/(<!--%import\()(\")([^"]+)(\")/is', array($this, '_replacePath'), $content);
 
-		if (!Security::containsTemplateFormToken($content)) FileHandler::writeFile($cache_file, $content);
+		if ($caching_interval > 0 && !Security::containsTemplateFormToken($content)) FileHandler::writeFile($cache_file, $content);
+		elseif (is_file($cache_file)) FileHandler::removeFile($cache_file);
 
 		return $content;
 	}

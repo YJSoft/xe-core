@@ -13,9 +13,7 @@ class TemplateCompatibilityTest extends CompatibilityTestCase
 			// Config directives must execute in TemplateHandler's scope, as in a real request.
 			FileHandler::writeFile($file, '<config autoescape="on" />' . $source);
 			$html = $template->compile(dirname($file), basename($file));
-			$property = new ReflectionProperty('TemplateHandler', 'compiled_file');
-			$property->setAccessible(true);
-			$this->trackGeneratedFile($property->getValue($template));
+			$this->trackGeneratedFile($template->cache_path);
 			return $html;
 		}
 		$compiled = $template->compileDirect(dirname($file), basename($file));
