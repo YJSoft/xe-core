@@ -81,6 +81,8 @@ class PackageInstallerTest extends CompatibilityTestCase
 		$site = $this->fixtureDir . 'site';
 		$_SERVER['DOCUMENT_ROOT'] = $site;
 		$live = dirname($this->fixture('site/modules/ncenterlite/release', 'new'));
+		$this->fixture('site/modules/ncenterlite/settings.blade.php', 'settings');
+		$cache = $this->fixture('site/files/cache/template/modules/ncenterlite/settings.blade.php.compiled.php', 'cached');
 		$store = $this->fixtureDir . '.xe-packages-' . substr(hash('sha256', realpath($site)), 0, 16) . '/ncenterlite';
 		mkdir($store, 0700, true);
 		mkdir($store . '/backup-123.45');
@@ -91,7 +93,8 @@ class PackageInstallerTest extends CompatibilityTestCase
 		file_put_contents($store . '/transaction.json', json_encode(array('backup' => $state['backup'], 'state' => $state)));
 		$mgr = new PackageManager($site, 'ncenterlite');
 		$mgr->apply('recover');
-		$state['files'] = array('release' => hash('sha256', 'new'));
+		$state['files'] = array('release' => hash('sha256', 'new'), 'settings.blade.php' => hash('sha256', 'settings'));
+		$this->assertFalse(file_exists($cache));
 		$this->assertSame($state, json_decode(file_get_contents($store . '/state.json'), true));
 		$this->assertSame('new', file_get_contents($live . '/release'));
 		$this->assertSame('old', file_get_contents($store . '/backup-123.45/release'));

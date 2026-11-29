@@ -445,6 +445,7 @@ class widgetController extends widget
 			$widget_content = $oWidget->proc($args);
 			$oModuleController = getController('module');
 			$oModuleController->replaceDefinedLangCode($widget_content);
+			if (Security::containsTemplateFormToken($widget_content)) return $widget_content;
 			if($oCacheHandler->isSupport())
 			{
 				$oCacheHandler->put($key, $widget_content, $widget_cache * 60);

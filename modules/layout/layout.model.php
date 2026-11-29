@@ -247,7 +247,7 @@ class layoutModel extends layout
 			$path = $pathPrefix . $layout;
 		}
 
-		return is_readable($path . '/layout.html');
+		return is_readable($path . '/' . ModuleObject::resolveTemplateFilename($path, 'layout'));
 	}
 
 	/**

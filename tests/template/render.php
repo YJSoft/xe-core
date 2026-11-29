@@ -3,10 +3,12 @@
 if (PHP_SAPI !== 'cli') exit;
 chdir(dirname(dirname(__DIR__)));
 $_SERVER['SCRIPT_NAME'] = '/xe/index.php';
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$_SERVER['REQUEST_URI'] = '/xe/notice';
+$_SERVER['HTTP_HOST'] = 'template.example';
+$_SERVER['HTTP_USER_AGENT'] = 'XE template test';
 require 'tests/_bootstrap.php';
-require_once 'common/framework/Template.php';
-require_once 'common/framework/parsers/template/TemplateParser_v1.php';
-require_once 'common/framework/parsers/template/TemplateParser_v2.php';
+
 
 function checkTemplateResult($description, $expected, $actual)
 {
@@ -16,7 +18,7 @@ function checkTemplateResult($description, $expected, $actual)
 	}
 }
 
-$directory = 'tests/_output/template-' . uniqid() . '/';
+$directory = 'modules/template_test_' . uniqid() . '/';
 FileHandler::makeDir($directory);
 $cacheDirectory = 'files/cache/template/' . $directory;
 register_shutdown_function(function() use ($directory, $cacheDirectory) {
@@ -83,4 +85,81 @@ foreach (array('{$title}' => '&lt;XE&gt;', '<config autoescape="off" />' . "\n" 
 	$oldCache = _XE_PATH_ . 'files/cache/template_compiled/' . md5($file . __XE_VERSION__) . '.compiled.php';
 	FileHandler::removeFile($oldCache);
 }
+// Exercise selection through the same public entry points as a module view.
+Context::set('layout', 'none');
+Context::set('act', 'dispBoardContent');
+Context::setResponseMethod('HTML');
+$view = new ModuleObject;
+$view->setTemplateFile('only');
+$view->setTemplatePath($directory);
+FileHandler::writeFile($directory . 'only.blade.php', '{{ $title }}');
+$display = new HTMLDisplayHandler;
+checkTemplateResult('Filename set before template path', 'only.blade.php', $view->getTemplateFile());
+checkTemplateResult('Blade module view', '&lt;XE&gt;', trim($display->toDoc($view)));
+$view->setTemplateFile('list');
+checkTemplateResult('Prefer existing HTML', 'list.html', $view->getTemplateFile());
+checkTemplateResult('Legacy HTML module view', '<XE>', trim($display->toDoc($view)));
+$view->setTemplateFile('config.html');
+checkTemplateResult('Versioned HTML module view', '&lt;XE&gt;', trim($display->toDoc($view)));
+checkTemplateResult('Cached versioned HTML module view', '&lt;XE&gt;', trim($display->toDoc($view)));
+$view->setTemplateFile('list.blade.php');
+Context::set('layout', '');
+Context::set('layout_info', (object)array('layout_srl' => 0));
+$view->setLayoutFile('outer');
+$view->setLayoutPath($directory);
+FileHandler::writeFile($directory . 'outer.blade.php', '<main>{!! $content !!}</main>');
+checkTemplateResult('Blade layout', '<main>&lt;XE&gt;</main>', trim($display->toDoc($view)));
+foreach (array('config.html', 'list.html') as $name)
+{
+	FileHandler::removeFile('files/cache/template_compiled/' . md5($directory . $name . __XE_VERSION__) . '.compiled.php');
+}
+
+// Layout discovery uses the same entry name on desktop and mobile.
+$layoutName = basename($directory);
+foreach (array('layouts' => 'P', 'm.layouts' => 'M') as $root => $device)
+{
+	$layoutDir = $root . '/' . $layoutName;
+	FileHandler::writeFile($layoutDir . '/layout.blade.php', '<main>{{ $title }}</main>');
+	register_shutdown_function(array('FileHandler', 'removeDir'), $layoutDir);
+	checkTemplateResult('Discover Blade layout in ' . $root, true, getModel('layout')->isExistsLayoutFile($layoutName, $device));
+}
+Context::setLangType('en');
+Context::setLang('board', 'current module meaning');
+Context::setLang('greeting', 'Hello %s');
+$guestTemplate = new Rhymix\Framework\Template;
+checkTemplateResult('Guest context', false, $guestTemplate->user->isMember());
+Context::set('logged_info', (object)array('member_srl' => 123, 'nick_name' => 'Pat', 'is_admin' => 'N'));
+Context::set('grant', (object)array('read' => true, 'write' => false));
+Context::set('page', '4', true);
+FileHandler::writeFile($directory . 'lang/en.lang.php', '<?php $lang->template_test = "This module";');
+$runtime = <<<'TEMPLATE'
+@lang('greeting', 'Pat')|@lang('board.board')|@lang('board.unknown_key')|@lang('this.template_test')|
+@auth()member@endauth@can('read')/read@endcan@cannot('write')/readonly@endcannot@canany(array('edit','read'))/any@endcanany|
+{{ $this->request->get('page', 'int') }}|{{ $this->request->getMethod() }}|{{ $this->request->getFullUrl() }}|{{ $this->user->nick_name }}
+TEMPLATE;
+FileHandler::writeFile($directory . 'runtime.blade.php', $runtime);
+$expected = "Hello Pat|Board|board.unknown_key|This module|\nmember/read/readonly/any|\n4|POST|http://template.example/xe/notice|Pat";
+checkTemplateResult('XE language, grants, request and user', $expected, trim($legacy->compile($directory, 'runtime.blade.php')));
+checkTemplateResult('Scoped language leaves current module intact', 'current module meaning', Context::getLang('board'));
+
+FileHandler::writeFile($directory . 'widget.blade.php', "@widget('widgetContent', array('body' => '" . base64_encode('XE widget body') . "'))");
+checkTemplateResult('Widget directive invokes the XE controller', true, strpos($legacy->compile($directory, 'widget.blade.php'), 'XE widget body') !== false);
+checkTemplateResult('Preview uses Blade layout syntax', '<p>&lt;XE&gt;</p>', trim($legacy->renderLayoutPreview($directory, 'outer', '<p>{{ $title }}</p>')));
+checkTemplateResult('Preview does not replace the saved layout cache', '<main>&lt;XE&gt;</main>', trim($display->toDoc($view)));
+
+FileHandler::writeFile($directory . 'form.blade.php', '<form method="post">@csrf</form>');
+$form = $legacy->compile($directory, 'form.blade.php');
+checkTemplateResult('Token field', 1, preg_match('/name="_rx_csrf_token" value="([a-f0-9]{64})"/', $form, $match));
+Context::set('site_module_info', (object)array('domain' => 'template.example'));
+$_SERVER['HTTP_ORIGIN'] = 'http://template.example';
+$_POST['_rx_csrf_token'] = $match[1];
+checkTemplateResult('Session token and trusted origin', true, Security::checkCSRFRequest());
+unset($_SESSION['XE_TEMPLATE_FORM_TOKEN']);
+checkTemplateResult('Another session cannot submit the same token', false, Security::checkCSRFRequest());
+$_SESSION['XE_TEMPLATE_FORM_TOKEN'] = $match[1];
+$_POST['_rx_csrf_token'] = 'invalid';
+checkTemplateResult('Invalid submitted token', false, Security::checkCSRFRequest());
+unset($_POST['_rx_csrf_token']);
+checkTemplateResult('Legacy form without token', true, Security::checkCSRFRequest());
+checkTemplateResult('Personalized form is unsuitable for a shared cache', true, Security::containsTemplateFormToken($form));
 echo 'Template rendering passed on PHP ' . PHP_VERSION . PHP_EOL;

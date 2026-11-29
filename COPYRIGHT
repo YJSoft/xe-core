@@ -25,3 +25,7 @@ https://github.com/rhymix/rhymix/tree/57157b24fb9ccb4e87bca1b56fa3e1a139310796
 Original XE code is copyright its respective owners, including NAVER.
 Rhymix changes are copyright their respective contributors, including Kijin Sung
 and dewekk. Imported for XE on 2026-11-29 under GPL-2.0-or-later; see LICENSE.
+
+The template request and member adapters, scoped language lookup and numeric
+formatting are adapted for XE from Rhymix's Request.php, SessionHelper.php,
+Lang.php and common/functions.php at the same template import commit above.

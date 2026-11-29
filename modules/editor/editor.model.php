@@ -350,12 +350,13 @@ class editorModel extends editor
 		 * Set a skin path to pre-compile the template
 		 */
 		$tpl_path = sprintf('%sskins/%s/', $this->module_path, $skin);
-		$tpl_file = 'editor.html';
+		$tpl_file = ModuleObject::resolveTemplateFilename($tpl_path, 'editor');
 
 		if(!file_exists($tpl_path.$tpl_file))
 		{
 			$skin = 'ckeditor';
 			$tpl_path = sprintf('%sskins/%s/', $this->module_path, $skin);
+			$tpl_file = ModuleObject::resolveTemplateFilename($tpl_path, 'editor');
 		}
 		Context::set('editor_path', $tpl_path);
 

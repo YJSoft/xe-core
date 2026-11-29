@@ -120,7 +120,7 @@ class pageView extends page
 			{
 				$oWidgetController = getController('widget');
 				$page_content = $oWidgetController->transWidgetCode($page_content);
-				FileHandler::writeFile($this->cache_file, $page_content);
+				if (!Security::containsTemplateFormToken($page_content)) FileHandler::writeFile($this->cache_file, $page_content);
 			}
 		}
 		else
@@ -271,7 +271,7 @@ class pageView extends page
 		$content = preg_replace_callback('/\b(target=|src=|href=|url\()("|\')?([^"\'\)]+)("|\'\))?/is', array($this, '_replacePath'), $content);
 		$content = preg_replace_callback('/(<!--%import\()(\")([^"]+)(\")/is', array($this, '_replacePath'), $content);
 
-		FileHandler::writeFile($cache_file, $content);
+		if (!Security::containsTemplateFormToken($content)) FileHandler::writeFile($cache_file, $content);
 
 		return $content;
 	}

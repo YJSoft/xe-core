@@ -6,6 +6,10 @@ RewriteRule ^(codeception(.*)\.yml|composer(.*)\.(json|lock)|package\.json)$ - [
 RewriteRule ^files/(attach|config|cache/store)/.+\.(ph(p|t|ar)?[0-9]?|p?html?|cgi|pl|exe|(a|j)sp|inc)$ - [L,F]
 RewriteRule ^files/(env|member_extra_info/(new_message_flags|point))/ - [L,F]
 
+# Blade templates are PHP source and must only run through the template engine.
+RewriteRule ^files/cache/template(?:_compiled)?/ - [F,L,NC]
+RewriteRule \.blade\.php(?:/|$) - [F,L,NC]
+
 # reserve XE Layout Template Source File (*.html)
 RewriteRule ^(layouts|m.layouts|files/faceOff)/(.+)\.html$ - [L,F]
 # reserve XE Template Source Files (*.html)

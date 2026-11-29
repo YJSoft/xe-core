@@ -832,7 +832,7 @@ class TemplateParser_v2
 	{
 		// Insert CSRF tokens.
 		$content = preg_replace_callback('#(?<!@)@csrf\b#', function($match) {
-			return '<input type="hidden" name="_rx_csrf_token" value="<?php echo \Rhymix\Framework\Session::getGenericToken(); ?>" />';
+			return '<input type="hidden" name="_rx_csrf_token" value="<?php echo \Security::getTemplateFormToken(); ?>" />';
 		}, $content);
 
 		// Insert JSON, lang codes, and dumps.
@@ -862,7 +862,7 @@ class TemplateParser_v2
 			case 'url':
 				return sprintf('<?php echo $this->config->context === \'HTML\' ? getUrl(%s) : $this->_v2_escape(getNotEncodedUrl(%s)); ?>', $args, $args);
 			case 'widget':
-				return sprintf('<?php echo \WidgetController::getInstance()->execute(%s); ?>', $args);
+				return sprintf('<?php echo $this->_v2_widget(%s); ?>', $args);
 			default:
 				return $match[0];
 		}
@@ -1011,7 +1011,7 @@ class TemplateParser_v2
 					$str = $filter_option ? "implode({$filter_option}, {$str})" : "implode(', ', {$str})";
 					break;
 				case 'date':
-					$str = $filter_option ? "getDisplayDateTime(ztime({$str}), {$filter_option})" : "getDisplayDateTime(ztime({$str}), 'Y-m-d H:i:s')";
+					$str = $filter_option ? "zdate({$str}, {$filter_option}, false)" : "zdate({$str}, 'Y-m-d H:i:s', false)";
 					break;
 				case 'format':
 				case 'number_format':
@@ -1019,7 +1019,7 @@ class TemplateParser_v2
 					break;
 				case 'shorten':
 				case 'number_shorten':
-					$str = $filter_option ? "number_shorten({$str}, {$filter_option})" : "number_shorten({$str})";
+					$str = $filter_option ? "\\Rhymix\\Framework\\Template::shortenNumber({$str}, {$filter_option})" : "\\Rhymix\\Framework\\Template::shortenNumber({$str})";
 					break;
 				case 'link':
 					$str = self::_applyEscapeOption($str, $escape_option === 'autocontext' ? 'autoescape' : $escape_option);

@@ -90,6 +90,7 @@ class TemplateHandler
 	 */
 	protected function init($tpl_path, $tpl_filename, $tpl_file = '')
 	{
+		$this->file = null;
 		// verify arguments
 		$tpl_path = preg_replace('/[\{\}\(\)\[\]<>\$\'"]/', '', $tpl_path);
 		$tpl_path = trim(preg_replace('@^' . preg_quote(_XE_PATH_, '@') . '|\./@', '', str_replace('\\', '/', $tpl_path)), '/') . '/';
@@ -101,9 +102,10 @@ class TemplateHandler
 		{
 			return;
 		}
-		if(!file_exists($tpl_path . $tpl_filename) && file_exists($tpl_path . $tpl_filename . '.html'))
+		if(!file_exists($tpl_path . $tpl_filename))
 		{
-			$tpl_filename .= '.html';
+			$resolved = ModuleObject::resolveTemplateFilename($tpl_path, $tpl_filename);
+			if(is_file($tpl_path . $resolved)) $tpl_filename = $resolved;
 		}
 
 		// create tpl_file variable
@@ -157,6 +159,11 @@ class TemplateHandler
 			return "Err : '{$this->file}' template file does not exists.";
 		}
 
+		if(substr($this->filename, -10) === '.blade.php')
+		{
+			return $this->renderVersionedTemplate($tpl_file);
+		}
+
 		// for backward compatibility
 		if(is_null(self::$rootTpl))
 		{
@@ -185,7 +192,17 @@ class TemplateHandler
 
 		if($buff === FALSE)
 		{
-			$buff = $this->parse();
+			$source = FileHandler::readFile($this->file);
+			if (self::declaresTemplateVersion($source)
+				&& \Rhymix\Framework\Template::isInstalledTemplate($this->path . $this->filename))
+			{
+				// Cache the dispatch along with legacy PHP, so warm .html views need no source scan.
+				$buff = '<?php if (!defined("__XE__")) exit(); echo $this->renderVersionedTemplate(' . var_export($tpl_file, true) . '); ?>';
+			}
+			else
+			{
+				$buff = $this->parse($source);
+			}
 			if($oCacheHandler->isSupport())
 			{
 				$oCacheHandler->put($cache_key, $buff);
@@ -210,6 +227,32 @@ class TemplateHandler
 		}
 
 		return $output;
+	}
+
+	/** Render layout editor input using the original layout's resource paths. */
+	public function renderLayoutPreview($path, $filename, $source)
+	{
+		$this->init($path, $filename);
+		if (!$this->file) return '';
+		if ((substr($this->filename, -10) === '.blade.php' || self::declaresTemplateVersion($source))
+			&& \Rhymix\Framework\Template::isInstalledTemplate($this->file))
+		{
+			$template = new \Rhymix\Framework\Template($this->path, $this->filename);
+			return $template->execute($template->parse($source));
+		}
+		return $this->_fetch($this->parse($source));
+	}
+
+	private static function declaresTemplateVersion($source)
+	{
+		return preg_match('/^(?:<config\s+version="[^"]+"\s*\/?>|@version\s?\([0-9]+\))/m', preg_replace('/^\xEF\xBB\xBF/', '', trim($source)));
+	}
+
+	private function renderVersionedTemplate($override)
+	{
+		$template = new \Rhymix\Framework\Template($this->path, $this->filename);
+		if (!\Rhymix\Framework\Template::isInstalledTemplate($template->absolute_path)) return '';
+		return $template->compile(null, null, $override);
 	}
 
 	/**

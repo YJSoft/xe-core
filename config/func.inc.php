@@ -1794,7 +1794,8 @@ function escape_css($str)
  */
 function escape_js($str)
 {
-	$flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE;
+	$flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+	if(defined('JSON_UNESCAPED_UNICODE')) $flags |= JSON_UNESCAPED_UNICODE;
 	$str = json_encode((string)$str, $flags);
 	return substr($str, 1, strlen($str) - 2);
 }

@@ -186,9 +186,35 @@ class Security
 		return isset($_SERVER['HTTP_HOST']) ? $scheme . '://' . $_SERVER['HTTP_HOST'] . '/' : '';
 	}
 
+	public static function getTemplateFormToken()
+	{
+		if (empty($_SESSION['XE_TEMPLATE_FORM_TOKEN']))
+		{
+			$token = self::getRandomToken();
+			if (!$token) throw new RuntimeException('Unable to generate a form token.');
+			$_SESSION['XE_TEMPLATE_FORM_TOKEN'] = $token;
+		}
+		return $_SESSION['XE_TEMPLATE_FORM_TOKEN'];
+	}
+
+	private static function tokensMatch($expected, $token)
+	{
+		if (!is_string($token) || !is_string($expected) || strlen($expected) !== 64 || strlen($token) !== 64) return false;
+		$difference = 0;
+		for ($i = 0; $i < 64; $i++) $difference |= ord($token[$i]) ^ ord($expected[$i]);
+		return $difference === 0;
+	}
+
+	public static function containsTemplateFormToken($content)
+	{
+		return is_string($content) && !empty($_SESSION['XE_TEMPLATE_FORM_TOKEN']) && strpos($content, $_SESSION['XE_TEMPLATE_FORM_TOKEN']) !== false;
+	}
+
 	public static function checkCSRFRequest()
 	{
 		if(!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST') return false;
+		if (isset($_POST['_rx_csrf_token']) && (!isset($_SESSION['XE_TEMPLATE_FORM_TOKEN'])
+			|| !self::tokensMatch($_SESSION['XE_TEMPLATE_FORM_TOKEN'], $_POST['_rx_csrf_token']))) return false;
 		if(in_array(Context::get('act'), array('dispMemberLogout', 'procMemberLogout', 'procAdminLogout'))) return self::checkLogoutRequest();
 		// Optional SSL can make a legitimate HTTP -> HTTPS form cross-site in
 		// Fetch Metadata. Validate its explicit origin before using that hint.
@@ -206,12 +232,7 @@ class Security
 		{
 			$token = Context::get('logout_token');
 			$expected = $_SESSION['XE_LOGOUT_TOKEN'];
-			if(is_string($token) && is_string($expected) && strlen($expected) === 64 && strlen($token) === 64)
-			{
-				$difference = 0;
-				for($i = 0; $i < 64; $i++) $difference |= ord($token[$i]) ^ ord($expected[$i]);
-				if($difference === 0) return true;
-			}
+			if(self::tokensMatch($expected, $token)) return true;
 		}
 		$origin = self::_getRequestOrigin();
 		if(!self::isTrustedRequestURL($origin)) return false;

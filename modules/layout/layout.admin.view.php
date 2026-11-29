@@ -247,7 +247,7 @@ class layoutAdminView extends layout
 			$layout_file = $oLayoutModel->getUserLayoutHtml($layout_info->layout_srl);
 			$layout_css_file = $oLayoutModel->getUserLayoutCss($layout_info->layout_srl);
 
-			if(!file_exists($layout_file)) $layout_file = $layout_info->path . 'layout.html';
+			if(!file_exists($layout_file)) $layout_file = $layout_info->path . ModuleObject::resolveTemplateFilename($layout_info->path, 'layout');
 			if(!file_exists($layout_css_file)) $layout_css_file = $layout_info->path . 'layout.css';
 		}
 
@@ -325,23 +325,12 @@ class layoutAdminView extends layout
 
 		Context::set('layout_info', $layout_info);
 		Context::set('content', Context::getLang('layout_preview_content'));
-		// Temporary save the codes
-		$edited_layout_file = sprintf('./files/cache/layout/tmp.tpl');
-		FileHandler::writeFile($edited_layout_file, $code);
-
-		// Compile
-		$oTemplate = &TemplateHandler::getInstance();
-
-		$layout_path = $layout_info->path;
-		$layout_file = 'layout';
-
-		$layout_tpl = $oTemplate->compile($layout_path, $layout_file, $edited_layout_file);
+		$oTemplate = TemplateHandler::getInstance();
+		$layout_tpl = $oTemplate->renderLayoutPreview($layout_info->path, 'layout', $code);
 		Context::set('layout','none');
 		// Convert widgets and others
 		$oContext = &Context::getInstance();
 		Context::set('layout_tpl', $layout_tpl);
-		// Delete Temporary Files
-		FileHandler::removeFile($edited_layout_file);
 		$this->setTemplateFile('layout_preview');
 
 	}

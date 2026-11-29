@@ -903,6 +903,23 @@ class Context
 		}
 	}
 
+	/** Load one XE language directory without merging its keys into the current module. */
+	public static function getTemplateLangDirectory($path)
+	{
+		static $catalogues = array();
+		$context = self::getInstance();
+		$key = $context->lang_type . ':' . $path;
+		if (!isset($catalogues[$key]))
+		{
+			$lang = new stdClass;
+			$file = $context->_loadXmlLang($path);
+			if (!$file && is_dir($path)) $file = $context->_loadPhpLang($path);
+			if ($file && is_readable($file)) include $file;
+			$catalogues[$key] = $lang;
+		}
+		return $catalogues[$key];
+	}
+
 	/**
 	 * Evaluation of xml language file
 	 *
@@ -969,7 +986,7 @@ class Context
 		$file = sprintf($path_tpl, $this->lang_type);
 
 		$langs = array('ko', 'en'); // this will be configurable.
-		while(!is_readable($file) && $langs[0])
+		while(!is_readable($file) && $langs)
 		{
 			$file = sprintf($path_tpl, array_shift($langs));
 		}
@@ -1235,7 +1252,7 @@ class Context
 		$requestMethod = $this->getRequestMethod();
 		foreach($_REQUEST as $key => $val)
 		{
-			if($val === '' || self::get($key))
+			if($key === '_rx_csrf_token' || $val === '' || self::get($key))
 			{
 				continue;
 			}

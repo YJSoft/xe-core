@@ -128,17 +128,12 @@ class PackageManager
 		foreach($files as $file)
 		{
 			$relative = substr($file->getPathname(), strlen($tree));
-			if(substr($relative, -5) === '.html')
+			if(substr($relative, -5) === '.html' || substr($relative, -10) === '.blade.php')
 			{
 				$template = PackageRegistry::installPath($this->package) . str_replace(DIRECTORY_SEPARATOR, '/', $relative);
-				$compiled = $this->site . '/files/cache/template_compiled/' . md5($template . __XE_VERSION__) . '.compiled.php';
-				if(is_file($compiled))
-				{
-					if(function_exists('opcache_invalidate')) @opcache_invalidate($compiled, true);
-					unlink($compiled);
-				}
+				\Rhymix\Framework\Template::invalidateFile($this->site, $template);
 			}
-			elseif(function_exists('opcache_invalidate') && substr($relative, -4) === '.php')
+			if(function_exists('opcache_invalidate') && substr($relative, -4) === '.php')
 			{
 				@opcache_invalidate($this->target . $relative, true);
 			}

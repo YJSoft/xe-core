@@ -50,7 +50,7 @@ class adminAdminView extends admin
 		// change into administration layout
 		$this->setTemplatePath($this->module_path . 'tpl');
 		$this->setLayoutPath($this->getTemplatePath());
-		$this->setLayoutFile('layout.html');
+		$this->setLayoutFile('layout');
 
 		$this->makeGnbUrl();
 

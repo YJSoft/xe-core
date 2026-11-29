@@ -301,6 +301,7 @@ class layoutAdminController extends layout
 
 		$layout_file = $oLayoutModel->getUserLayoutHtml($layout_srl);
 		FileHandler::removeFile($layout_file);
+		\Rhymix\Framework\Template::invalidateFile(_XE_PATH_, $layout_file);
 		// Delete Layout
 		$args = new stdClass();
 		$args->layout_srl = $layout_srl;
@@ -336,6 +337,7 @@ class layoutAdminController extends layout
 		$oLayoutModel = getModel('layout');
 		$layout_file = $oLayoutModel->getUserLayoutHtml($layout_srl);
 		FileHandler::writeFile($layout_file, $code);
+		\Rhymix\Framework\Template::invalidateFile(_XE_PATH_, $layout_file);
 
 		$layout_css_file = $oLayoutModel->getUserLayoutCss($layout_srl);
 		FileHandler::writeFile($layout_css_file, $code_css);
@@ -357,6 +359,7 @@ class layoutAdminController extends layout
 		$oLayoutModel = getModel('layout');
 		$layout_file = $oLayoutModel->getUserLayoutHtml($layout_srl);
 		FileHandler::removeFile($layout_file);
+		\Rhymix\Framework\Template::invalidateFile(_XE_PATH_, $layout_file);
 
 		$info = $oLayoutModel->getLayout($layout_srl);
 

@@ -133,7 +133,7 @@ class layoutAdminModel extends layout
 			$layout_file = $oLayoutModel->getUserLayoutHtml($layout_info->layout_srl);
 			$layout_css_file = $oLayoutModel->getUserLayoutCss($layout_info->layout_srl);
 
-			if(!file_exists($layout_file)) $layout_file = $layout_info->path . 'layout.html';
+			if(!file_exists($layout_file)) $layout_file = $layout_info->path . ModuleObject::resolveTemplateFilename($layout_info->path, 'layout');
 			if(!file_exists($layout_css_file)) $layout_css_file = $layout_info->path . 'layout.css';
 		}
 

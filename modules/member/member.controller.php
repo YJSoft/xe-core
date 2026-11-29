@@ -2004,6 +2004,7 @@ class memberController extends member
 			}
 		}
 
+		unset($_SESSION['XE_TEMPLATE_FORM_TOKEN']);
 		// Prevent session fixation by issuing a new session ID before storing login information.
 		// SSO requires the same session ID across domains, so these features cannot be used together.
 		$db_info = Context::getDBInfo();

@@ -717,7 +717,7 @@ class ModuleHandler extends Handler
 							$oAdminView = getAdminView('admin');
 							$oAdminView->makeGnbUrl($forward->module);
 							$oModule->setLayoutPath("./modules/admin/tpl");
-							$oModule->setLayoutFile("layout.html");
+							$oModule->setLayoutFile('layout');
 						}
 					}
 					else

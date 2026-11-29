@@ -5,7 +5,6 @@
 
 namespace Rhymix\Framework\Parsers\Template;
 
-use HTMLDisplayHandler;
 use Rhymix\Framework\Template;
 
 /**
@@ -518,7 +517,7 @@ class TemplateParser_v1
 							break;
 
 						case 'date':
-							$var = $filter_option ? "getDisplayDateTime(ztime({$var}), {$filter_option})" : "getDisplayDateTime(ztime({$var}), 'Y-m-d H:i:s')";
+							$var = $filter_option ? "zdate({$var}, {$filter_option}, false)" : "zdate({$var}, 'Y-m-d H:i:s', false)";
 							break;
 
 						case 'format':
@@ -528,7 +527,7 @@ class TemplateParser_v1
 
 						case 'shorten':
 						case 'number_shorten':
-							$var = $filter_option ? "number_shorten({$var}, {$filter_option})" : "number_shorten({$var})";
+							$var = $filter_option ? "\\Rhymix\\Framework\\Template::shortenNumber({$var}, {$filter_option})" : "\\Rhymix\\Framework\\Template::shortenNumber({$var})";
 							break;
 
 						case 'link':
@@ -607,7 +606,7 @@ class TemplateParser_v1
 						return '';
 					}
 
-					return "<?php \$__tpl=TemplateHandler::getInstance();echo \$__tpl->compile('{$fileDir}','{$pathinfo['basename']}') ?>";
+					return "<?php echo \$this->_v1_include('{$fileDir}','{$pathinfo['basename']}'); ?>";
 				// <!--%load_js_plugin-->
 				case 'load_js_plugin':
 					$plugin = self::_replaceVar($m[5]);
@@ -625,8 +624,7 @@ class TemplateParser_v1
 				case 'unload':
 					$metafile = '';
 					$metavars = '';
-					$replacements = HTMLDisplayHandler::$replacements;
-					$attr['target'] = preg_replace(array_keys($replacements), array_values($replacements), $attr['target']);
+					$attr['target'] = preg_replace('@/lang$@', '/lang/lang.xml', $attr['target']);
 					$pathinfo = pathinfo($attr['target']);
 					$doUnload = ($m[3] === 'unload');
 					$isRemote = !!preg_match('@^(https?:)?//@i', $attr['target']);

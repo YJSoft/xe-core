@@ -531,6 +531,7 @@ class installController extends install
 			'./files/cache/queries',
 			'./files/cache/js_filter_compiled',
 			'./files/cache/template_compiled',
+			'./files/cache/template',
 		);
 
 		foreach($directory_list as $dir)

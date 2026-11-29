@@ -142,7 +142,7 @@ class XmlLangParser extends XeXmlParser
 			return;
 		}
 		FileHandler::writeFile($this->php_file, "<?php\n" . $this->code);
-		return false;
+		return is_readable($this->php_file);
 	}
 
 	/**

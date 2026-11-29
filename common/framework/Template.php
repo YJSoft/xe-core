@@ -87,8 +87,8 @@ class Template
 		$this->_initConfig();
 
 		// Set user and current request information.
-		$this->user = \Context::get('logged_info');
-		$this->request = \Context::getRequestVars();
+		$this->user = new TemplateUser(\Context::get('logged_info'));
+		$this->request = new TemplateRequest();
 
 		// Populate static properties for optimization.
 		if (self::$_mtime === null)
@@ -211,8 +211,34 @@ class Template
 	 */
 	public function setCachePath($cache_path = null)
 	{
-		$clean_path = str_replace('../', '__parentdir/', $this->relative_path);
-		$this->cache_path = (isset($cache_path) ? $cache_path : (\_XE_PATH_ . 'files/cache/template/' . $clean_path . '.compiled.php'));
+		$this->cache_path = isset($cache_path) ? $cache_path : self::compiledPath(\_XE_PATH_, $this->relative_path);
+	}
+
+	private static function compiledPath($root, $relative)
+	{
+		return rtrim($root, '/') . '/files/cache/template/' . str_replace('../', '__parentdir/', $relative) . '.compiled.php';
+	}
+
+	/** Forget both the staged Rhymix cache and the XE handler's cached output or dispatch. */
+	public static function invalidateFile($root, $relative)
+	{
+		if (strncmp($relative, './', 2) === 0) $relative = substr($relative, 2);
+		$paths = array(self::compiledPath($root, $relative));
+		foreach (array($relative, './' . $relative) as $legacy)
+		{
+			$paths[] = rtrim($root, '/') . '/files/cache/template_compiled/' . md5($legacy . \__XE_VERSION__) . '.compiled.php';
+			if (rtrim($root, '/') === rtrim(\_XE_PATH_, '/'))
+			{
+				$cache = \CacheHandler::getInstance('template');
+				if ($cache->isSupport()) $cache->delete('template:' . $legacy);
+			}
+		}
+		foreach ($paths as $file)
+		{
+			if (!is_file($file)) continue;
+			\FileHandler::invalidateOpcache($file);
+			unlink($file);
+		}
 	}
 
 	/**
@@ -225,11 +251,17 @@ class Template
 		$this->cache_enabled = false;
 	}
 
-	/**
-	 * Check if the template file exists.
-	 *
-	 * @return bool
-	 */
+	/** Only installed template source files may be selected by a view or an include. */
+	public static function isInstalledTemplate($path)
+	{
+		$real = realpath($path);
+		if (!$real || !is_file($real)) return false;
+		$real = str_replace('\\', '/', $real);
+		if (strpos($real, \_XE_PATH_) !== 0) return false;
+		return (bool)preg_match('!^(?:addons|common/tpl|(?:m\.)?layouts|modules|themes|widgets|widgetstyles)/.+\.(?:html?|blade\.php)$!D', substr($real, strlen(\_XE_PATH_)));
+	}
+
+	/** Check if the resolved template file exists. */
 	public function exists()
 	{
 		return $this->exists ? true : false;
@@ -347,6 +379,11 @@ class Template
 			return escape($error_message);
 		}
 
+		if ($this->parent && !self::isInstalledTemplate($this->absolute_path))
+		{
+			throw new \RuntimeException('Invalid included template.');
+		}
+
 		// Find the latest mtime of the source template and the template parser.
 		$latest_mtime = max(filemtime($this->absolute_path), self::$_mtime);
 
@@ -448,6 +485,29 @@ class Template
 		return strncmp($string, $part, strlen($part)) === 0;
 	}
 
+	public static function shortenNumber($number, $significant_digits = 2)
+	{
+		$number = abs(intval($number));
+		$length = strlen($number);
+		switch ($length)
+		{
+			case 0: case 1: case 2: case 3: return strval(intval($number));
+			case 4: return number_format($number / 1000, max(0, $significant_digits - 1)) . 'K';
+			case 5: return number_format($number / 1000, max(0, $significant_digits - 2)) . 'K';
+			case 6: return number_format($number / 1000, max(0, $significant_digits - 3)) . 'K';
+			case 7: return number_format($number / 1000000, max(0, $significant_digits - 1)) . 'M';
+			case 8: return number_format($number / 1000000, max(0, $significant_digits - 2)) . 'M';
+			case 9: return number_format($number / 1000000, max(0, $significant_digits - 3)) . 'M';
+			case 10: return number_format($number / 1000000000, max(0, $significant_digits - 1)) . 'G';
+			case 11: return number_format($number / 1000000000, max(0, $significant_digits - 2)) . 'G';
+			case 12: return number_format($number / 1000000000, max(0, $significant_digits - 3)) . 'G';
+			case 13: return number_format($number / 1000000000000, max(0, $significant_digits - 1)) . 'T';
+			case 14: return number_format($number / 1000000000000, max(0, $significant_digits - 2)) . 'T';
+			case 15: return number_format($number / 1000000000000, max(0, $significant_digits - 3)) . 'T';
+			default: return floor($number / 1000000000000) . 'T';
+		}
+	}
+
 	public static function toBool($input)
 	{
 		if (is_scalar($input))
@@ -475,7 +535,7 @@ class Template
 	 *
 	 * @return string
 	 */
-	public function execute()
+	public function execute($compiledPreview = null)
 	{
 		// Import Context and lang as local variables.
 		$__Context = $this->vars ?: \Context::getAll();
@@ -485,8 +545,22 @@ class Template
 		$this->_ob_level = ob_get_level();
 		ob_start();
 
-		// Include the compiled template.
-		include $this->cache_path;
+		// Previews are compiled from the administrator's unsaved layout in this same scope.
+		try
+		{
+			if ($compiledPreview === null) include $this->cache_path;
+			else eval('?>' . $compiledPreview);
+		}
+		catch (\Exception $e)
+		{
+			while (ob_get_level() > $this->_ob_level) ob_end_clean();
+			throw $e;
+		}
+		catch (\Throwable $e)
+		{
+			while (ob_get_level() > $this->_ob_level) ob_end_clean();
+			throw $e;
+		}
 
 		// Fetch the content of the output buffer until the buffer level is the same as before.
 		$content = '';
@@ -603,6 +677,13 @@ class Template
 	/**
 	 * =================== HELPER FUNCTIONS FOR TEMPLATE v2 ===================
 	 */
+
+	protected function _v1_include($directory, $filename)
+	{
+		$template = new self($directory, $filename);
+		$template->setParent($this);
+		return $template->compile();
+	}
 
 	/** Render one included template per item, or the empty-state template. */
 	protected function _v2_each($filename, $values, $name, $empty = null)
@@ -926,9 +1007,9 @@ class Template
 		$grant = \Context::get('grant');
 		switch ($type)
 		{
-			case 'admin': return isset($this->user->is_admin) && $this->user->is_admin === 'Y';
+			case 'admin': return $this->user->isAdmin();
 			case 'manager': return (isset($grant->manager) ? $grant->manager : false);
-			case 'member': return !empty($this->user->member_srl);
+			case 'member': return $this->user->isMember();
 			default: return false;
 		}
 	}
@@ -943,33 +1024,19 @@ class Template
 	protected function _v2_checkCapability($check_type, $capability)
 	{
 		$grant = \Context::get('grant');
-		if (!($grant instanceof \Rhymix\Modules\Module\Models\Permission))
+		if (!is_object($grant)) return false;
+		if ($check_type === 3)
 		{
-			return false;
-		}
-		elseif ($check_type === 1)
-		{
-			return $grant->can($capability);
-		}
-		elseif ($check_type === 2)
-		{
-			return !$grant->can($capability);
-		}
-		elseif (is_array($capability))
-		{
-			foreach ($capability as $cap)
+			if (!is_array($capability)) return false;
+			foreach ($capability as $name)
 			{
-				if ($grant->can($cap))
-				{
-					return true;
-				}
+				if (is_string($name) && isset($grant->{$name}) && $grant->{$name} === true) return true;
 			}
 			return false;
 		}
-		else
-		{
-			return false;
-		}
+		if (!is_string($capability)) return false;
+		$allowed = isset($grant->{$capability}) && $grant->{$capability} === true;
+		return $check_type === 2 ? !$allowed : $allowed;
 	}
 
 	/**
@@ -1021,20 +1088,47 @@ class Template
 	 * @param ...$args
 	 * @return string
 	 */
-	protected function _v2_lang()
+	protected function _v2_lang($key)
 	{
 		$args = func_get_args();
-		if (!isset($GLOBALS['lang']) || !$GLOBALS['lang'] instanceof Lang)
+		array_shift($args);
+		$parts = explode('.', $key);
+		if (count($parts) === 1)
 		{
-			$GLOBALS['lang'] = Lang::getInstance(\Context::getLangType());
-			$GLOBALS['lang']->loadDirectory(\_XE_PATH_ . 'common/lang', 'common');
+			$value = \Context::getLang($key);
 		}
-
-		if (isset($args[0]) && !strncmp($args[0], 'this.', 5))
+		else
 		{
-			$args[0] = $this->source_name . '.' . substr($args[0], 5);
+			$scope = array_shift($parts);
+			if ($scope === 'this')
+			{
+				$scope = $this->source_name;
+				$directory = $this->source_type . '/' . $scope;
+				$key = $scope . '.' . implode('.', $parts);
+			}
+			else
+			{
+				$directory = 'modules/' . $scope;
+			}
+			if (!is_string($scope) || !preg_match('/^[\w-]+$/D', $scope)) return $key;
+			if ($scope === 'common' || $directory === 'common/tpl') $directory = 'common';
+			$value = \Context::getTemplateLangDirectory('./' . $directory . '/lang');
+			foreach ($parts as $part)
+			{
+				if (is_object($value) && isset($value->{$part})) $value = $value->{$part};
+				elseif (is_array($value) && isset($value[$part])) $value = $value[$part];
+				else return $key;
+			}
 		}
+		if (!is_scalar($value)) return $key;
+		if (count($args) === 1 && is_array($args[0])) $args = $args[0];
+		return $args ? vsprintf($value, $args) : (string)$value;
+	}
 
-		return call_user_func_array(array($GLOBALS['lang'], 'get'), $args);
+	protected function _v2_widget($name, $args = array())
+	{
+		if (!is_string($name) || !preg_match('/^[\w-]+$/D', $name)) return '';
+		if (!is_array($args) && !is_object($args)) return '';
+		return \getController('widget')->execute($name, (object)(array)$args, false, false);
 	}
 }

@@ -21,6 +21,8 @@ class ModuleObject extends BaseObject
 	var $template_file = NULL; ///< name of template file
 	var $layout_path = ''; ///< a path of directory where layout files reside
 	var $layout_file = ''; ///< name of layout file
+	private $implicitTemplateName;
+	private $implicitLayoutName;
 	var $edited_layout_file = ''; ///< name of temporary layout files that is modified in an admin mode
 	var $stop_proc = FALSE; ///< a flag to indicating whether to stop the execution of code.
 	var $module_config = NULL;
@@ -277,6 +279,18 @@ class ModuleObject extends BaseObject
 		return $this;
 	}
 
+	/** Resolve an extensionless view name after the skin or layout directory is known. */
+	public static function resolveTemplateFilename($path, $name)
+	{
+		if (preg_match('/\.(?:html|blade\.php)$/D', $name)) return $name;
+		if ($path)
+		{
+			$base = rtrim($path, '/\\') . '/' . $name;
+			if (!is_file($base . '.html') && is_file($base . '.blade.php')) return $name . '.blade.php';
+		}
+		return $name . '.html';
+	}
+
 	/**
 	 * set the file name of the template file
 	 * @param string name of file
@@ -284,8 +298,10 @@ class ModuleObject extends BaseObject
 	 * */
 	function setTemplateFile($filename)
 	{
-		if(isset($filename) && substr_compare($filename, '.html', -5) !== 0)
+		$this->implicitTemplateName = null;
+		if(isset($filename) && !preg_match('/\.(?:html|blade\.php)$/D', $filename))
 		{
+			$this->implicitTemplateName = $filename;
 			$filename .= '.html';
 		}
 		$this->template_file = $filename;
@@ -297,6 +313,10 @@ class ModuleObject extends BaseObject
 	 * */
 	function getTemplateFile()
 	{
+		if ($this->implicitTemplateName !== null && $this->template_file === $this->implicitTemplateName . '.html')
+		{
+			return self::resolveTemplateFilename($this->template_path, $this->implicitTemplateName);
+		}
 		return $this->template_file;
 	}
 
@@ -363,9 +383,10 @@ class ModuleObject extends BaseObject
 	function setLayoutFile($filename)
 	{
 		if(!$filename) return;
-
-		if(substr_compare($filename, '.html', -5) !== 0)
+		$this->implicitLayoutName = null;
+		if(isset($filename) && !preg_match('/\.(?:html|blade\.php)$/D', $filename))
 		{
+			$this->implicitLayoutName = $filename;
 			$filename .= '.html';
 		}
 		$this->layout_file = $filename;
@@ -377,6 +398,10 @@ class ModuleObject extends BaseObject
 	 * */
 	function getLayoutFile()
 	{
+		if ($this->implicitLayoutName !== null && $this->layout_file === $this->implicitLayoutName . '.html')
+		{
+			return self::resolveTemplateFilename($this->layout_path, $this->implicitLayoutName);
+		}
 		return $this->layout_file;
 	}
 
