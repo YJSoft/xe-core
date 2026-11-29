@@ -794,8 +794,8 @@ class memberModel extends member
 	 */
 	function getCombineJoinForm($member_info)
 	{
-		$extend_form_list = $this->getJoinFormlist();
-		if(!$extend_form_list) return;
+		$extend_form_list = $this->getJoinFormList();
+		if(!$extend_form_list) return array();
 		// Member info is open only to an administrator and him/herself when is_private is true.
 		$logged_info = Context::get('logged_info');
 
