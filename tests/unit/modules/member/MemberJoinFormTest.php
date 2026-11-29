@@ -13,6 +13,11 @@ class MemberJoinFormTest extends \Codeception\TestCase\Test
 
 class MemberModelWithoutJoinFields extends memberModel
 {
+	public function __construct()
+	{
+		// The member module normally reads site settings from the database.
+	}
+
 	public function getJoinFormList($filter_response = false)
 	{
 		return null;
