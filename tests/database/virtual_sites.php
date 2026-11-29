@@ -34,6 +34,8 @@ try
 	if(!$a || !$b || $a->mid !== 'home' || $b->mid !== 'home' || $a->index_module_srl == $b->index_module_srl)
 		throw new RuntimeException('The same MID must resolve independently in each site');
 	$controller = getController('module');
+	foreach(array($a,$b) as $site)
+		expectSiteResult(executeQuery('module.insertModulePartConfig',(object)array('module'=>'vsite_test','module_srl'=>$site->index_module_srl,'config'=>'a:0:{}')),'part config');
 	if($controller->updateSite((object)array('site_srl'=>$a->site_srl,'index_module_srl'=>$b->index_module_srl))->toBool())
 		throw new RuntimeException('Accepted a home module from a different site');
 	expectSiteResult(VirtualSiteManager::save($a->site_srl,$a->revision,'vid',$prefix.'new','ko',$a->index_module_srl,null,false),'rename');
@@ -51,4 +53,9 @@ foreach($sites as $id)
 	if($site && strpos($site->domain,$prefix) === 0) expectSiteResult(VirtualSiteManager::remove($id,'ordinary',$site->revision),'cleanup');
 }
 if($error) throw $error;
+foreach(array($a,$b) as $site)
+{
+	$r = executeQuery('module.getModulePartConfig',(object)array('module'=>'vsite_test','module_srl'=>$site->index_module_srl));
+	if(!$r->toBool() || $r->data) throw new RuntimeException('Per-module settings survived site deletion');
+}
 echo "Virtual site lifecycle passed on PHP ".PHP_VERSION."\n";

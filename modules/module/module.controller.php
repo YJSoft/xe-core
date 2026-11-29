@@ -754,6 +754,7 @@ class moduleController extends module
 		$args->module_srl = $module_srl;
 		// Delete module information from the DB
 		$output = executeQuery('module.deleteModule', $args);
+		if($output->toBool()) $output = executeQuery('module.deleteVirtualModuleParts', $args);
 		if(!$output->toBool())
 		{
 			$oDB->rollback();

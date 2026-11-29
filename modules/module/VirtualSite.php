@@ -140,7 +140,7 @@ class VirtualSite
 	{
 		if(!$site || !$site->site_srl || isSiteID($site->domain) || !DB::getInstance()->isTableExists('site_sso_domains')) return false;
 		$r = executeQuery('module.getSiteSsoDomain', $site);
-		return $r->toBool() && !empty($r->data);
+		return $r->toBool() && !empty($r->data) && $r->data->domain === $site->domain;
 	}
 
 	public static function setTrust($site, $allow)

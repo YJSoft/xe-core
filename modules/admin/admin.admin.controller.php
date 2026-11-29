@@ -19,10 +19,12 @@ class adminAdminController extends admin
 		$trust = Context::get('trust_domain') === 'Y';
 		if($_POST['operation'] === 'trust')
 		{
+			$guard = VirtualSite::lockNames();
+			if(!$guard->toBool()) return $guard;
 			$db = DB::getInstance(); $db->begin();
 			$r = executeQuery('module.lockSiteNames');
 			$site = $r->toBool() ? VirtualSiteManager::detail($id) : null;
-			if(!$site || $site->revision !== Context::get('revision') || isSiteID($site->domain)) { $db->rollback(); return new BaseObject(-1,'msg_invalid_request'); }
+			if(!$site || !in_array($site->owner,array('homepage','upgletyle','ordinary'),true) || ($trust && $site->state !== 'ready') || $site->revision !== Context::get('revision') || isSiteID($site->domain)) { $db->rollback(); return new BaseObject(-1,'msg_invalid_request'); }
 			$r = VirtualSite::setTrust($site,$trust);
 			if($r->toBool()) $db->commit(); else $db->rollback();
 			VirtualSite::audit($id,'trust',$r->toBool() ? 'ok' : 'failed');

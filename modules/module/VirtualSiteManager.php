@@ -196,7 +196,11 @@ class VirtualSiteManager
 			'module.deleteVirtualSiteConfig','module.deleteVirtualSiteFavorites');
 		if($db->isTableExists('site_sso_domains')) $queries[] = 'module.deleteVirtualSiteTrust';
 		if($db->isTableExists('site_sso_tickets')) $queries[] = 'module.deleteVirtualSiteTickets';
-		if($expectedOwner === 'homepage') $queries[] = 'homepage.deleteHomepage';
+		if($expectedOwner === 'homepage')
+		{
+			if($r->toBool()) $r = executeQuery('module.deleteModulePartConfig',(object)array('module'=>'homepage','module_srl'=>$id));
+			$queries[] = 'homepage.deleteHomepage';
+		}
 		$queries[] = 'module.deleteSite';
 		foreach($queries as $query)
 		{
