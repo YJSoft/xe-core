@@ -91,6 +91,51 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame(array(), Context::get('notice_list'));
 	}
 
+	public function testFeedActionsProduceXmlWithoutAnApiModule()
+	{
+		$db = $this->useQueryFixture();
+		$db->responses['module.getTriggers'] = array();
+		$db->responses['module.getModulePartConfigs'] = array((object)array(
+			'module_srl' => 7, 'config' => serialize((object)array('open_rss' => 'Y', 'open_total_feed' => 'Y')),
+		));
+		$db->responses['document.getDocumentList'] = array();
+		$GLOBALS['__ModuleConfig__'][0]['rss'] = (object)array('feed_title' => 'Test feed', 'use_total_feed' => 'Y');
+		Context::set('site_module_info', (object)array('site_srl' => 0, 'domain' => ''));
+		$this->useModuleFixture('addon', new CompatibilityFeedAddonController(), 'controller');
+		$view = getView('rss');
+		$view->module_info = (object)array('module' => 'rss', 'module_type' => 'view', 'module_srl' => 0, 'is_skin_fix' => 'Y', 'is_mskin_fix' => 'Y');
+		$view->xml_info = (object)array('action' => (object)array('rss' => true, 'atom' => true));
+
+		foreach(array('rss' => 'rss', 'atom' => 'feed') as $action => $root)
+		{
+			$view->act = $action;
+			$this->assertTrue($view->proc());
+			$this->assertSame('XMLRPC', Context::getResponseMethod());
+			$xml = new DOMDocument();
+			$this->assertTrue($xml->loadXML(Context::get('content')));
+			$this->assertSame($root, $xml->documentElement->localName);
+			$this->assertSame('Test feed', $xml->getElementsByTagName('title')->item(0)->textContent);
+		}
+	}
+
+	public function testDashboardWeeklyCounterReturnsVisitorAndPageViewTotals()
+	{
+		$db = $this->useQueryFixture();
+		$db->responses['counter.getCounterStatus'] = (object)array('unique_visitor' => 2, 'pageview' => 5);
+		$model = new counterModel();
+		foreach(array('getWeeklyUniqueVisitor' => 2, 'getWeeklyPageView' => 5) as $action => $count)
+		{
+			$model->{$action}();
+			foreach(array('last_week', 'this_week') as $week)
+			{
+				$status = $model->get($week);
+				$this->assertSame(array_fill(0, 7, $count), array_values($status->list));
+				$this->assertSame($count, $status->max);
+				$this->assertSame(7 * $count, $status->sum);
+			}
+		}
+	}
+
 	public function testFriendPageHandlesEmptyListsAndResolvesGroupNames()
 	{
 		$db = $this->useQueryFixture();
@@ -427,6 +472,11 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 			$this->assertSame($tags ? $tags : array(), isset($meta['article:tag']) ? $meta['article:tag'] : array());
 		}
 	}
+}
+
+class CompatibilityFeedAddonController
+{
+	public function getCacheFilePath($type) { return ''; }
 }
 
 class CompatibilityModuleModel extends moduleModel
