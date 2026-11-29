@@ -130,6 +130,21 @@ class TemplateCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame(1, substr_count($html, '</script>'));
 	}
 
+	public function testAccountRecoveryResendFormReturnsToCurrentAction()
+	{
+		Context::set('act', 'dispMemberFindAccount', false);
+		Context::set('site_module_info', (object)array('domain' => ''), false);
+		Context::set('lang', (object)array('find_account_question_items' => array()), false);
+
+		$template = new TemplateHandler();
+		$html = $template->compile('modules/member/skins/default', 'find_member_account');
+		$dom = new DOMDocument();
+		@$dom->loadHTML($html);
+		$xpath = new DOMXPath($dom);
+		$returnUrl = $xpath->evaluate('string(//form[.//input[@name="act" and @value="procMemberResendAuthMail"]]//input[@name="success_return_url"]/@value)');
+		$this->assertSame(getNotEncodedUrl('act', 'dispMemberFindAccount'), $returnUrl);
+	}
+
 	public static function boardSharingSkins()
 	{
 		return array(array('default'), array('xedition'));
