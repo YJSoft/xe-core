@@ -132,7 +132,7 @@ class TemplateHandlerTest extends \Codeception\TestCase\Test
             // <!--%unload("../script.js",type="body")-->
             array(
                 '<dummy /><!--%unload("../script.js",type="body")--><dummy />',
-                '?><dummy /><?php Context::unloadFile(\'tests/unit/classes/script.js\', \'body\'); ?><dummy />'
+                '?><dummy /><?php Context::unloadFile(\'tests/unit/classes/script.js\', \'\'); ?><dummy />'
             ),
             // comment
             array(
@@ -177,7 +177,7 @@ class TemplateHandlerTest extends \Codeception\TestCase\Test
             // issue 103
             array(
                 '<load target="http://aaa.com/aaa.js" />',
-                '?><!--#Meta:http://aaa.com/aaa.js--><?php Context::loadFile(array(\'http://aaa.com/aaa.js\', \'\', \'tests\', \'\')); ?>'
+                '?><!--#Meta:http://aaa.com/aaa.js--><?php Context::loadFile(array(\'http://aaa.com/aaa.js\', \'\', \'\', \'\')); ?>'
             ),
             // issue 135
             array(

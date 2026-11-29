@@ -201,4 +201,39 @@ Rhymix\Framework\Template::invalidateFile(_XE_PATH_, $dir . 'row.blade.php');
 expectTemplate('Explicit cache invalidation removes compiled PHP', false, is_file($template->cache_path));
 expectTemplate('Rebuild invalidated cache', 'Updated', trim($template->compile()));
 
+// Render bundled templates with the data they normally receive from their views.
+class TemplateConformanceDocument
+{
+	public $document_srl = 42;
+	public $comment_page_navigation = null;
+
+	public function getTitleText() { return 'Title with "quotes" & <tags>'; }
+	public function getContent($preview) { return '<p>{{ literal }}</p>'; }
+	public function __call($name, $args) { return false; }
+}
+
+$document = new TemplateConformanceDocument();
+Context::set('oDocument', $document);
+Context::set('module_info', (object)array('use_category' => 'N', 'display_author' => 'N'));
+Context::set('grant', (object)array('write_comment' => false));
+$template = new TemplateHandler('modules/board/skins/default', '_read');
+$html = $template->compile();
+expectTemplate('Board share title is valid JSON', 1, preg_match('/var sTitle = (.*);/', $html, $matches));
+expectTemplate('Board share title round trip', $document->getTitleText(), json_decode($matches[1]));
+expectTemplate('Board renders literal document content', true, strpos($html, $document->getContent(false)) !== false);
+
+$template = new TemplateHandler('modules/editor/skins/ckeditor', 'editor');
+$template->setVars(array('content_style_path' => 'modules/editor/styles/default', 'editor_height' => 240,
+	'editor_sequence' => 17, 'enable_component' => true, 'component_list' => array('example' => (object)array('title' => 'Example'))));
+$html = $template->compile();
+expectTemplate('CKEditor receives its sequence', true, strpos($html, 'xe_editor_sequence: 17') !== false);
+expectTemplate('CKEditor components are valid JSON', 1, preg_match('/xe_component_arrays = (.*);/', $html, $matches));
+expectTemplate('CKEditor component labels', array('example' => 'Example'), json_decode($matches[1], true));
+
+$template = new TemplateHandler('modules/admin/tpl', 'config_ftp');
+$template->setVars(array('ftp_info' => (object)array('ftp_user' => 'A&B'), 'success_return_url' => '/admin'));
+$html = $template->compile();
+expectTemplate('Admin form retains the action', true, strpos($html, 'value="procInstallAdminSaveFTPInfo"') !== false);
+expectTemplate('Admin input escapes its value', true, strpos($html, 'value="A&amp;B"') !== false);
+
 echo 'Template conformance passed at ' . $base . ' on PHP ' . PHP_VERSION . PHP_EOL;
