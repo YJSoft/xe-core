@@ -1,0 +1,25 @@
+#vs-edit .x_input-xlarge,
+#vs-edit select {
+	box-sizing: border-box;
+	max-width: 100%;
+	height: 30px;
+}
+
+#vs-address {
+	width: 32em;
+}
+
+#vs-address ~ .x_help-block {
+	margin-top: 8px;
+}
+
+#vs-edit .vs-preview {
+	margin: 8px 0 0;
+}
+
+#vs-edit .vs-preview output {
+	margin-left: 4px;
+	font-family: monospace;
+	overflow-wrap: anywhere;
+	word-break: break-all;
+}

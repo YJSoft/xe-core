@@ -1,33 +1,106 @@
 @version(2)
-<div class="x_page-header"><h1>{{ $managed_site ? $managed_site->domain : $lang->vs_add }}</h1></div>
-<p><a href="{{ getNotEncodedUrl('','module','admin','act','dispAdminVirtualSites') }}">{{ $lang->vs_title }}</a></p>
-@if ($XE_VALIDATOR_MESSAGE)<p class="message">{{ $XE_VALIDATOR_MESSAGE }}</p>@endif
+@php
+	$listUrl = getNotEncodedUrl('', 'module', 'admin', 'act', 'dispAdminVirtualSites');
+	$isDomain = $managed_site && !isSiteID($managed_site->domain);
+@endphp
+<div class="x_page-header">
+	<h1>{{ $managed_site ? $managed_site->domain : $lang->vs_add }}</h1>
+</div>
+@if ($XE_VALIDATOR_MESSAGE)
+	<div class="message {{ $XE_VALIDATOR_MESSAGE_TYPE }}" role="status"><p>{{ $XE_VALIDATOR_MESSAGE }}</p></div>
+@endif
 @if ($managed_site)
-<p>{{ $lang->vs_owner }} · {{ Context::getLang('vs_'.$managed_site->owner) }} · ID {{ $managed_site->site_srl }} · {{ Context::getLang('vs_'.$managed_site->state) }}</p>
-@if ($managed_site->public_url)<p>{{ $lang->vs_old_url }} <a href="{{ $managed_site->public_url }}">{{ $managed_site->public_url }}</a></p>@endif
+	@if ($managed_site->owner !== 'ordinary')
+		<p><a href="{{ $listUrl }}">{{ $lang->vs_title }}</a></p>
+	@endif
+	<p>{{ $lang->vs_owner }} · {{ Context::getLang('vs_'.$managed_site->owner) }} · ID {{ $managed_site->site_srl }} · {{ Context::getLang('vs_'.$managed_site->state) }}</p>
+	@if ($managed_site->public_url)
+		<p>{{ $lang->vs_old_url }} <a href="{{ $managed_site->public_url }}">{{ $managed_site->public_url }}</a></p>
+	@endif
 @endif
 @if (!$managed_site || $managed_site->owner === 'ordinary')
+@load('css/virtual-site.css')
+@load('js/virtual-site.js')
 <form action="./" method="post" class="x_form-horizontal" id="vs-edit" data-base="{{ Context::getDefaultUrl() }}">
 	@csrf
-	<input type="hidden" name="module" value="admin"><input type="hidden" name="act" value="procAdminSaveVirtualSite">
+	<input type="hidden" name="module" value="admin">
+	<input type="hidden" name="act" value="procAdminSaveVirtualSite">
 	<input type="hidden" name="operation" value="{{ $managed_site ? 'edit' : 'create' }}">
-	@if ($managed_site)<input type="hidden" name="site_srl" value="{{ $managed_site->site_srl }}"><input type="hidden" name="revision" value="{{ $managed_site->revision }}">@endif
-	<label>{{ $lang->vs_type }} <select name="address_type"><option value="vid">{{ $lang->vs_vid }}</option><option value="domain" @if ($managed_site && !isSiteID($managed_site->domain)) selected @endif>{{ $lang->vs_domain }}</option></select></label>
-	<label>{{ $lang->vs_address }} <input name="address" maxlength="255" required value="{{ $managed_site ? $managed_site->domain : '' }}"></label>
-	<p>{{ $lang->vs_new_url }} <output id="vs-preview"></output></p><p class="x_help-block">{{ $lang->vs_domain_hint }}</p>
-	<label>{{ $lang->vs_language }} <select name="language">
-	@foreach ($site_languages as $key=>$label)<option value="{{ $key }}" @if ($key === ($managed_site ? $managed_site->default_language : Context::getLangType())) selected @endif>{{ $label }}</option>@endforeach
-	</select></label>
+	<input type="hidden" name="error_return_url" value="{{ getNotEncodedUrl('', 'module', 'admin', 'act', 'dispAdminVirtualSite', 'site_srl', $managed_site ? $managed_site->site_srl : '') }}">
 	@if ($managed_site)
-	<label>{{ $lang->vs_home }} <select name="index_module_srl"><option value="0">{{ $lang->vs_empty }}</option>
-	@foreach ($managed_site->modules as $m)<option value="{{ $m->module_srl }}" @if ($m->module_srl == $managed_site->index_module_srl) selected @endif>{{ $m->mid }} · {{ $m->browser_title }}</option>@endforeach
-	<option value="new">{{ $lang->vs_create_home }}</option></select></label>
+		<input type="hidden" name="site_srl" value="{{ $managed_site->site_srl }}">
+		<input type="hidden" name="revision" value="{{ $managed_site->revision }}">
 	@endif
-	<label>{{ $lang->vs_home_title }} <input name="home_title" value="Home" maxlength="80"></label>
-	<label><input type="checkbox" name="trust_domain" value="Y" @if ($managed_site && $managed_site->trusted) checked @endif> {{ $lang->vs_trust }}</label>
-	<button class="x_btn x_btn-primary" type="submit">{{ $lang->cmd_save }}</button>
+
+	<section class="section">
+		<h1>{{ $lang->vs_access_settings }}</h1>
+		<div class="x_control-group" role="radiogroup" aria-labelledby="vs-type-label">
+			<span class="x_control-label" id="vs-type-label">{{ $lang->vs_type }}</span>
+			<div class="x_controls">
+				<label class="x_inline"><input type="radio" name="address_type" value="vid" @if (!$isDomain) checked @endif> {{ $lang->vs_vid }}</label>
+				<label class="x_inline"><input type="radio" name="address_type" value="domain" @if ($isDomain) checked @endif> {{ $lang->vs_domain }}</label>
+			</div>
+		</div>
+		<div class="x_control-group">
+			<label class="x_control-label" for="vs-address" id="vs-address-label" data-vid="{{ $lang->vs_vid }}" data-domain="{{ $lang->vs_domain_address }}">{{ $lang->vs_address }}</label>
+			<div class="x_controls">
+				<input type="text" class="x_input-xlarge" id="vs-address" name="address" value="{{ $managed_site ? $managed_site->domain : '' }}" maxlength="255" spellcheck="false" autocapitalize="none" aria-describedby="vs-vid-help vs-domain-help" required>
+				<p class="x_help-block" id="vs-vid-help">{{ $lang->vs_vid_hint }}</p>
+				<p class="x_help-block" id="vs-domain-help">{{ $lang->vs_domain_hint }}</p>
+				<p class="vs-preview" id="vs-preview-line" hidden>
+					<span id="vs-preview-example">{{ $lang->vs_url_example }}</span>
+					<span id="vs-preview-label">{{ $lang->vs_new_url }}</span>
+					<output id="vs-preview" for="vs-address" dir="ltr"></output>
+				</p>
+			</div>
+		</div>
+		<div class="x_control-group" id="vs-trust-row">
+			<span class="x_control-label">{{ $lang->vs_sso }}</span>
+			<div class="x_controls">
+				<label for="vs-trust"><input type="checkbox" id="vs-trust" name="trust_domain" value="Y" @if ($managed_site && $managed_site->trusted) checked @endif> {{ $lang->vs_trust }}</label>
+			</div>
+		</div>
+	</section>
+
+	<section class="section">
+		<h1>{{ $lang->vs_site_settings }}</h1>
+		@if ($managed_site)
+			<div class="x_control-group">
+				<label class="x_control-label" for="vs-home">{{ $lang->vs_home }}</label>
+				<div class="x_controls">
+					<select name="index_module_srl" id="vs-home">
+						<option value="0">{{ $lang->vs_empty }}</option>
+						@foreach ($managed_site->modules as $m)
+							<option value="{{ $m->module_srl }}" @if ($m->module_srl == $managed_site->index_module_srl) selected @endif>{{ $m->mid }} · {{ $m->browser_title }}</option>
+						@endforeach
+						<option value="new">{{ $lang->vs_create_home }}</option>
+					</select>
+				</div>
+			</div>
+		@endif
+		<div class="x_control-group" id="vs-home-title-row">
+			<label class="x_control-label" for="vs-home-title">{{ $lang->vs_home_title }}</label>
+			<div class="x_controls">
+				<input type="text" class="x_input-xlarge" id="vs-home-title" name="home_title" value="Home" maxlength="80" aria-describedby="vs-home-help" @if (!$managed_site) required @endif>
+				<p class="x_help-block" id="vs-home-help">{{ $lang->vs_home_hint }}</p>
+			</div>
+		</div>
+		<div class="x_control-group">
+			<label class="x_control-label" for="vs-language">{{ $lang->vs_language }}</label>
+			<div class="x_controls">
+				<select name="language" id="vs-language">
+					@foreach ($site_languages as $key=>$label)
+						<option value="{{ $key }}" @if ($key === ($managed_site ? $managed_site->default_language : Context::getLangType())) selected @endif>{{ $label }}</option>
+					@endforeach
+				</select>
+			</div>
+		</div>
+	</section>
+	<div class="x_clearfix btnArea">
+		<a class="x_btn x_pull-left" href="{{ $listUrl }}">{{ $lang->cmd_list }}</a>
+		<button type="submit" class="x_btn x_btn-primary">{{ $managed_site ? $lang->cmd_save : $lang->vs_add }}</button>
+	</div>
 </form>
-@load('js/virtual-site.js')
 @elseif ($managed_site->owner === 'default')
 <p><a class="x_btn" href="{{ getNotEncodedUrl('','module','admin','act','dispAdminConfigGeneral') }}">{{ $lang->vs_manage }}</a></p>
 @else

@@ -1745,12 +1745,19 @@
 	</item>
 	<item name="vs_title"><value xml:lang="ko">가상사이트</value><value xml:lang="en">Virtual sites</value></item>
 	<item name="vs_address"><value xml:lang="ko">주소 또는 가상사이트 ID</value><value xml:lang="en">Address or virtual site ID</value></item>
-	<item name="vs_type"><value xml:lang="ko">주소 형식</value><value xml:lang="en">Address type</value></item>
+	<item name="vs_type"><value xml:lang="ko">접속 방식</value><value xml:lang="en">Address type</value></item>
+	<item name="vs_access_settings"><value xml:lang="ko">접속 주소</value><value xml:lang="en">Site address</value></item>
+	<item name="vs_site_settings"><value xml:lang="ko">기본 설정</value><value xml:lang="en">General settings</value></item>
+	<item name="vs_domain_address"><value xml:lang="ko">도메인 주소</value><value xml:lang="en">Domain address</value></item>
+	<item name="vs_vid_hint"><value xml:lang="ko">영문자로 시작하는 두 글자 이상의 ID를 입력하세요. 숫자와 밑줄(_)도 사용할 수 있습니다.</value><value xml:lang="en">Enter at least two characters, starting with a letter. You can also use numbers and underscores.</value></item>
+	<item name="vs_url_example"><value xml:lang="ko">주소 예시</value><value xml:lang="en">Example address</value></item>
+	<item name="vs_sso"><value xml:lang="ko">통합 로그인</value><value xml:lang="en">Single sign-on</value></item>
+	<item name="vs_home_hint"><value xml:lang="ko">이 제목으로 빈 페이지(home)를 만들어 가상사이트의 첫 화면으로 사용합니다.</value><value xml:lang="en">XE creates an empty page with this title and the ID “home” and uses it as the site's start page.</value></item>
 	<item name="vs_vid"><value xml:lang="ko">가상사이트 ID</value><value xml:lang="en">Virtual site ID</value></item>
 	<item name="vs_domain"><value xml:lang="ko">별도 도메인</value><value xml:lang="en">Separate domain</value></item>
-	<item name="vs_domain_hint"><value xml:lang="ko">별도 도메인은 DNS와 웹 서버에서 이 XE 설치 경로로 연결하세요.</value><value xml:lang="en">Point the domain and web server to this XE installation.</value></item>
+	<item name="vs_domain_hint"><value xml:lang="ko">하위 폴더에 XE를 설치했다면 도메인 뒤에 경로도 입력하세요. DNS와 웹 서버는 이 XE 설치 경로로 연결해야 합니다.</value><value xml:lang="en">Include the path if XE is installed in a subdirectory. Configure DNS and your web server to serve this XE installation at that address.</value></item>
 	<item name="vs_home"><value xml:lang="ko">첫 화면</value><value xml:lang="en">Start page</value></item>
-	<item name="vs_home_title"><value xml:lang="ko">새 첫 화면 제목</value><value xml:lang="en">New start page title</value></item>
+	<item name="vs_home_title"><value xml:lang="ko">첫 화면 제목</value><value xml:lang="en">Start page title</value></item>
 	<item name="vs_create_home"><value xml:lang="ko">빈 home 페이지 만들기</value><value xml:lang="en">Create an empty home page</value></item>
 	<item name="vs_homepage"><value xml:lang="ko">카페XE</value><value xml:lang="en">CafeXE</value></item>
 	<item name="vs_upgletyle"><value xml:lang="ko">업글타일</value><value xml:lang="en">Upgletyle</value></item>
