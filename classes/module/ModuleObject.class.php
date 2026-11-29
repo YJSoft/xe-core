@@ -535,8 +535,8 @@ class ModuleObject extends BaseObject
 		{
 			if ($this->getHttpStatusCode() < 400 && in_array(Context::getResponseMethod(), array('JSON', 'XMLRPC')))
 			{
-				$oAPI = getAPI($this->module_info->module, 'api');
-				if(method_exists($oAPI, $this->act))
+				$oAPI = getAPI($this->module_info->module);
+				if(is_object($oAPI) && method_exists($oAPI, $this->act))
 				{
 					$oAPI->{$this->act}($this);
 				}

@@ -145,6 +145,8 @@ class counterModel extends counter
 	 */
 	function getHourlyStatus($type = 'hour', $selected_date, $site_srl = 0, $isPageView = false)
 	{
+		$status = new stdClass();
+		$status->list = array();
 		$max = 0;
 		$sum = 0;
 
