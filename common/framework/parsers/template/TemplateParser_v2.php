@@ -67,8 +67,8 @@ class TemplateParser_v2
 			"\$GLOBALS['tplv2_once']['%uniq'] = true; endif;",
 		),
 		'fragment' => array(
-			'ob_start(); $__last_fragment_name = %s;',
-			'$this->_fragments[$__last_fragment_name] = ob_get_flush();',
+			'ob_start(); $__fragment_%uniq = %s;',
+			'$this->_fragments[$__fragment_%uniq] = ob_get_flush();',
 		),
 		'error' => array(
 			'if ($this->_v2_errorExists(%s)):',
@@ -390,17 +390,11 @@ class TemplateParser_v2
 	 */
 	protected function _convertFragments($content)
 	{
-		// Convert XE-style fragment code. Blade-style is handled elsewhere.
-		$regexp = '#<fragment\s+name="([^"]+)"\s*/?>(.*?)</fragment>#s';
-		$content = preg_replace_callback($regexp, function($match) {
-			$name = trim($match[1]);
-			$content = $match[2];
-			$tpl = '<?php ob_start(); \$__last_fragment_name = ' . var_export($name, true) . '; ?>';
-			$tpl .= $content;
-			$tpl .= '<?php $this->_fragments[\$__last_fragment_name] = ob_get_flush(); ?>';
-			return $tpl;
+		// Use the same nesting stack as @fragment to pair opening and closing tags.
+		$content = preg_replace_callback('#<fragment\s+name="([^"]+)"\s*/?>#', function($match) {
+			return '<!--@fragment(' . var_export(trim($match[1]), true) . ')-->';
 		}, $content);
-
+		$content = str_replace('</fragment>', '<!--@endfragment-->', $content);
 		return $content;
 	}
 
@@ -520,17 +514,25 @@ class TemplateParser_v2
 		$tpl .= 'echo $__tpl->compile(); ?>';
 
 		// Add conditions around the code.
-		if (!empty($attrs['if']) || !empty($attrs['when']) || !empty($attrs['cond']))
+		if (isset($attrs['if']) || isset($attrs['when']) || isset($attrs['cond']))
 		{
 			$condition = (isset($attrs['if']) ? $attrs['if'] : ((isset($attrs['when']) ? $attrs['when'] : $attrs['cond'])));
-			$tpl = '<?php if(!empty(' . $condition . ')): ?>' . $tpl . '<?php endif; ?>';
+			$tpl = '<?php if(' . $this->includeCondition($condition) . '): ?>' . $tpl . '<?php endif; ?>';
 		}
-		if (!empty($attrs['unless']))
+		if (isset($attrs['unless']))
 		{
 			$condition = $attrs['unless'];
-			$tpl = '<?php if(empty(' . $condition . ')): ?>' . $tpl . '<?php endif; ?>';
+			$tpl = '<?php if(!(' . $this->includeCondition($condition) . ')): ?>' . $tpl . '<?php endif; ?>';
 		}
 		return self::_escapeVars($tpl);
+	}
+
+	private function includeCondition($condition)
+	{
+		$condition = $this->_convertVariableScope($condition);
+		// PHP before 5.5 only accepts a variable in empty().
+		if (trim($condition) === '') return 'false';
+		return Template::isVariablePath($condition) ? '!empty(' . $condition . ')' : $condition;
 	}
 
 	private function convertIncludeDirective($match)
@@ -598,8 +600,8 @@ class TemplateParser_v2
 		}
 		else
 		{
-			return vsprintf('<?php \Context::unloadFile(%s, \'\', %s); ?>', array(
-				var_export($this->template->convertPath((isset($attrs['src']) ? $attrs['src'] : ((isset($attrs['target']) ? $attrs['target'] : '')))), true),
+			return vsprintf('<?php \$this->_v2_unloadResource(%s, %s); ?>', array(
+				var_export(isset($attrs['src']) ? $attrs['src'] : $attrs['target'], true),
 				var_export((isset($attrs['media']) ? $attrs['media'] : 'all'), true),
 			));
 		}
@@ -614,7 +616,7 @@ class TemplateParser_v2
 		}
 		else
 		{
-			return sprintf('<?php \Context::unloadFile(\$this->convertPath(%s)); ?>', $args);
+			return sprintf('<?php \$this->_v2_unloadResource(%s); ?>', $args);
 		}
 	}
 
@@ -732,6 +734,10 @@ class TemplateParser_v2
 					}
 				}
 				$code = self::$_directives[$directive][0];
+				if ($directive === 'empty' && !Template::isVariablePath($args))
+				{
+					$code = 'if (!(%s)):';
+				}
 				$code = strtr($code, array('%s' => $args, '%uniq' => $uniq, '%array' => $array, '%remainder' => $remainder));
 				$this->_stack[] = array(
 					'directive' => $directive,

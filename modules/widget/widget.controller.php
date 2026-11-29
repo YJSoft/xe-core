@@ -106,9 +106,9 @@ class widgetController extends widget
 		$attribute = $this->arrangeWidgetVars($widget, Context::getRequestVars(), $vars);
 
 		$this->setLayoutPath('./common/tpl');
-		$this->setLayoutFile('default_layout.html');
+		$this->setLayoutFile('default_layout');
 		$this->setTemplatePath($this->module_path.'tpl');
-		$this->setTemplateFile("top_refresh.html");
+		$this->setTemplateFile("top_refresh");
 	}
 
 	/**

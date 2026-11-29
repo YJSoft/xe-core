@@ -27,7 +27,7 @@ class image_gallery extends EditorHandler
 	{
 		// Pre-compiled source code to compile template return to
 		$tpl_path = $this->component_path.'tpl';
-		$tpl_file = 'popup.html';
+		$tpl_file = 'popup';
 
 		Context::set("tpl_path", $tpl_path);
 
@@ -82,8 +82,8 @@ class image_gallery extends EditorHandler
 		$tpl_path = $this->component_path.'tpl';
 		Context::set("tpl_path", $tpl_path);
 
-		if($gallery_info->gallery_style == "list") $tpl_file = 'list_gallery.html';
-		else $tpl_file = 'slide_gallery.html';
+		if($gallery_info->gallery_style == "list") $tpl_file = 'list_gallery';
+		else $tpl_file = 'slide_gallery';
 
 		$oTemplate = &TemplateHandler::getInstance();
 		return $oTemplate->compile($tpl_path, $tpl_file);

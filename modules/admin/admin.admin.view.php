@@ -575,7 +575,7 @@ class adminAdminView extends admin
 		}
 
 		Context::set('str_info', $str_info);
-		$this->setTemplateFile('server_env.html');
+		$this->setTemplateFile('server_env');
 	}
 	
 	function dispAdminCheckServerEnv()
@@ -589,7 +589,7 @@ class adminAdminView extends admin
 		if($useRewrite == 'N' && stripos($_SERVER['SERVER_SOFTWARE'], 'nginx') !== false) Context::set('use_nginx', 'Y');
 		
 		Context::set('useable', $oInstallController->checkInstallEnv());
-		$this->setTemplateFile('check_env.html');
+		$this->setTemplateFile('check_env');
 	}
 
 }

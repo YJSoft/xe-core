@@ -92,7 +92,8 @@ class FrontEndFileHandler extends Handler
 		{
 			$args = array($args);
 		}
-		$file = $this->getFileInfo($args[0], $args[2], $args[1]);
+		$extension = isset($args['extension']) ? $args['extension'] : null;
+		$file = $this->getFileInfo($args[0], $args[2], $args[1], $extension);
 
 		$availableExtension = array('css' => 1, 'js' => 1);
 		if(!isset($availableExtension[$file->fileExtension]))
@@ -126,7 +127,7 @@ class FrontEndFileHandler extends Handler
 		(is_null($file->index)) ? $file->index = 0 : $file->index = $file->index;
 		if(!isset($mapIndex[$file->key]) || $mapIndex[$file->key] > $file->index)
 		{
-			$this->unloadFile($args[0], $args[2], $args[1]);
+			$this->unloadFile($args[0], $args[2], $args[1], $extension);
 			$map[$file->index][$file->key] = $file;
 			$mapIndex[$file->key] = $file->index;
 		}
@@ -140,11 +141,11 @@ class FrontEndFileHandler extends Handler
 	 * @param string $media Media of file
 	 * @return stdClass The file information
 	 */
-	private function getFileInfo($fileName, $targetIe = '', $media = 'all')
+	private function getFileInfo($fileName, $targetIe = '', $media = 'all', $extension = null)
 	{
 		static $existsInfo = array();
 
-		$existsKey = $fileName . '|' . $targetIe . '|' . $media;
+		$existsKey = $fileName . '|' . $targetIe . '|' . $media . '|' . $extension;
 		if(isset($existsInfo[$existsKey]))
 		{
 			return $existsInfo[$existsKey];
@@ -159,15 +160,20 @@ class FrontEndFileHandler extends Handler
 		$file->fileName = basename($url_info['path']);
 		$file->filePath = $this->_getAbsFileUrl($pathInfo['dirname']);
 		$file->fileRealPath = FileHandler::getRealPath($pathInfo['dirname']);
-		$file->fileExtension = strtolower($pathInfo['extension']);
+		$file->fileExtension = isset($pathInfo['extension']) ? strtolower($pathInfo['extension']) : '';
+		$typedEndpoint = ($extension === 'css' || $extension === 'js') && $extension !== $file->fileExtension;
+		if ($typedEndpoint)
+		{
+			$file->fileExtension = $extension;
+		}
 		$file->fileNameNoExt = preg_replace('/\.min$/', '', $pathInfo['filename']);
 		$file->query = $query;
 		$file->external = !empty($url_info['host']);
 		$file->dirName = $pathInfo['dirname'];
-		$file->keyName = implode('.', array($file->fileNameNoExt, $file->fileExtension));
+		$file->keyName = $typedEndpoint ? $file->fileName . '?' . $query : implode('.', array($file->fileNameNoExt, $file->fileExtension));
 		$file->cdnPath = $this->_normalizeFilePath($pathInfo['dirname']);
 
-		if(!$file->external)
+		if(!$file->external && !$typedEndpoint)
 		{
 			if(!__DEBUG__ && __XE_VERSION_STABLE__)
 			{
@@ -217,9 +223,9 @@ class FrontEndFileHandler extends Handler
 	 * @param string $media Media of file to unload. Only use when file is css.
 	 * @return void
 	 */
-	function unloadFile($fileName, $targetIe = '', $media = 'all')
+	function unloadFile($fileName, $targetIe = '', $media = 'all', $extension = null)
 	{
-		$file = $this->getFileInfo($fileName, $targetIe, $media);
+		$file = $this->getFileInfo($fileName, $targetIe, $media, $extension);
 
 		if($file->fileExtension == 'css')
 		{

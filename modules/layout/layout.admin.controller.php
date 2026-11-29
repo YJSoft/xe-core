@@ -390,7 +390,7 @@ class layoutAdminController extends layout
 
 		$this->insertUserLayoutImage($layout_srl, $image);
 		$this->setTemplatePath($this->module_path.'tpl');
-		$this->setTemplateFile("top_refresh.html");
+		$this->setTemplateFile("top_refresh");
 
 		$this->setRedirectUrl(Context::get('error_return_url'));
 	}
@@ -912,7 +912,7 @@ class layoutAdminController extends layout
 		$img = Context::get('img');
 
 		$this->setTemplatePath($this->module_path.'tpl');
-		$this->setTemplateFile("after_upload_config_image.html");
+		$this->setTemplateFile("after_upload_config_image");
 
 		if(!$img['tmp_name'] || !is_uploaded_file($img['tmp_name']) || !checkUploadedFile($img['tmp_name']))
 		{
@@ -959,7 +959,7 @@ class layoutAdminController extends layout
 		$name = Context::get('name');
 
 		$this->setTemplatePath($this->module_path.'tpl');
-		$this->setTemplateFile("after_delete_config_image.html");
+		$this->setTemplateFile("after_delete_config_image");
 
 		$oModel = getModel('layout');
 		$layoutInfo = $oModel->getLayout($layoutSrl);

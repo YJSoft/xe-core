@@ -2259,10 +2259,10 @@ class Context
 	 * @param string $media Media query
 	 * @return void
 	 */
-	public static function unloadFile($file, $targetIe = '', $media = 'all')
+	public static function unloadFile($file, $targetIe = '', $media = 'all', $extension = null)
 	{
 		$self = self::getInstance();
-		$self->oFrontEndFileHandler->unloadFile($file, $targetIe, $media);
+		$self->oFrontEndFileHandler->unloadFile($file, $targetIe, $media, $extension);
 	}
 
 	/**

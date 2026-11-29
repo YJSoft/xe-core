@@ -43,8 +43,7 @@ class widgetModel extends widget
 	function getWidgetStyleTpl($widgetStyle_name)
 	{
 		$path = $this->getWidgetStylePath($widgetStyle_name);
-		$tpl = sprintf('%swidgetstyle.html', $path);
-		return $tpl;
+		return $path . ModuleObject::resolveTemplateFilename($path, 'widgetstyle');
 	}
 
 	/**

@@ -73,6 +73,7 @@ foreach (array('v2pushstack', 'v2validation', 'v2loops') as $fixture)
 	// Like the upstream tests, ignore indentation and blank lines around directives.
 	checkTemplateResult($fixture, preg_replace('/\s+/', ' ', trim($expected)),
 		preg_replace('/\s+/', ' ', trim($template->compile())));
+	if ($fixture === 'v2pushstack') checkTemplateResult('Registered stack entries', 4, count($template->getStack('cms')));
 }
 
 $handler = TemplateHandler::getInstance();

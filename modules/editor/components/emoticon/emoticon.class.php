@@ -75,7 +75,7 @@ class emoticon extends EditorHandler
 		Context::set('emoticons', $emoticons);
 		// Pre-compiled source code to compile template return to
 		$tpl_path = $this->component_path.'tpl';
-		$tpl_file = 'popup.html';
+		$tpl_file = 'popup';
 
 		$oTemplate = &TemplateHandler::getInstance();
 		return $oTemplate->compile($tpl_path, $tpl_file);

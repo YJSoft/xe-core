@@ -150,7 +150,10 @@ jobs:
       run: php tests/security/regressions.php
 
     - name: Render Rhymix v1 and v2 templates (including PHP 5.3)
-      run: php tests/template/render.php
+      run: |
+        php tests/template/render.php
+        php tests/template/conformance.php
+        php tests/template/conformance.php root
 
     - name: Run real PDO MySQL regressions (including PHP 5.3)
       run: php tests/database/pdo_mysql_smoke.php

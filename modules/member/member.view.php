@@ -234,7 +234,8 @@ class memberView extends member
 
 		$_SESSION['rechecked_password_step'] = 'INPUT_PASSWORD';
 
-		$templateFile = $this->getTemplatePath().'rechecked_password.html';
+		$templatePath = $this->getTemplatePath();
+		$templateFile = $templatePath . ModuleObject::resolveTemplateFilename($templatePath, 'rechecked_password');
 		if(!is_readable($templateFile))
 		{
 			$templatePath = sprintf('%sskins/default', $this->module_path);
@@ -417,7 +418,7 @@ class memberView extends member
 		{
 			Context::set('redirect_url', getNotEncodedUrl('act',''));
 			$this->setTemplatePath($this->module_path.'tpl');
-			$this->setTemplateFile('redirect.html');
+			$this->setTemplateFile('redirect');
 			return;
 		}
 

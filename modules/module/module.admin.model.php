@@ -125,7 +125,7 @@ class moduleAdminModel extends module
 
 		// Get information of module_grants
 		$oTemplate = &TemplateHandler::getInstance();
-		return $oTemplate->compile($this->module_path.'tpl', 'include.manage_selected.html');
+		return $oTemplate->compile($this->module_path.'tpl', 'include.manage_selected');
 	}
 
 	/**
@@ -564,7 +564,7 @@ class moduleAdminModel extends module
 	function getModuleAdminMultilingualHtml()
 	{
 		$oTemplate = TemplateHandler::getInstance();
-		$tpl = $oTemplate->compile(_XE_PATH_ . 'modules/module/tpl', 'multilingual_v17.html');
+		$tpl = $oTemplate->compile(_XE_PATH_ . 'modules/module/tpl', 'multilingual_v17');
 
 		$this->add('html', $tpl);
 	}
@@ -603,7 +603,7 @@ class moduleAdminModel extends module
 		$oSecurity->encodeHTML('lang_code_list..');
 
 		$oTemplate = TemplateHandler::getInstance();
-		$tpl = $oTemplate->compile(_XE_PATH_ . 'modules/module/tpl', 'multilingual_v17_list.html');
+		$tpl = $oTemplate->compile(_XE_PATH_ . 'modules/module/tpl', 'multilingual_v17_list');
 
 		$this->add('html', $tpl);
 	}
@@ -615,7 +615,7 @@ class moduleAdminModel extends module
 	{
 		Context::loadLang(_XE_PATH_ . 'modules/admin/lang');
 		$oTemplate = TemplateHandler::getInstance();
-		$tpl = $oTemplate->compile(_XE_PATH_ . 'modules/module/tpl', 'module_searcher_v17.html');
+		$tpl = $oTemplate->compile(_XE_PATH_ . 'modules/module/tpl', 'module_searcher_v17');
 
 		$this->add('html', $tpl);
 	}

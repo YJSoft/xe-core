@@ -431,7 +431,7 @@ class layoutModel extends layout
 
 			if($info->module_srl)
 			{
-				$layout_path = preg_replace('/([a-zA-Z0-9\_\.]+)(\.html)$/','',$info->layout_path);
+				$layout_path = preg_replace('~[^/]+\.(?:html|blade\.php)$~D', '', $info->layout_path);
 				$xml_file = sprintf('%sskin.xml', $layout_path);
 			}
 		}

@@ -631,6 +631,7 @@ class TemplateParser_v1
 					$attr['target'] = preg_replace('@/lang$@', '/lang/lang.xml', $attr['target']);
 					$pathinfo = pathinfo($attr['target']);
 					$doUnload = ($m[3] === 'unload');
+					$targetIe = var_export(isset($attr['targetie']) ? $attr['targetie'] : '', true);
 					$isRemote = !!preg_match('@^(https?:)?//@i', $attr['target']);
 
 					if($isRemote)
@@ -679,13 +680,13 @@ class TemplateParser_v1
 						case 'js':
 							if($doUnload)
 							{
-								$result = vsprintf("Context::unloadFile('%s', '%s');", array($attr['target'], isset($attr['type']) ? $attr['type'] : ''));
+								$result = vsprintf("Context::unloadFile('%s', %s);", array($attr['target'], $targetIe));
 							}
 							else
 							{
 								$metafile = isset($attr['target']) ? $attr['target'] : '';
-								$result = vsprintf("Context::loadFile(array('%s', '%s', '%s', '%s'));", array(
-									(isset($attr['target']) ? $attr['target'] : ''), (isset($attr['type']) ? $attr['type'] : ''), $isRemote ? $this->source_type : '', (isset($attr['index']) ? $attr['index'] : ''),
+								$result = vsprintf("Context::loadFile(array('%s', '%s', %s, '%s'));", array(
+									(isset($attr['target']) ? $attr['target'] : ''), (isset($attr['type']) ? $attr['type'] : ''), $targetIe, (isset($attr['index']) ? $attr['index'] : ''),
 								));
 							}
 							break;
@@ -694,16 +695,16 @@ class TemplateParser_v1
 						case 'scss':
 							if($doUnload)
 							{
-								$result = vsprintf("Context::unloadFile('%s', '', '%s');", array(
-									(isset($attr['target']) ? $attr['target'] : ''), (isset($attr['media']) ? $attr['media'] : ''),
+								$result = vsprintf("Context::unloadFile('%s', %s, '%s');", array(
+									(isset($attr['target']) ? $attr['target'] : ''), $targetIe, (isset($attr['media']) ? $attr['media'] : ''),
 								));
 							}
 							else
 							{
 								$metafile = isset($attr['target']) ? $attr['target'] : '';
 								$metavars = isset($attr['vars']) ? ($attr['vars'] ? self::_replaceVar($attr['vars']) : '') : '';
-								$result = vsprintf("Context::loadFile(array('%s', '%s', '%s', '%s', %s));", array(
-									(isset($attr['target']) ? $attr['target'] : ''), (isset($attr['media']) ? $attr['media'] : ''), $isRemote ? $this->source_type : '', (isset($attr['index']) ? $attr['index'] : ''),
+								$result = vsprintf("Context::loadFile(array('%s', '%s', %s, '%s', %s));", array(
+									(isset($attr['target']) ? $attr['target'] : ''), (isset($attr['media']) ? $attr['media'] : ''), $targetIe, (isset($attr['index']) ? $attr['index'] : ''),
 									isset($attr['vars']) ? ($attr['vars'] ? self::_replaceVar($attr['vars']) : 'array()') : 'array()',
 								));
 							}

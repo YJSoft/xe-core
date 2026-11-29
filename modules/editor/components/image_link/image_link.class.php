@@ -27,7 +27,7 @@ class image_link extends EditorHandler
 	{
 		// Pre-compiled source code to compile template return to
 		$tpl_path = $this->component_path.'tpl';
-		$tpl_file = 'popup.html';
+		$tpl_file = 'popup';
 
 		Context::set("tpl_path", $tpl_path);
 

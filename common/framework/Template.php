@@ -401,7 +401,6 @@ class Template
 			$this->_initConfig();
 			$this->user = new TemplateUser(\Context::get('logged_info'));
 			$this->request = new TemplateRequest();
-			$this->_fragments = array();
 			$this->_setSourcePath($dirname, $filename);
 		}
 		if ($this->extension === 'blade.php' && !$this->external_directory && !self::isInstalledTemplate($this->absolute_path))
@@ -616,6 +615,8 @@ class Template
 			set_include_path($__Context->tpl_path . PATH_SEPARATOR . $includePath);
 		}
 
+		$this->_fragments = array();
+		$parentLoops = self::$_loopvars;
 		$level = ob_get_level();
 		ob_start();
 		$error = null;
@@ -638,7 +639,12 @@ class Template
 		if (isset($includePath)) set_include_path($includePath);
 		if ($hadPath) $__Context->tpl_path = $previousPath;
 		else unset($__Context->tpl_path);
-		if ($error) throw $error;
+		self::$_loopvars = $parentLoops;
+		if ($error)
+		{
+			$this->_fragments = array();
+			throw $error;
+		}
 
 		// Insert comments for debugging.
 		if(\__DEBUG__ == 3 && \Context::getResponseMethod() === 'HTML' && !preg_match('/^<(?:\!DOCTYPE|\?xml)/', $content))
@@ -872,20 +878,8 @@ class Template
 			return;
 		}
 
-		// Check whether the path is an internal or external link.
-		$external = false;
-		if (preg_match('#^\^#', $path))
-		{
-			$path = './' . ltrim($path, '^/');
-		}
-		elseif ($this->isRelativePath($path))
-		{
-			$path = $this->convertPath($path, './' . $this->relative_dirname);
-		}
-		else
-		{
-			$external = true;
-		}
+		$path = $this->resourcePath($path);
+		$external = !self::startsWith($path, './');
 
 		// If any of the variables seems to be an array or object, it's $vars.
 		if (!is_scalar((isset($media_type) ? $media_type : '')))
@@ -898,7 +892,7 @@ class Template
 			$vars = $index;
 			$index = null;
 		}
-		if (ctype_digit((isset($media_type) ? $media_type : '')))
+		if (is_int($media_type) || (is_string($media_type) && ctype_digit($media_type)))
 		{
 			$index = $media_type;
 			$media_type = null;
@@ -951,28 +945,42 @@ class Template
 			$lang_dir = preg_replace('#/lang\.xml$#', '', $path);
 			\Context::loadLang($lang_dir);
 		}
-		elseif ($type === 'js')
+		elseif ($type === 'js' || $type === 'css' || $type === 'scss' || $type === 'less')
 		{
-			\Context::loadFile(array(
-				$path,
-				(isset($media_type) ? $media_type : ''),
-				$external ? $this->source_type : '',
-				$index ? intval($index) : '',
-			));
-		}
-		elseif ($type === 'css' || $type === 'scss' || $type === 'less')
-		{
-			\Context::loadFile(array(
-				$path,
-				(isset($media_type) ? $media_type : ''),
-				$external ? $this->source_type : '',
-				$index ? intval($index) : '',
-				(isset($vars) ? $vars : array()),
-			));
+			if ($type === 'scss' || $type === 'less')
+			{
+				// XE serves the CSS built by the skin author.
+				$css = preg_replace('/\.(?:scss|less)$/', '.css', $path);
+				if ($external || $css === $path || !is_file(\FileHandler::getRealPath($css)) || $vars)
+				{
+					trigger_error('Load the compiled CSS for ' . $path, \E_USER_WARNING);
+					return;
+				}
+				$path = $css;
+				$type = 'css';
+			}
+			\Context::loadFile(array($path, (string)$media_type, '', (int)$index, 'extension' => $type));
 		}
 		else
 		{
 			trigger_error("Unable to determine type of resource at $path", \E_USER_WARNING);
+		}
+	}
+
+	private function resourcePath($path)
+	{
+		if (self::startsWith($path, '^')) return './' . ltrim($path, '^/');
+		return $this->isRelativePath($path) ? $this->convertPath($path, './' . $this->relative_dirname) : $path;
+	}
+
+	protected function _v2_unloadResource($path, $media = 'all')
+	{
+		$path = $this->resourcePath($path);
+		if (self::startsWith($path, './')) $path = preg_replace('/\.(?:less|scss)$/', '.css', $path);
+		// Explicitly typed endpoints may have no CSS or JS extension.
+		foreach (array('css', 'js') as $extension)
+		{
+			\Context::unloadFile($path, '', $media, $extension);
 		}
 	}
 
@@ -998,8 +1006,9 @@ class Template
 		$loop->depth = count(self::$_loopvars) + 1;
 		$loop->parent = count(self::$_loopvars) ? end(self::$_loopvars) : null;
 
-		// Append to stack and return.
-		return self::$_loopvars[$stack_id] = $loop;
+		// Recursive includes can enter the same compiled loop more than once.
+		self::$_loopvars[] = $loop;
+		return $loop;
 	}
 
 	/**

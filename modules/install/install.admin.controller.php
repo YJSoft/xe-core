@@ -277,7 +277,7 @@ class installAdminController extends install
 
 	public function procInstallAdminConfigIconUpload() {
 		$this->setTemplatePath($this->module_path.'tpl');
-		$this->setTemplateFile("after_upload_config_image.html");
+		$this->setTemplateFile("after_upload_config_image");
 
 		$favicon = Context::get('favicon');
 		$mobicon = Context::get('mobicon');

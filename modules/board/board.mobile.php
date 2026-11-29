@@ -81,7 +81,7 @@ class boardMobile extends boardView
 	{
 		$this->dispBoardCategoryList();
 		$category_list = Context::get('category_list');
-		$this->setTemplateFile('category.html');
+		$this->setTemplateFile('category');
 	}
 
 	function getBoardCommentPage()
@@ -105,7 +105,7 @@ class boardMobile extends boardView
 		}
 		Context::set('oDocument', $oDocument);
 		$oTemplate = TemplateHandler::getInstance();
-		$html = $oTemplate->compile($this->getTemplatePath(), "comment.html");
+		$html = $oTemplate->compile($this->getTemplatePath(), "comment");
 		$this->add("html", $html);
 	}
 
