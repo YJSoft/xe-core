@@ -1,5 +1,5 @@
 <?php
-/** Catalogue schema v3. The trusted public key is distributed with the core. */
+/** Catalogue schema v4. The trusted public key is distributed with the core. */
 class PackageRegistry
 {
 	public static $directories = array('module' => 'modules', 'addon' => 'addons', 'widget' => 'widgets', 'layout' => 'layouts', 'mobile_layout' => 'm.layouts');
@@ -8,8 +8,9 @@ class PackageRegistry
 		'mobile_module_skin' => array('modules/board/m.skins', 'modules/member/m.skins', 'modules/communication/m.skins'),
 		'widget_skin' => array('widgets/content/skins'),
 		'editor_style' => array('modules/editor/styles'),
+		'editor_skin' => array('modules/editor/skins'),
 	);
-	private static $skinIdParts = array('module_skin' => '_skin_', 'mobile_module_skin' => '_mskin_', 'widget_skin' => '_skin_', 'editor_style' => '_style_');
+	private static $skinIdParts = array('module_skin' => '_skin_', 'mobile_module_skin' => '_mskin_', 'widget_skin' => '_skin_', 'editor_style' => '_style_', 'editor_skin' => '_skin_');
 	private static $reserved = array(
 		'module' => ' addon admin adminlogging autoinstall board comment communication counter document editor file importer install integration_search krzip layout member menu message module packageinstaller page point poll rss seo session spamfilter tag trash widget ',
 		'addon' => ' adminlogging autolink captcha captcha_member counter member_communication member_extra_info oembed point_level_icon resize_image ',
@@ -29,11 +30,15 @@ class PackageRegistry
 			throw new RuntimeException('pkg_registry_error');
 		if(isset(self::$skinParents[$type]))
 		{
-			if(!isset($package['source_path']) || !is_string($package['source_path'])) throw new RuntimeException('pkg_registry_error');
-			$path = $package['source_path'];
+			if($type === 'editor_skin' && !isset($package['source_path']))
+				$path = 'modules/editor/skins/' . substr($id, strlen('editor_skin_'));
+			elseif(isset($package['source_path']) && is_string($package['source_path']))
+				$path = $package['source_path'];
+			else throw new RuntimeException('pkg_registry_error');
 			$parts = explode('/', $path);
 			if(count($parts) !== 4 || !in_array(implode('/', array_slice($parts, 0, 3)), self::$skinParents[$type], true)
 				|| !preg_match('/^[a-z][a-z0-9_]{0,63}$/D', $parts[3])
+				|| ($type === 'editor_skin' && in_array($parts[3], array('ckeditor', 'xpresseditor'), true))
 				|| ($path === 'modules/board/skins/xedition' || $path === 'modules/board/m.skins/simplegray')
 				|| in_array($parts[3], array('default', 'ckeditor_light', 'ckeditor_recommend', 'dreditor', 'xestyle', 'xestyleblack'), true)
 				|| $id !== $parts[1] . self::$skinIdParts[$type] . $parts[3])
@@ -104,7 +109,7 @@ class PackageRegistry
 		if(!$payload || !$sig || openssl_verify($payload, $sig, $key, 'sha256') !== 1) throw new RuntimeException('pkg_registry_error');
 		$index = json_decode($payload, true);
 		if(!isset($index['schema'], $index['issued'], $index['expires'], $index['generation'], $index['packages'])
-			|| $index['schema'] !== 3 || !is_int($index['generation']) || !is_int($index['issued']) || !is_int($index['expires'])
+			|| $index['schema'] !== 4 || !is_int($index['generation']) || !is_int($index['issued']) || !is_int($index['expires'])
 			|| $index['generation'] < 1 || $index['issued'] > time() + 300 || $index['expires'] <= $index['issued']
 			|| $index['expires'] - $index['issued'] > 31 * 86400 || !is_array($index['packages']) || count($index['packages']) > 256)
 			throw new RuntimeException('pkg_registry_error');
@@ -165,7 +170,7 @@ class PackageRegistry
 	{
 		$site = realpath($site);
 		if(!$fresh && isset(self::$catalogs[$site])) return self::$catalogs[$site];
-		$path = $site . '/files/config/package-registry-v3.json';
+		$path = $site . '/files/config/package-registry-v4.json';
 		$rows = array();
 		foreach(json_decode(file_get_contents(dirname(__FILE__) . '/conf/catalog.json'), true) as $p) $rows[$p['id']] = $p;
 		$valid = false;
@@ -196,7 +201,7 @@ class PackageRegistry
 				}
 				if($refresh)
 				{
-					$resource = $fresh ? 'index-v3.json?refresh=' . time() : 'index-v3.json';
+					$resource = $fresh ? 'index-v4.json?refresh=' . time() : 'index-v4.json';
 					$envelope = self::fetch($resource, 262144);
 					$index = self::index($envelope);
 					if($index['expires'] <= time() || ($previous && ($index['generation'] < $previous['generation']

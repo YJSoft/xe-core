@@ -237,6 +237,7 @@
 	<item name="pkg_type_mobile_module_skin"><value xml:lang="ko">모바일 모듈 스킨</value><value xml:lang="en">Mobile module skins</value></item>
 	<item name="pkg_type_module_skin"><value xml:lang="ko">모듈 스킨</value><value xml:lang="en">Module skins</value></item>
 	<item name="pkg_type_widget_skin"><value xml:lang="ko">위젯 스킨</value><value xml:lang="en">Widget skins</value></item>
+	<item name="pkg_type_editor_skin"><value xml:lang="ko">에디터 스킨</value><value xml:lang="en">Editor skins</value></item>
 	<item name="pkg_type_editor_style"><value xml:lang="ko">에디터 본문 스타일</value><value xml:lang="en">Editor styles</value></item>
 	<item name="pkg_requires"><value xml:lang="ko">함께 설치할 자료</value><value xml:lang="en">Required packages</value></item>
 	<item name="pkg_dependencies"><value xml:lang="ko">누락된 필수 자료 설치</value><value xml:lang="en">Install missing requirements</value></item>

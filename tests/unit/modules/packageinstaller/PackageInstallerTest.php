@@ -183,6 +183,21 @@ class PackageInstallerTest extends CompatibilityTestCase
 		}
 	}
 
+	public function testEditorSkinDestinations()
+	{
+		$skin = array('type' => 'editor_skin', 'id' => 'editor_skin_ckeditor5');
+		$this->assertSame('modules/editor/skins/ckeditor5', PackageRegistry::installPath($skin));
+		foreach(array('editor_skin_ckeditor', 'editor_skin_xpresseditor', 'member_skin_example') as $id)
+		{
+			try
+			{
+				PackageRegistry::installPath(array('type' => 'editor_skin', 'id' => $id));
+				$this->fail('Expected an invalid editor skin destination to be rejected');
+			}
+			catch(RuntimeException $e) { $this->assertSame('pkg_registry_error', $e->getMessage()); }
+		}
+	}
+
 	public function testSplitArchiveExtractsOnlyTheSelectedSkin()
 	{
 		if(!class_exists('ZipArchive')) $this->markTestSkipped('Requires ZipArchive.');
