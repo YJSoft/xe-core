@@ -20,7 +20,12 @@ class MenuCompatibilityTest extends CompatibilityTestCase
 
 	public function testEmptySitemapAppearsInTheAllMenusAndSingleMenuResponses()
 	{
-		$id = $this->fixtureName;
+		do
+		{
+			$id = (string)mt_rand(100000000, 999999999);
+			$cachePath = _XE_PATH_ . 'files/cache/menu/' . $id;
+		}
+		while(file_exists($cachePath . '.php') || file_exists($cachePath . '.xml.php'));
 		$record = (object)array('menu_srl' => $id, 'title' => 'Empty menu', 'site_srl' => 0);
 		$db = $this->useQueryFixture();
 		$db->responses['menu.getMenus'] = array($record);
@@ -29,8 +34,8 @@ class MenuCompatibilityTest extends CompatibilityTestCase
 		$this->useModuleFixture('module', new CompatibilitySitemapServices($id));
 		Context::set('site_srl', 0, false);
 		$model = new menuAdminModel();
-		$file = $this->trackGeneratedFile(_XE_PATH_ . 'files/cache/menu/' . $id . '.php');
-		$this->trackGeneratedFile(_XE_PATH_ . 'files/cache/menu/' . $id . '.xml.php');
+		$file = $this->trackGeneratedFile($cachePath . '.php');
+		$this->trackGeneratedFile($cachePath . '.xml.php');
 		FileHandler::writeFile($file, '<?php if(!defined("__XE__")) exit(); ?>');
 		Context::set('menu_srl', 0, false);
 		$model->getMenuAdminSiteMap();
