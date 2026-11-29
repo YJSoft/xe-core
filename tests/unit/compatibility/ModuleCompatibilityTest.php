@@ -99,7 +99,9 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 			'module_srl' => 7, 'config' => serialize((object)array('open_rss' => 'Y', 'open_total_feed' => 'Y')),
 		));
 		$db->responses['document.getDocumentList'] = array();
-		$GLOBALS['__ModuleConfig__'][0]['rss'] = (object)array('feed_title' => 'Test feed', 'use_total_feed' => 'Y');
+		$module = new CompatibilityModuleModel();
+		$module->config = (object)array('feed_title' => 'Test feed', 'use_total_feed' => 'Y');
+		$this->useModuleFixture('module', $module);
 		Context::set('site_module_info', (object)array('site_srl' => 0, 'domain' => ''));
 		$this->useModuleFixture('addon', new CompatibilityFeedAddonController(), 'controller');
 		$view = getView('rss');
@@ -482,9 +484,10 @@ class CompatibilityFeedAddonController
 class CompatibilityModuleModel extends moduleModel
 {
 	public $extra = array();
+	public $config;
 	public function getModuleExtraVars($list_module_srl) { return $this->extra; }
 	public function isSiteAdmin($member_info, $site_srl = null) { return false; }
-	public function getModuleConfig($module, $site_srl = 0) { return null; }
+	public function getModuleConfig($module, $site_srl = 0) { return $this->config; }
 }
 
 class CompatibilityModuleConfigController
