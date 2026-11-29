@@ -165,7 +165,7 @@ class QueryArgument
 			$arg = sprintf("\n" . '${\'%s_argument\'} = new Argument(\'%s\', %s);' . "\n"
 					, $this->argument_name
 					, $this->variable_name
-					, $this->ignore_value ? 'NULL' : '$args->{\'' . $this->variable_name . '\'}');
+					, ($this->ignore_value || $this->variable_name === null || $this->variable_name === '') ? 'NULL' : '$args->{\'' . $this->variable_name . '\'}');
 
 			$arg .= $this->argument_validator->toString();
 

@@ -1,0 +1,9 @@
+<query id="insertSiteSsoDomain" action="insert">
+    <tables>
+        <table name="site_sso_domains" />
+    </tables>
+    <columns>
+        <column name="site_srl" var="site_srl" notnull="notnull" />
+        <column name="domain" var="domain" notnull="notnull" />
+    </columns>
+</query>

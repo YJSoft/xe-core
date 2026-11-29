@@ -1743,4 +1743,38 @@
 		<value xml:lang="ko"><![CDATA[정리할 코어 파일이 없습니다.]]></value>
 		<value xml:lang="en"><![CDATA[There are no obsolete core files to remove.]]></value>
 	</item>
+	<item name="vs_title"><value xml:lang="ko">가상사이트</value><value xml:lang="en">Virtual sites</value></item>
+	<item name="vs_address"><value xml:lang="ko">주소 또는 가상사이트 ID</value><value xml:lang="en">Address or virtual site ID</value></item>
+	<item name="vs_type"><value xml:lang="ko">주소 형식</value><value xml:lang="en">Address type</value></item>
+	<item name="vs_vid"><value xml:lang="ko">가상사이트 ID</value><value xml:lang="en">Virtual site ID</value></item>
+	<item name="vs_domain"><value xml:lang="ko">별도 도메인</value><value xml:lang="en">Separate domain</value></item>
+	<item name="vs_domain_hint"><value xml:lang="ko">별도 도메인은 DNS와 웹 서버에서 이 XE 설치 경로로 연결하세요.</value><value xml:lang="en">Point the domain and web server to this XE installation.</value></item>
+	<item name="vs_home"><value xml:lang="ko">첫 화면</value><value xml:lang="en">Start page</value></item>
+	<item name="vs_home_title"><value xml:lang="ko">새 첫 화면 제목</value><value xml:lang="en">New start page title</value></item>
+	<item name="vs_create_home"><value xml:lang="ko">빈 home 페이지 만들기</value><value xml:lang="en">Create an empty home page</value></item>
+	<item name="vs_homepage"><value xml:lang="ko">카페XE</value><value xml:lang="en">CafeXE</value></item>
+	<item name="vs_upgletyle"><value xml:lang="ko">업글타일</value><value xml:lang="en">Upgletyle</value></item>
+	<item name="vs_ordinary"><value xml:lang="ko">일반 사이트</value><value xml:lang="en">Independent site</value></item>
+	<item name="vs_default"><value xml:lang="ko">기본 사이트</value><value xml:lang="en">Default site</value></item>
+	<item name="vs_unknown"><value xml:lang="ko">소유 관계 확인 필요</value><value xml:lang="en">Review ownership</value></item>
+	<item name="vs_owner"><value xml:lang="ko">관리 모듈</value><value xml:lang="en">Managed by</value></item>
+	<item name="vs_empty"><value xml:lang="ko">첫 화면 미설정</value><value xml:lang="en">No start page</value></item>
+	<item name="vs_broken"><value xml:lang="ko">연결 확인 필요</value><value xml:lang="en">Review link</value></item>
+	<item name="vs_ready"><value xml:lang="ko">연결됨</value><value xml:lang="en">Connected</value></item>
+	<item name="vs_state"><value xml:lang="ko">상태</value><value xml:lang="en">Status</value></item>
+	<item name="vs_open"><value xml:lang="ko">사이트 열기</value><value xml:lang="en">Open site</value></item>
+	<item name="vs_add"><value xml:lang="ko">가상사이트 추가</value><value xml:lang="en">Add virtual site</value></item>
+	<item name="vs_all"><value xml:lang="ko">모든 사이트</value><value xml:lang="en">All sites</value></item>
+	<item name="vs_language"><value xml:lang="ko">기본 언어</value><value xml:lang="en">Default language</value></item>
+	<item name="vs_manage"><value xml:lang="ko">관리 화면 열기</value><value xml:lang="en">Open management</value></item>
+	<item name="vs_trust"><value xml:lang="ko">운영자가 제어하는 도메인임을 확인했으며 이 도메인에서 통합 로그인을 허용합니다.</value><value xml:lang="en">I control this domain and authorize it to use single sign-on.</value></item>
+	<item name="vs_effect"><value xml:lang="ko">삭제할 자료</value><value xml:lang="en">Data to delete</value></item>
+	<item name="vs_modules"><value xml:lang="ko">모듈</value><value xml:lang="en">Modules</value></item>
+	<item name="vs_documents"><value xml:lang="ko">문서</value><value xml:lang="en">Documents</value></item>
+	<item name="vs_files"><value xml:lang="ko">첨부</value><value xml:lang="en">Files</value></item>
+	<item name="vs_confirm"><value xml:lang="ko">이 사이트와 위 자료를 삭제합니다.</value><value xml:lang="en">Delete this site and the listed data.</value></item>
+	<item name="vs_old_url"><value xml:lang="ko">현재 주소</value><value xml:lang="en">Current address</value></item>
+	<item name="vs_new_url"><value xml:lang="ko">저장할 주소</value><value xml:lang="en">New address</value></item>
+	<item name="vs_mode"><value xml:lang="ko">사이트 관리</value><value xml:lang="en">Site settings</value></item>
+	<item name="vs_review"><value xml:lang="ko">조회된 소속 정보를 확인하세요.</value><value xml:lang="en">Check the recorded site ownership.</value></item>
 </lang>

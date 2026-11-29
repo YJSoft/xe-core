@@ -46,7 +46,7 @@ class sessionModel extends session
 	 */
 	function getLoggedMembers($args)
 	{
-		if(!$args->site_srl)
+		if(!isset($args->site_srl))
 		{
 			$site_module_info = Context::get('site_module_info');
 			$args->site_srl = (int)$site_module_info->site_srl;
@@ -56,12 +56,13 @@ class sessionModel extends session
 		if(!$args->period_time) $args->period_time = 3;
 		$args->last_update = date("YmdHis", $_SERVER['REQUEST_TIME'] - $args->period_time*60);
 
+		if(!DB::getInstance()->isColumnExists('session','cur_site_srl')) { $output = new BaseObject(); $output->data = array(); return $output; }
 		$output = executeQueryArray('session.getLoggedMembers', $args);
 		if(!$output->toBool()) return $output;
 
 		$member_srls = array();
 		$member_keys = array();
-		if(count($output->data))
+		if(!empty($output->data))
 		{
 			foreach($output->data as $key => $val)
 			{
@@ -70,18 +71,21 @@ class sessionModel extends session
 			}
 		}
 
-		if(Context::get('is_logged'))
+		$current = Context::get('site_module_info');
+		if(Context::get('is_logged') && (int)$args->site_srl === (int)$current->site_srl && (!$args->mid || $args->mid === Context::get('mid')))
 		{
 			$logged_info = Context::get('logged_info');
 			if(!in_array($logged_info->member_srl, $member_srls))
 			{
-				$member_srls[0] = $logged_info->member_srl;
-				$member_keys[$logged_info->member_srl] = 0;
+				$member_srls[] = $logged_info->member_srl;
+				end($member_srls);
+				$member_keys[$logged_info->member_srl] = key($member_srls);
 			}
 		}
 
 		if(!count($member_srls)) return $output;
 
+		$member_args = new stdClass();
 		$member_args->member_srl = implode(',',$member_srls);
 		$member_output = executeQueryArray('member.getMembers', $member_args);
 		if($member_output->data)

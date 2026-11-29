@@ -10,6 +10,42 @@
  */
 class adminAdminController extends admin
 {
+	function procAdminSaveVirtualSite()
+	{
+		if(!VirtualSite::administrator(true)) return new BaseObject(-1,'msg_invalid_request');
+		if(!isset($_POST['operation']) || !in_array($_POST['operation'],array('create','edit','trust'),true)) return new BaseObject(-1,'msg_invalid_request');
+		$id = Context::get('site_srl');
+		if($_POST['operation'] === 'create' ? $id !== null && $id !== '' : !VirtualSite::validNumber($id) || !$id) return new BaseObject(-1,'msg_invalid_request');
+		$trust = Context::get('trust_domain') === 'Y';
+		if($_POST['operation'] === 'trust')
+		{
+			$db = DB::getInstance(); $db->begin();
+			$r = executeQuery('module.lockSiteNames');
+			$site = $r->toBool() ? VirtualSiteManager::detail($id) : null;
+			if(!$site || $site->revision !== Context::get('revision') || isSiteID($site->domain)) { $db->rollback(); return new BaseObject(-1,'msg_invalid_request'); }
+			$r = VirtualSite::setTrust($site,$trust);
+			if($r->toBool()) $db->commit(); else $db->rollback();
+			VirtualSite::audit($id,'trust',$r->toBool() ? 'ok' : 'failed');
+		}
+		else
+		{
+			$r = VirtualSiteManager::save($_POST['operation'] === 'create' ? null : $id,Context::get('revision'),Context::get('address_type'),
+				Context::get('address'),Context::get('language'),Context::get('index_module_srl'),Context::get('home_title'),$trust);
+		}
+		if(!$r->toBool()) return $r;
+		$this->setRedirectUrl(getNotEncodedUrl('','module','admin','act','dispAdminVirtualSite','site_srl',$id ? $id : $r->get('site_srl')));
+		$this->setMessage('success_saved');
+	}
+
+	function procAdminDeleteVirtualSite()
+	{
+		if(!VirtualSite::administrator(true) || Context::get('confirm_delete') !== 'Y') return new BaseObject(-1,'msg_invalid_request');
+		$r = VirtualSiteManager::remove(Context::get('site_srl'),'ordinary',Context::get('revision'));
+		if(!$r->toBool()) return $r;
+		$this->setRedirectUrl(getNotEncodedUrl('','module','admin','act','dispAdminVirtualSites'));
+		$this->setMessage('success_deleted');
+	}
+
 	/** Apply the bundled manifest after the administrator reviews the list. */
 	function procAdminCleanupFiles()
 	{

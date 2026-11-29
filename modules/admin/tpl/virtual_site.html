@@ -1,0 +1,47 @@
+@version(2)
+<div class="x_page-header"><h1>{{ $managed_site ? $managed_site->domain : $lang->vs_add }}</h1></div>
+<p><a href="{{ getNotEncodedUrl('','module','admin','act','dispAdminVirtualSites') }}">{{ $lang->vs_title }}</a></p>
+@if ($XE_VALIDATOR_MESSAGE)<p class="message">{{ $XE_VALIDATOR_MESSAGE }}</p>@endif
+@if ($managed_site)
+<p>{{ $lang->vs_owner }} · {{ Context::getLang('vs_'.$managed_site->owner) }} · ID {{ $managed_site->site_srl }} · {{ Context::getLang('vs_'.$managed_site->state) }}</p>
+@if ($managed_site->public_url)<p>{{ $lang->vs_old_url }} <a href="{{ $managed_site->public_url }}">{{ $managed_site->public_url }}</a></p>@endif
+@endif
+@if (!$managed_site || $managed_site->owner === 'ordinary')
+<form action="./" method="post" class="x_form-horizontal" id="vs-edit" data-base="{{ Context::getDefaultUrl() }}">
+	@csrf
+	<input type="hidden" name="module" value="admin"><input type="hidden" name="act" value="procAdminSaveVirtualSite">
+	<input type="hidden" name="operation" value="{{ $managed_site ? 'edit' : 'create' }}">
+	@if ($managed_site)<input type="hidden" name="site_srl" value="{{ $managed_site->site_srl }}"><input type="hidden" name="revision" value="{{ $managed_site->revision }}">@endif
+	<label>{{ $lang->vs_type }} <select name="address_type"><option value="vid">{{ $lang->vs_vid }}</option><option value="domain" @if ($managed_site && !isSiteID($managed_site->domain)) selected @endif>{{ $lang->vs_domain }}</option></select></label>
+	<label>{{ $lang->vs_address }} <input name="address" maxlength="255" required value="{{ $managed_site ? $managed_site->domain : '' }}"></label>
+	<p>{{ $lang->vs_new_url }} <output id="vs-preview"></output></p><p class="x_help-block">{{ $lang->vs_domain_hint }}</p>
+	<label>{{ $lang->vs_language }} <select name="language">
+	@foreach ($site_languages as $key=>$label)<option value="{{ $key }}" @if ($key === ($managed_site ? $managed_site->default_language : Context::getLangType())) selected @endif>{{ $label }}</option>@endforeach
+	</select></label>
+	@if ($managed_site)
+	<label>{{ $lang->vs_home }} <select name="index_module_srl"><option value="0">{{ $lang->vs_empty }}</option>
+	@foreach ($managed_site->modules as $m)<option value="{{ $m->module_srl }}" @if ($m->module_srl == $managed_site->index_module_srl) selected @endif>{{ $m->mid }} · {{ $m->browser_title }}</option>@endforeach
+	<option value="new">{{ $lang->vs_create_home }}</option></select></label>
+	@endif
+	<label>{{ $lang->vs_home_title }} <input name="home_title" value="Home" maxlength="80"></label>
+	<label><input type="checkbox" name="trust_domain" value="Y" @if ($managed_site && $managed_site->trusted) checked @endif> {{ $lang->vs_trust }}</label>
+	<button class="x_btn x_btn-primary" type="submit">{{ $lang->cmd_save }}</button>
+</form>
+@load('js/virtual-site.js')
+@elseif ($managed_site->owner === 'default')
+<p><a class="x_btn" href="{{ getNotEncodedUrl('','module','admin','act','dispAdminConfigGeneral') }}">{{ $lang->vs_manage }}</a></p>
+@else
+@if ($managed_site->manage_url)<p><a class="x_btn" href="{{ $managed_site->manage_url }}">{{ $lang->vs_manage }}</a></p>@else<p>{{ $lang->vs_review }}</p>@endif
+@if (!isSiteID($managed_site->domain) && $managed_site->owner !== 'unknown')
+<form action="./" method="post">@csrf
+<input type="hidden" name="module" value="admin"><input type="hidden" name="act" value="procAdminSaveVirtualSite"><input type="hidden" name="operation" value="trust"><input type="hidden" name="site_srl" value="{{ $managed_site->site_srl }}"><input type="hidden" name="revision" value="{{ $managed_site->revision }}">
+<label><input type="checkbox" name="trust_domain" value="Y" @if ($managed_site->trusted) checked @endif> {{ $lang->vs_trust }}</label><button class="x_btn">{{ $lang->cmd_save }}</button></form>
+@endif
+@endif
+@if ($managed_site && $managed_site->owner === 'ordinary')
+<section><h2>{{ $lang->vs_effect }}</h2><p>{{ $lang->vs_modules }} {{ count($managed_site->modules) }} · {{ $lang->vs_documents }} {{ $managed_site->documents }} · {{ $lang->vs_files }} {{ $managed_site->files }}</p>
+<form action="./" method="post">@csrf
+	<input type="hidden" name="module" value="admin"><input type="hidden" name="act" value="procAdminDeleteVirtualSite"><input type="hidden" name="site_srl" value="{{ $managed_site->site_srl }}"><input type="hidden" name="revision" value="{{ $managed_site->revision }}">
+	<label><input required type="checkbox" name="confirm_delete" value="Y"> {{ $lang->vs_confirm }}</label><button type="submit" class="x_btn x_btn-danger">{{ $lang->cmd_delete }}</button>
+</form></section>
+@endif

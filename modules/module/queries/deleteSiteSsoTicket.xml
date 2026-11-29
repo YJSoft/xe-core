@@ -1,0 +1,8 @@
+<query id="deleteSiteSsoTicket" action="delete">
+    <tables>
+        <table name="site_sso_tickets" />
+    </tables>
+    <conditions>
+        <condition operation="equal" column="ticket" var="ticket" pipe="and" notnull="notnull" />
+    </conditions>
+</query>

@@ -45,6 +45,8 @@ class sessionController extends session
 		$args->expired = date("YmdHis", $_SERVER['REQUEST_TIME'] + $this->lifetime);
 		$args->val = $val;
 		$args->cur_mid = Context::get('mid');
+		$site = Context::get('site_module_info');
+		if(DB::getInstance()->isColumnExists('session','cur_site_srl')) $args->cur_site_srl = isset($site->site_srl) ? (int)$site->site_srl : 0;
 
 		if(!$args->cur_mid)
 		{

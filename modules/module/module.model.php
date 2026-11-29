@@ -25,7 +25,7 @@ class moduleModel extends module
 		$dirs[] = 'rss';
 		$dirs[] = 'atom';
 		$dirs[] = 'api';
-		if(in_array($id, $dirs)) return true;
+		if(in_array(strtolower($id), array_map('strtolower', $dirs), true)) return true;
 		// mid test
 		$args = new stdClass();
 		$args->mid = $id;
@@ -58,7 +58,9 @@ class moduleModel extends module
 	function getSiteInfoByDomain($domain, $columnList = array())
 	{
 		$args = new stdClass();
-		$args->domain = $domain;
+		$row = VirtualSite::resolve($domain);
+		if(!$row) return null;
+		$args->domain = $row->domain;
 		$output = executeQuery('module.getSiteInfoByDomain', $args, $columnList);
 		return $output->data;
 	}
@@ -87,22 +89,17 @@ class moduleModel extends module
 		$request_url = Context::getRequestUri();
 		if($request_url && substr_compare($request_url, '/', -1) === 0) $request_url = substr($request_url, 0, -1);
 
-		$default_url_parse = parse_url($default_url);
-		$request_url_parse = parse_url($request_url);
 		$vid = Context::get('vid');
 		$mid = Context::get('mid');
 
 		// Set up
 		$domain = '';
 		$site_info = NULL;
-		if($default_url && $default_url_parse['host'] != $request_url_parse['host'])
+		if($default_url && $request_url && $default_url !== $request_url)
 		{
-			$hostname = $request_url_parse['host'];
-			$path = $request_url_parse['path'];
-			$port = $request_url_parse['port'];
-			if(strlen($path) >= 1 && substr_compare($path, '/', -1) === 0) $path = substr($path, 0, -1);
-
-			$domain = sprintf('%s%s%s', $hostname, $port && ($port != 80 )? ':'.$port  : '', $path);
+			$default_address = VirtualSite::address($default_url, 'domain');
+			$request_address = VirtualSite::address($request_url, 'domain');
+			if($request_address !== false && $request_address !== $default_address) $domain = $request_address;
 		}
 
 		if($domain === '')
@@ -128,15 +125,12 @@ class moduleModel extends module
 
 			if($site_info === false)
 			{
-				$args = new stdClass();
-				$args->domain = $domain;
-				$output = executeQuery('module.getSiteInfoByDomain', $args);
-				$site_info = $output->data;
+				$site_info = $this->getSiteInfoByDomain($domain);
 
 				if($oCacheHandler->isSupport()) $oCacheHandler->put($domain_cache_key, $site_info);
 			}
 
-			if($site_info && $vid)
+			if($site_info && $vid && isSiteID($site_info->domain))
 			{
 				Context::set('vid', $site_info->domain, true);
 				if(strtolower($mid)==strtolower($site_info->domain)) Context::set('mid', $site_info->mid,true);

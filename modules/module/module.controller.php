@@ -265,30 +265,23 @@ class moduleController extends module
 	 */
 	function insertSite($domain, $index_module_srl)
 	{
-		if(isSiteID($domain))
+		$domain = VirtualSite::address($domain);
+		if($domain === false || !VirtualSite::validNumber($index_module_srl) || (int)$index_module_srl !== 0) return new BaseObject(-1,'msg_invalid_request');
+		$db = DB::getInstance();
+		$guard = VirtualSite::lockNames();
+		if(!$guard->toBool()) return $guard;
+		$db->begin();
+		$output = executeQuery('module.lockSiteNames');
+		if(!$output->toBool() || !VirtualSite::addressAvailable($domain))
 		{
-			$oModuleModel = getModel('module');
-			if($oModuleModel->isIDExists($domain, 0)) return new BaseObject(-1,'msg_already_registed_vid');
+			$db->rollback();
+			return new BaseObject(-1,'msg_already_registed_domain');
 		}
-		else
-		{
-			$domain = strtolower($domain);
-		}
-
-		$args = new stdClass;
-		$args->site_srl = getNextSequence();
-		$args->domain = (substr_compare($domain, '/', -1) === 0) ? substr($domain, 0, -1) : $domain;
-		$args->index_module_srl = $index_module_srl;
-		$args->default_language = Context::getLangType();
-
-		$columnList = array('modules.site_srl');
-		$oModuleModel = getModel('module');
-		$output = $oModuleModel->getSiteInfoByDomain($args->domain, $columnList);
-		if($output) return new BaseObject(-1,'msg_already_registed_vid');
-
+		$args = (object)array('site_srl'=>getNextSequence(), 'domain'=>$domain, 'index_module_srl'=>0, 'default_language'=>Context::getLangType());
 		$output = executeQuery('module.insertSite', $args);
-		if(!$output->toBool()) return $output;
-
+		if(!$output->toBool()) { $db->rollback(); return $output; }
+		$db->commit();
+		VirtualSite::clearCache();
 		$output->add('site_srl', $args->site_srl);
 		return $output;
 	}
@@ -298,40 +291,43 @@ class moduleController extends module
 	 */
 	function updateSite($args)
 	{
-		$oModuleModel = getModel('module');
-		$columnList = array('sites.site_srl', 'sites.domain');
-		$site_info = $oModuleModel->getSiteInfo($args->site_srl, $columnList);
-
-		if(!$args->domain && $site_info->site_srl == $args->site_srl)
+		if(!isset($args->site_srl) || !VirtualSite::validNumber($args->site_srl)) return new BaseObject(-1,'msg_invalid_request');
+		$db = DB::getInstance();
+		$guard = VirtualSite::lockNames();
+		if(!$guard->toBool()) return $guard;
+		$db->begin();
+		$lock = executeQuery('module.lockSiteNames');
+		$site = $lock->toBool() ? VirtualSite::lookup($args->site_srl) : null;
+		if(!$site) { $db->rollback(); return new BaseObject(-1,'msg_invalid_request'); }
+		$changes = (object)array('site_srl'=>(int)$site->site_srl);
+		if(isset($args->default_language)) $changes->default_language = $args->default_language;
+		if(isset($args->index_module_srl))
 		{
-			$args->domain = $site_info->domain;
-		}
-
-		if($site_info->domain != $args->domain)
-		{
-			$info = $oModuleModel->getSiteInfoByDomain($args->domain, $columnList);
-			if($info->site_srl && $info->site_srl != $args->site_srl) return new BaseObject(-1,'msg_already_registed_domain');
-			if(isSiteID($args->domain) && $oModuleModel->isIDExists($args->domain)) return new BaseObject(-1,'msg_already_registed_vid');
-
-			if($args->domain && !isSiteID($args->domain))
+			if(!VirtualSite::validNumber($args->index_module_srl)) { $db->rollback(); return new BaseObject(-1,'msg_invalid_request'); }
+			$changes->index_module_srl = (int)$args->index_module_srl;
+			if($changes->index_module_srl)
 			{
-				$args->domain = (strlen($args->domain) >= 1 && substr_compare($args->domain, '/', -1) === 0) ? substr($args->domain, 0, -1) : $args->domain;
+				$home = executeQuery('module.getModuleInfoByModuleSrl', (object)array('module_srls'=>$changes->index_module_srl));
+				if(!$home->toBool() || !$home->data || (int)$home->data->site_srl !== $changes->site_srl)
+				{ $db->rollback(); return new BaseObject(-1,'msg_invalid_request'); }
 			}
 		}
-		$output = executeQuery('module.updateSite', $args);
-		//clear cache for default mid
-		if($args->site_srl == 0) $vid='';
-		else $vid=$args->domain;
-
-		$module_info = $oModuleModel->getModuleInfoByModuleSrl($args->index_module_srl);
-		$mid = $module_info->mid;
-
-		$oCacheHandler = CacheHandler::getInstance('object', null, true);
-		if($oCacheHandler->isSupport())
+		if(isset($args->domain) && $args->domain !== '' && $args->domain !== $site->domain)
 		{
-			$oCacheHandler->invalidateGroupKey('site_and_module');
+			$domain = VirtualSite::address($args->domain);
+			if($domain === false || !VirtualSite::addressAvailable($domain, $changes->site_srl))
+			{ $db->rollback(); return new BaseObject(-1,'msg_already_registed_domain'); }
+			$changes->domain = $domain;
+			if($domain !== $site->domain)
+			{
+				$output = VirtualSite::setTrust($site, false);
+				if(!$output->toBool()) { $db->rollback(); return $output; }
+			}
 		}
-
+		$output = count(get_object_vars($changes)) > 1 ? executeQuery('module.updateSite', $changes) : new BaseObject();
+		if(!$output->toBool()) { $db->rollback(); return $output; }
+		$db->commit();
+		VirtualSite::clearCache();
 		return $output;
 	}
 
@@ -393,11 +389,19 @@ class moduleController extends module
 		// Check whether the module name already exists
 		if(!$args->site_srl) $args->site_srl = 0;
 		$oModuleModel = getModel('module');
-		if($oModuleModel->isIDExists($args->mid, $args->site_srl)) return new BaseObject(-1, 'msg_module_name_exists');
+
 
 		// begin transaction
 		$oDB = &DB::getInstance();
+		$guard = VirtualSite::lockNames();
+		if(!$guard->toBool()) return $guard;
 		$oDB->begin();
+		$lock = executeQuery('module.lockSiteNames');
+		if(!$lock->toBool() || ($args->site_srl && !VirtualSite::lookup($args->site_srl)) || $oModuleModel->isIDExists($args->mid, $args->site_srl))
+		{
+			$oDB->rollback();
+			return new BaseObject(-1, 'msg_module_name_exists');
+		}
 		// Get colorset from the skin information
 		$module_path = ModuleHandler::getModulePath($args->module);
 		$skin_info = $oModuleModel->loadSkinInfo($module_path, $args->skin);
@@ -479,7 +483,7 @@ class moduleController extends module
 		}
 
 		// Insert a module
-		$args->menu_srl = $menuArgs->menu_srl;
+		if(isset($menuArgs->menu_srl)) $args->menu_srl = $menuArgs->menu_srl;
 		$output = executeQuery('module.insertModule', $args);
 		if(!$output->toBool())
 		{
@@ -522,6 +526,8 @@ class moduleController extends module
 		$oDB = &DB::getInstance();
 		$oDB->begin();
 
+		$lock = executeQuery('module.lockSiteNames');
+		if(!$lock->toBool()) { $oDB->rollback(); return $lock; }
 		$oModuleModel = getModel('module');
 		$columnList = array('module_srl', 'site_srl', 'browser_title', 'mid');
 		$module_info = $oModuleModel->getModuleInfoByModuleSrl($args->module_srl);
@@ -532,6 +538,11 @@ class moduleController extends module
 			if(!$args->browser_title) $args->browser_title = $module_info->browser_title;
 		}
 
+		if(!$args->site_srl && strcasecmp($args->mid, $module_info->mid) !== 0 && $oModuleModel->isIDExists($args->mid))
+		{
+			$oDB->rollback();
+			return new BaseObject(-1,'msg_module_name_exists');
+		}
 		$args->browser_title = strip_tags($args->browser_title);
 
 		$output = executeQuery('module.isExistsModuleName', $args);
@@ -647,21 +658,27 @@ class moduleController extends module
 	 */
 	function updateModuleSite($module_srl, $site_srl, $layout_srl = 0)
 	{
-		$args = new stdClass;
-		$args->module_srl = $module_srl;
-		$args->site_srl = $site_srl;
-		$args->layout_srl = $layout_srl;
-		$output = executeQuery('module.updateModuleSite', $args);
-		if(!$output->toBool()) return $output;
-
-		//remove from cache
-		$oCacheHandler = CacheHandler::getInstance('object', null, true);
-		if($oCacheHandler->isSupport())
+		if(!VirtualSite::validNumber($module_srl) || !$module_srl || !VirtualSite::validNumber($site_srl)) return new BaseObject(-1,'msg_invalid_request');
+		$guard = VirtualSite::lockNames();
+		if(!$guard->toBool()) return $guard;
+		$db = DB::getInstance(); $db->begin();
+		$r = executeQuery('module.lockSiteNames');
+		$m = $r->toBool() ? getModel('module')->getModuleInfoByModuleSrl($module_srl) : null;
+		$source = $m ? VirtualSite::lookup($m->site_srl) : null;
+		if(!$source || !VirtualSite::lookup($site_srl) || ($m->site_srl != $site_srl && ($source->index_module_srl == $module_srl ||
+			getModel('module')->isIDExists($m->mid, $site_srl))))
+		{ $db->rollback(); return new BaseObject(-1,'msg_invalid_request'); }
+		if($layout_srl)
 		{
-			$oCacheHandler->invalidateGroupKey('site_and_module');
+			$layout = getModel('layout')->getLayout($layout_srl);
+			if(!$layout || $layout->site_srl != $site_srl) { $db->rollback(); return new BaseObject(-1,'msg_invalid_request'); }
 		}
-
-		return $output;
+		$args = (object)array('module_srl'=>$module_srl,'site_srl'=>$site_srl,'layout_srl'=>$layout_srl);
+		if($m->site_srl != $site_srl) { $args->mlayout_srl = 0; $args->menu_srl = 0; }
+		$r = executeQuery('module.updateModuleSite', $args);
+		if(!$r->toBool()) { $db->rollback(); return $r; }
+		$db->commit(); VirtualSite::clearCache();
+		return $r;
 	}
 
 	/**
@@ -673,33 +690,11 @@ class moduleController extends module
 	{
 		if(!$module_srl) return new BaseObject(-1,'msg_invalid_request');
 
-		$site_module_info = Context::get('site_module_info');
-
-		$oModuleModel = getModel('module');
-		$output = $oModuleModel->getModuleInfoByModuleSrl($module_srl);
-
-		$args = new stdClass();
-		$args->url = $output->mid;
-		$args->is_shortcut = 'N';
-		if(!$site_srl) $args->site_srl = $site_module_info->site_srl;
-		else $args->site_srl = $site_srl;
-
-		unset($output);
-
-		$oMenuAdminModel = getAdminModel('menu');
-		$menuOutput = $oMenuAdminModel->getMenuList($args);
-
-		// get menu_srl by site_srl
-		if(is_array($menuOutput->data))
-		{
-			foreach($menuOutput->data AS $key=>$value)
-			{
-				$args->menu_srl = $value->menu_srl;
-				break;
-			}
-		}
-
-		$output = executeQuery('menu.getMenuItemByUrl', $args);
+		$module = getModel('module')->getModuleInfoByModuleSrl($module_srl);
+		if(!$module || ($site_srl && $module->site_srl != $site_srl)) return new BaseObject(-1,'msg_invalid_request');
+		$args = (object)array('site_srl'=>(int)$module->site_srl,'url'=>$module->mid);
+		$output = executeQuery('menu.getModuleMenuItemInSite',$args);
+		if(!$output->toBool()) return $output;
 		// menu delete
 		if($output->data)
 		{
@@ -712,7 +707,7 @@ class moduleController extends module
 			$oMenuAdminController = getAdminController('menu');
 			$output = $oMenuAdminController->deleteItem($args);
 
-			if($output->isSuccess)
+			if($output->toBool())
 			{
 				return new BaseObject(0, 'success_deleted');
 			}
@@ -745,6 +740,9 @@ class moduleController extends module
 		// Call a trigger (before)
 		$trigger_obj = new stdClass();
 		$trigger_obj->module_srl = $module_srl;
+		$module = $oModuleModel->getModuleInfoByModuleSrl($module_srl);
+		if(!$module) return new BaseObject(-1,'msg_invalid_request');
+		$trigger_obj->site_srl = $module->site_srl;
 		$output = ModuleHandler::triggerCall('module.deleteModule', 'before', $trigger_obj);
 		if(!$output->toBool()) return $output;
 
@@ -860,45 +858,33 @@ class moduleController extends module
 	 */
 	function insertSiteAdmin($site_srl, $arr_admins)
 	{
-		// Remove the site administrator
-		$args = new stdClass;
-		$args->site_srl = $site_srl;
-
-		$output = executeQuery('module.deleteSiteAdmin', $args);
-
-		if(!$output->toBool()) return $output;
-		// Get user id of an administrator
-		if(!is_array($arr_admins) || !count($arr_admins)) return new BaseObject();
-		foreach($arr_admins as $key => $user_id)
+		if(!VirtualSite::lookup($site_srl) || !is_array($arr_admins)) return new BaseObject(-1,'msg_invalid_request');
+		$model = getModel('member');
+		$config = $model->getMemberConfig();
+		$members = array();
+		foreach($arr_admins as $identifier)
 		{
-			if(!trim($user_id)) continue;
-			$admins[] = trim($user_id);
+			if(!is_string($identifier)) return new BaseObject(-1,'msg_invalid_request');
+			$identifier = trim($identifier);
+			if($identifier === '') continue;
+			$id = $config->identifier === 'email_address' ? $model->getMemberSrlByEmailAddress($identifier) : $model->getMemberSrlByUserID($identifier);
+			if(!$id) return new BaseObject(-1,'msg_not_exists_member');
+			$members[$id] = $id;
 		}
-		if(!count($admins)) return new BaseObject();
-
-		$oMemberModel = getModel('member');
-		$member_config = $oMemberModel->getMemberConfig();
-		if($member_config->identifier == 'email_address')
+		$db = DB::getInstance();
+		$db->begin();
+		$args = (object)array('site_srl'=>(int)$site_srl);
+		$r = executeQuery('module.deleteSiteAdmin', $args);
+		foreach($members as $id)
 		{
-			$args->email_address = '\''.implode('\',\'',$admins).'\'';
+			if(!$r->toBool()) break;
+			$args->member_srl = $id;
+			$r = executeQuery('module.insertSiteAdmin', $args);
 		}
-		else
-		{
-			$args->user_ids = '\''.implode('\',\'',$admins).'\'';
-		}
-		$output = executeQueryArray('module.getAdminSrls', $args);
-		if(!$output->toBool()||!$output->data) return $output;
-
-		foreach($output->data as $key => $val)
-		{
-			unset($args);
-			$args = new stdClass;
-			$args->site_srl = $site_srl;
-			$args->member_srl = $val->member_srl;
-			$output = executeQueryArray('module.insertSiteAdmin', $args);
-			if(!$output->toBool()) return $output;
-		}
-		return new BaseObject();
+		if(!$r->toBool()) { $db->rollback(); return $r; }
+		$db->commit();
+		VirtualSite::clearCache();
+		return $r;
 	}
 
 	/**

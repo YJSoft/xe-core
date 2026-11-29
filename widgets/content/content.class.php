@@ -256,7 +256,7 @@ class content extends WidgetHandler
 		// If the result exists, make each document as an object
 		$content_items = array();
 		$first_thumbnail_idx = -1;
-		if(count($output->data))
+		if(!empty($output->data))
 		{
 			foreach($output->data as $key => $attribute)
 			{
@@ -301,6 +301,7 @@ class content extends WidgetHandler
 
 	function _getImageItems($args)
 	{
+		$obj = new stdClass();
 		$oDocumentModel = getModel('document');
 
 		$obj->module_srls = $obj->module_srl = $args->module_srl;
@@ -318,7 +319,7 @@ class content extends WidgetHandler
 		// Get a file list in each document on the module
 		$obj->list_count = $args->list_count * $args->page_count;
 		$files_output = executeQueryArray("file.getOneFileInDocument", $obj);
-		$files_count = count($files_output->data);
+		$files_count = count((array)$files_output->data);
 		if(!$files_count) return;
 
 		$content_items = array();
@@ -327,7 +328,7 @@ class content extends WidgetHandler
 
 		$tmp_document_list = $oDocumentModel->getDocuments($document_srl_list);
 
-		if(!count($tmp_document_list)) return;
+		if(!$tmp_document_list) return array();
 
 		foreach($tmp_document_list as $oDocument)
 		{
@@ -364,7 +365,7 @@ class content extends WidgetHandler
 		{
 			$args->rss_url = $rss;
 			$content_item = $this->_getRssItems($args);
-			if(count($content_item) > 0)
+			if(!empty($content_item))
 			{
 				$browser_title = $content_item[0]->getBrowserTitle();
 				$args->mid_lists[] = $browser_title;

@@ -210,6 +210,13 @@ class Security
 		return is_string($content) && !empty($_SESSION['XE_TEMPLATE_FORM_TOKEN']) && strpos($content, $_SESSION['XE_TEMPLATE_FORM_TOKEN']) !== false;
 	}
 
+	/** Virtual site management forms and legacy XE XML/JSON requests both send a session token. */
+	public static function checkManagementRequest()
+	{
+		$token = isset($_POST['_rx_csrf_token']) ? $_POST['_rx_csrf_token'] : (isset($_SERVER['HTTP_X_XE_FORM_TOKEN']) ? $_SERVER['HTTP_X_XE_FORM_TOKEN'] : null);
+		return isset($_SESSION['XE_TEMPLATE_FORM_TOKEN']) && self::tokensMatch($_SESSION['XE_TEMPLATE_FORM_TOKEN'], $token) && self::checkCSRFRequest();
+	}
+
 	public static function checkCSRFRequest()
 	{
 		if(!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST') return false;

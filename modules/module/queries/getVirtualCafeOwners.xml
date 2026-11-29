@@ -1,0 +1,11 @@
+<query id="getVirtualCafeOwners" action="select">
+    <tables>
+        <table name="homepages" />
+    </tables>
+    <columns>
+        <column name="site_srl" />
+    </columns>
+    <conditions>
+        <condition operation="in" column="site_srl" var="site_ids" pipe="and" />
+    </conditions>
+</query>

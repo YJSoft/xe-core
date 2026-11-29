@@ -1,0 +1,8 @@
+<table name="site_management_log">
+    <column name="log_srl" type="number" size="11" notnull="notnull" primary_key="primary_key" />
+    <column name="site_srl" type="number" size="11" notnull="notnull" index="idx_log_site" />
+    <column name="member_srl" type="number" size="11" notnull="notnull" />
+    <column name="operation" type="varchar" size="24" />
+    <column name="result" type="varchar" size="24" />
+    <column name="regdate" type="date" />
+</table>

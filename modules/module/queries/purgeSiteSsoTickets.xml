@@ -1,0 +1,8 @@
+<query id="purgeSiteSsoTickets" action="delete">
+    <tables>
+        <table name="site_sso_tickets" />
+    </tables>
+    <conditions>
+        <condition operation="less" column="expires" var="now" pipe="and" notnull="notnull" />
+    </conditions>
+</query>

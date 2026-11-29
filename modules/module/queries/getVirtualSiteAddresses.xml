@@ -1,0 +1,5 @@
+<query id="getVirtualSiteAddresses" action="select">
+    <tables><table name="sites" /></tables>
+    <columns><column name="site_srl" /><column name="domain" /></columns>
+    <conditions><condition operation="in" column="domain" var="domains" notnull="notnull" /></conditions>
+</query>

@@ -1,0 +1,25 @@
+@version(2)
+<div class="x_page-header"><h1>{{ $lang->vs_title }}</h1></div>
+@if ($XE_VALIDATOR_MESSAGE)<p class="message">{{ $XE_VALIDATOR_MESSAGE }}</p>@endif
+<form action="./" method="get" class="x_form-inline">
+	<input type="hidden" name="module" value="admin"><input type="hidden" name="act" value="dispAdminVirtualSites">
+	<label>{{ $lang->vs_address }} <input type="search" name="keyword" value="{{ $keyword }}"></label>
+	<select name="owner" aria-label="{{ $lang->vs_owner }}">
+		<option value="">{{ $lang->vs_all }}</option>
+		@foreach (array('default','ordinary','homepage','upgletyle','unknown') as $key)
+			<option value="{{ $key }}" @if ($owner === $key) selected @endif>{{ Context::getLang('vs_'.$key) }}</option>
+		@endforeach
+	</select>
+	<button class="x_btn">{{ $lang->cmd_search }}</button>
+	<a class="x_btn x_btn-primary" href="{{ getNotEncodedUrl('','module','admin','act','dispAdminVirtualSite') }}">{{ $lang->vs_add }}</a>
+</form>
+<table class="x_table x_table-striped"><thead><tr><th>ID</th><th>{{ $lang->vs_address }}</th><th>{{ $lang->vs_home }}</th><th>{{ $lang->vs_owner }}</th><th>{{ $lang->vs_state }}</th><th></th></tr></thead><tbody>
+@foreach ($sites as $site)
+<tr><td>{{ $site->site_srl }}</td><td><a href="{{ getNotEncodedUrl('','module','admin','act','dispAdminVirtualSite','site_srl',$site->site_srl) }}">{{ $site->domain }}</a></td><td>{{ $site->browser_title }} {{ $site->mid }}</td><td>{{ Context::getLang('vs_'.$site->owner) }}</td><td>{{ Context::getLang('vs_'.$site->state) }}</td><td>
+@if ($site->public_url)<a href="{{ $site->public_url }}">{{ $lang->vs_open }}</a>@endif
+</td></tr>
+@endforeach
+</tbody></table>
+@if ($page_navigation && $page_navigation->last_page > 1)
+<div class="x_pagination"><ul>@while ($p = $page_navigation->getNextPage())<li><a href="{{ getNotEncodedUrl('page',$p) }}">{{ $p }}</a></li>@endwhile</ul></div>
+@endif

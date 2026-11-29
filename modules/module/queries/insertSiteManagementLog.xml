@@ -1,0 +1,13 @@
+<query id="insertSiteManagementLog" action="insert">
+    <tables>
+        <table name="site_management_log" />
+    </tables>
+    <columns>
+        <column name="log_srl" var="log_srl" notnull="notnull" />
+        <column name="site_srl" var="site_srl" notnull="notnull" />
+        <column name="member_srl" var="member_srl" notnull="notnull" />
+        <column name="operation" var="operation" notnull="notnull" />
+        <column name="result" var="result" notnull="notnull" />
+        <column name="regdate" default="curdate()" />
+    </columns>
+</query>

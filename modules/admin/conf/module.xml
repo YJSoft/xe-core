@@ -5,6 +5,10 @@
     <actions>
         <action name="dispAdminIndex" type="view" index="true" />
         <action name="dispAdminConfigGeneral" type="view" menu_name="adminConfigurationGeneral" menu_index="true" />
+        <action name="dispAdminVirtualSites" type="view" menu_name="adminVirtualSites" menu_index="true" />
+        <action name="dispAdminVirtualSite" type="view" menu_name="adminVirtualSites" />
+        <action name="procAdminSaveVirtualSite" type="controller" method="POST" />
+        <action name="procAdminDeleteVirtualSite" type="controller" method="POST" />
         <action name="dispAdminConfigFtp" type="view" menu_name="adminConfigurationFtp" menu_index="true" />
         <action name="dispAdminSetup" type="view" menu_name="adminMenuSetup" menu_index="true" />
         <action name="dispAdminViewServerEnv" type="view" />
@@ -31,6 +35,9 @@
         <action name="getSiteAllList" type="model" />
     </actions>
 	<menus>
+        <menu name="adminVirtualSites" type="all">
+            <title xml:lang="ko">가상사이트</title><title xml:lang="en">Virtual sites</title>
+        </menu>
 		<menu name="adminConfigurationGeneral" type="all">
 			<title xml:lang="en">General</title>
 			<title xml:lang="ko">일반</title>

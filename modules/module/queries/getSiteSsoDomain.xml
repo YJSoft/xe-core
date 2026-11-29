@@ -1,0 +1,12 @@
+<query id="getSiteSsoDomain" action="select">
+    <tables>
+        <table name="site_sso_domains" />
+    </tables>
+    <columns>
+        <column name="*" />
+    </columns>
+    <conditions>
+        <condition operation="equal" column="site_srl" var="site_srl" pipe="and" notnull="notnull" />
+        <condition operation="equal" column="domain" var="domain" pipe="and" notnull="notnull" />
+    </conditions>
+</query>

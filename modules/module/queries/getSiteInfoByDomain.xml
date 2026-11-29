@@ -13,5 +13,6 @@
     <conditions>
         <condition operation="equal" column="sites.domain" var="domain" notnull="notnull" />
         <condition operation="equal" column="modules.module_srl" default="sites.index_module_srl" notnull="notnull" pipe="and" />
+        <condition operation="equal" column="modules.site_srl" default="sites.site_srl" pipe="and" />
     </conditions>
 </query>

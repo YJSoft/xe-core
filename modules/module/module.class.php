@@ -5,6 +5,8 @@
  * @author XEHub (developers@xpressengine.com)
  * @brief high class of the module module
  */
+require_once dirname(__FILE__) . '/VirtualSite.php';
+
 class module extends ModuleObject
 {
 	/**
@@ -53,6 +55,10 @@ class module extends ModuleObject
 	function checkUpdate()
 	{
 		$oDB = &DB::getInstance();
+		foreach(array('site_sso_domains', 'site_sso_tickets', 'site_management_log') as $table)
+		{
+			if(!$oDB->isTableExists($table)) return true;
+		}
 		$oModuleModel = getModel('module');
 		$oModuleController = getController('module');
 		$version_update_id = implode('.', array(__CLASS__, __XE_VERSION__, 'updated'));
@@ -128,6 +134,10 @@ class module extends ModuleObject
 	function moduleUpdate()
 	{
 		$oDB = &DB::getInstance();
+		foreach(array('site_sso_domains', 'site_sso_tickets', 'site_management_log') as $table)
+		{
+			if(!$oDB->isTableExists($table)) $oDB->createTableByXmlFile(_XE_PATH_ . 'modules/module/schemas/' . $table . '.xml');
+		}
 		$oModuleModel = getModel('module');
 		$oModuleController = getController('module');
 		$version_update_id = implode('.', array(__CLASS__, __XE_VERSION__, 'updated'));

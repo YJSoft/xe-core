@@ -362,6 +362,27 @@ class adminAdminView extends admin
 	 * Display Configuration(settings) page
 	 * @return void
 	 */
+	function dispAdminVirtualSites()
+	{
+		if(!VirtualSite::administrator()) return new BaseObject(-1,'msg_is_not_administrator');
+		$r = VirtualSiteManager::listing(Context::get('page'), Context::get('keyword'), Context::get('owner'));
+		if(!$r->toBool()) return $r;
+		Context::set('sites',(array)$r->data);
+		Context::set('page_navigation',$r->page_navigation);
+		$this->setTemplateFile('virtual_sites');
+	}
+
+	function dispAdminVirtualSite()
+	{
+		if(!VirtualSite::administrator()) return new BaseObject(-1,'msg_is_not_administrator');
+		$id = Context::get('site_srl');
+		$site = $id === null || $id === '' ? null : VirtualSiteManager::detail($id);
+		if($id !== null && $id !== '' && !$site) return new BaseObject(-1,'msg_invalid_request');
+		Context::set('managed_site',$site);
+		Context::set('site_languages',Context::loadLangSupported());
+		$this->setTemplateFile('virtual_site');
+	}
+
 	function dispAdminConfigGeneral()
 	{
 		Context::loadLang('modules/install/lang');

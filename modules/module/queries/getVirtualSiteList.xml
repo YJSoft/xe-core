@@ -1,0 +1,26 @@
+<query id="getVirtualSiteList" action="select">
+    <tables>
+        <table name="sites" alias="s" />
+        <table name="modules" alias="m" type="left join">
+            <conditions><condition operation="equal" column="m.module_srl" default="s.index_module_srl" /></conditions>
+        </table>
+    </tables>
+    <columns>
+        <column name="s.*" />
+        <column name="m.site_srl" alias="home_site_srl" />
+        <column name="m.mid" />
+        <column name="m.browser_title" />
+    </columns>
+    <conditions>
+        <condition operation="like" column="s.domain" var="keyword" pipe="and" />
+        <condition operation="in" column="s.site_srl" var="include_sites" pipe="and" />
+        <condition operation="notin" column="s.site_srl" var="exclude_sites" pipe="and" />
+        <condition operation="equal" column="s.site_srl" var="site_srl" pipe="and" />
+    </conditions>
+    <navigation>
+        <index var="sort_index" default="s.site_srl" order="asc" />
+        <list_count var="list_count" default="20" />
+        <page_count var="page_count" default="10" />
+        <page var="page" default="1" />
+    </navigation>
+</query>

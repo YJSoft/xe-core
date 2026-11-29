@@ -1,0 +1,12 @@
+<query id="insertSiteSsoTicket" action="insert">
+    <tables>
+        <table name="site_sso_tickets" />
+    </tables>
+    <columns>
+        <column name="ticket" var="ticket" notnull="notnull" />
+        <column name="site_srl" var="site_srl" notnull="notnull" />
+        <column name="challenge" var="challenge" notnull="notnull" />
+        <column name="session_value" var="session_value" notnull="notnull" />
+        <column name="expires" var="expires" notnull="notnull" />
+    </columns>
+</query>

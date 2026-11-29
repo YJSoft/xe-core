@@ -9,6 +9,8 @@
  * @package /modules/admin
  * @version 0.1
  */
+require_once _XE_PATH_ . 'modules/module/VirtualSiteManager.php';
+
 class admin extends ModuleObject
 {
 
@@ -36,6 +38,7 @@ class admin extends ModuleObject
 		$oDB = DB::getInstance();
 		$oModuleModel = getModel('module');
 		$oModuleController = getController('module');
+		if($oModuleModel->needUpdate('admin.virtual-sites.menu.1')) return true;
 		$version_update_id = implode('.', array(__CLASS__, __XE_VERSION__, 'updated'));
 		if($oModuleModel->needUpdate($version_update_id))
 		{
@@ -59,6 +62,12 @@ class admin extends ModuleObject
 		$oDB = DB::getInstance();
 		$oModuleModel = getModel('module');
 		$oModuleController = getController('module');
+		if($oModuleModel->needUpdate('admin.virtual-sites.menu.1'))
+		{
+			$r = $this->installVirtualSiteMenu();
+			if(!$r->toBool()) return $r;
+			$oModuleController->insertUpdatedLog('admin.virtual-sites.menu.1');
+		}
 		$version_update_id = implode('.', array(__CLASS__, __XE_VERSION__, 'updated'));
 		if($oModuleModel->needUpdate($version_update_id))
 		{
@@ -94,6 +103,29 @@ class admin extends ModuleObject
 	function recompileCache()
 	{
 
+	}
+
+	private function installVirtualSiteMenu()
+	{
+		$model = getAdminModel('menu');
+		$menu = $model->getMenuByTitle($this->adminMenuName);
+		if(!$menu) return new BaseObject();
+		$r = $model->getMenuItems($menu->menu_srl);
+		if(!$r->toBool()) return $r;
+		$url = 'index.php?module=admin&act=dispAdminVirtualSites';
+		$sibling = null;
+		foreach((array)$r->data as $item)
+		{
+			if($item->url === $url) return new BaseObject();
+			if(strpos($item->url, 'act=dispAdminConfigGeneral') !== false) $sibling = $item;
+		}
+		if(!$sibling) return new BaseObject();
+		$item = (object)array('menu_srl'=>$menu->menu_srl,'parent_srl'=>$sibling->parent_srl,'group_srls'=>$sibling->group_srls,
+			'menu_item_srl'=>getNextSequence(),'url'=>$url,'name'=>'{$lang->menu_gnb_sub[\'adminVirtualSites\']}','open_window'=>'N','expand'=>'N');
+		$item->listorder = -$item->menu_item_srl;
+		$r = executeQuery('menu.insertMenuItem',$item);
+		if($r->toBool()) getAdminController('menu')->makeXmlFile($menu->menu_srl);
+		return $r;
 	}
 
 	public function checkAdminMenu()
@@ -249,7 +281,7 @@ class admin extends ModuleObject
 			),
 			17 => array(
 				'module' => 'admin',
-				'subMenu' => array('adminConfigurationGeneral', 'adminConfigurationFtp', 'adminMenuSetup'),
+				'subMenu' => array('adminConfigurationGeneral', 'adminVirtualSites', 'adminConfigurationFtp', 'adminMenuSetup'),
 			),
 			18 => array(
 				'module' => 'file',
@@ -346,6 +378,7 @@ class admin extends ModuleObject
 			case 'editor':
 				return 'advanced';
 				break;
+			case 'adminVirtualSites':
 			case 'adminConfigurationGeneral':
 			case 'adminConfigurationFtp':
 			case 'adminMenuSetup':
@@ -394,6 +427,7 @@ class admin extends ModuleObject
 			case 'spamFilter':
 				return 'extensions';
 				break;
+			case 'adminVirtualSites':
 			case 'adminConfigurationGeneral':
 			case 'adminConfigurationFtp':
 			case 'adminMenuSetup':

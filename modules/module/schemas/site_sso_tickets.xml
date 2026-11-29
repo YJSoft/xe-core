@@ -1,0 +1,7 @@
+<table name="site_sso_tickets">
+    <column name="ticket" type="char" size="64" notnull="notnull" primary_key="primary_key" />
+    <column name="site_srl" type="number" size="11" notnull="notnull" index="idx_ticket_site" />
+    <column name="challenge" type="char" size="64" notnull="notnull" />
+    <column name="session_value" type="varchar" size="256" notnull="notnull" />
+    <column name="expires" type="number" size="11" notnull="notnull" index="idx_ticket_expiry" />
+</table>

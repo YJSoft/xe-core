@@ -672,81 +672,8 @@ class Context
 			return TRUE;
 		}
 
-		// pass if default URL is not set
-		$default_url = trim($this->db_info->default_url);
-		if(!$default_url)
-		{
-			return TRUE;
-		}
-
-		if(substr_compare($default_url, '/', -1) !== 0)
-		{
-			$default_url .= '/';
-		}
-
-		// for sites recieving SSO valdiation
-		if($default_url == self::getRequestUri())
-		{
-			if(self::get('url'))
-			{
-				$url = base64_decode(self::get('url'));
-				$url_info = parse_url($url);
-				if(!Password::checkSignature($url, self::get('sig')))
-				{
-					echo self::get('lang')->msg_invalid_request;
-					return false;
-				}
-
-				$oModuleModel = getModel('module');
-				$domain = $url_info['host'] . $url_info['path'];
-				if(substr_compare($domain, '/', -1) === 0) $domain = substr($domain, 0, -1);
-				$site_info = $oModuleModel->getSiteInfoByDomain($domain);
-
-				if($site_info->site_srl)
-				{
-				$url_info['query'].= ($url_info['query'] ? '&' : '') . 'SSOID=' . urlencode(session_id()) . '&sig=' . urlencode(Password::createSignature(session_id()));
-				$redirect_url = sprintf('%s://%s%s%s?%s', $url_info['scheme'], $url_info['host'], $url_info['port'] ? ':' . $url_info['port'] : '', $url_info['path'], $url_info['query']);
-				}
-				else
-				{
-					$redirect_url = $url;
-				}
-				header('location:' . $redirect_url);
-
-				return FALSE;
-			}
-			// for sites requesting SSO validation
-		}
-		else
-		{
-			// result handling : set session_name()
-			if($session_name = self::get('SSOID'))
-			{
-				if(!Password::checkSignature($session_name, self::get('sig')))
-				{
-					echo self::get('lang')->msg_invalid_request;
-					return false;
-				}
-
-				setcookie(session_name(), $session_name);
-
-				$url = preg_replace('/[\?\&]SSOID=.+$/', '', self::getRequestUrl());
-				header('location:' . $url);
-				return FALSE;
-				// send SSO request
-			}
-			else if(!self::get('SSOID') && $_COOKIE['sso'] != md5(self::getRequestUri()))
-			{
-				setcookie('sso', md5(self::getRequestUri()));
-				$origin_url = self::getRequestUrl();
-				$origin_sig = Password::createSignature($origin_url);
-				$url = sprintf("%s?url=%s&sig=%s", $default_url, urlencode(base64_encode($origin_url)), urlencode($origin_sig));
-				header('location:' . $url);
-				return FALSE;
-			}
-		}
-
-		return TRUE;
+		require_once _XE_PATH_ . 'modules/module/VirtualSiteSso.php';
+		return VirtualSiteSso::check();
 	}
 
 	/**
@@ -1683,12 +1610,14 @@ class Context
 		// if $domain is set, compare current URL. If they are same, remove the domain, otherwise link to the domain.
 		if($domain)
 		{
-			$domain_info = parse_url($domain);
+			$domain_info = parse_url(preg_match('~^https?://~i',$domain) ? $domain : 'http://' . $domain);
 			if(is_null($current_info))
 			{
 				$current_info = parse_url(($_SERVER['HTTPS'] == 'on' ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . getScriptPath());
 			}
-			if($domain_info['host'] . $domain_info['path'] == $current_info['host'] . $current_info['path'])
+			if(is_array($domain_info) && strcasecmp($domain_info['host'], $current_info['host']) === 0
+				&& (isset($domain_info['port']) ? $domain_info['port'] : null) === (isset($current_info['port']) ? $current_info['port'] : null)
+				&& rtrim(isset($domain_info['path']) ? $domain_info['path'] : '', '/') === rtrim($current_info['path'], '/'))
 			{
 				unset($domain);
 			}

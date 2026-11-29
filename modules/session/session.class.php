@@ -37,6 +37,7 @@ class session extends ModuleObject
 		$oDB = &DB::getInstance();
 		$oModuleModel = getModel('module');
 		$oModuleController = getController('module');
+		if(!$oDB->isColumnExists('session','cur_site_srl')) return true;
 		$version_update_id = implode('.', array(__CLASS__, __XE_VERSION__, 'updated'));
 		if($oModuleModel->needUpdate($version_update_id))
 		{
@@ -58,6 +59,7 @@ class session extends ModuleObject
 		$oDB = &DB::getInstance();
 		$oModuleModel = getModel('module');
 		$oModuleController = getController('module');
+		if(!$oDB->isColumnExists('session','cur_site_srl')) $oDB->addColumn('session','cur_site_srl','number',11,0);
 		$version_update_id = implode('.', array(__CLASS__, __XE_VERSION__, 'updated'));
 		if($oModuleModel->needUpdate($version_update_id))
 		{
