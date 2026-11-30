@@ -53,7 +53,8 @@ jobs:
         with:
           ref: release-news
 
-      - name: Update release.xml
+      - name: Update the release feed for this version
+        id: feed
         shell: bash
         run: |
           python3 - <<'PY'
@@ -72,17 +73,21 @@ jobs:
               print('Skipping non-version release tag.')
               raise SystemExit(0)
 
-          path = Path('release.xml')
+          version_parts = tuple(map(int, version.split('.')))
+          is_xnaru = version_parts >= (1, 12, 0)
+          path = Path('xnaru.xml' if is_xnaru else 'release.xml')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print(f'path={path.name}', file=output)
           parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
           tree = ET.parse(path, parser=parser)
           root = tree.getroot()
           if root.tag != 'zbxe_news':
-              raise SystemExit('Unexpected release.xml root element.')
+              raise SystemExit(f'Unexpected root element in {path}.')
 
           # A rerun of an older release must not downgrade the latest version.
           current = root.get('released_version', '')
           if re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', current):
-              if tuple(map(int, version.split('.'))) < tuple(map(int, current.split('.'))):
+              if version_parts < tuple(map(int, current.split('.'))):
                   print(f'Skipping older release {version}; latest is {current}.')
                   raise SystemExit(0)
 
@@ -90,8 +95,7 @@ jobs:
           published_at = datetime.fromisoformat(release['published_at'].replace('Z', '+00:00'))
           date = published_at.astimezone(ZoneInfo('Asia/Seoul')).strftime('%Y%m%d%H%M%S')
           url = release['html_url']
-          # The 1.11 maintenance line keeps its original release name.
-          product = 'Xnaru' if tuple(map(int, version.split('.'))) >= (1, 12, 0) else 'XE Core'
+          product = 'Xnaru' if is_xnaru else 'XE Core'
           title = f'{product} ver. {version}'
 
           # Replace an existing entry for the same version instead of duplicating it.
@@ -104,6 +108,8 @@ jobs:
           item.tail = root.text or '\n    '
           root.insert(0, item)
           root.set('released_version', version)
+          if is_xnaru:
+              root.set('download_link', url)
           tree.write(path, encoding='utf-8', xml_declaration=True)
           with path.open('ab') as output:
               output.write(b'\n')
@@ -111,9 +117,11 @@ jobs:
 
       - name: Commit and push release news
         id: commit
+        env:
+          FEED_FILE: ${{ steps.feed.outputs.path }}
         shell: bash
         run: |
-          if git diff --quiet -- release.xml; then
+          if git diff --quiet -- "$FEED_FILE"; then
             echo 'Release news is already up to date.'
             echo 'changed=false' >> "$GITHUB_OUTPUT"
             exit 0
@@ -121,7 +129,7 @@ jobs:
 
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add release.xml
+          git add -- "$FEED_FILE"
           git commit -m 'Update release news'
           git push origin HEAD:release-news
           echo 'changed=true' >> "$GITHUB_OUTPUT"
@@ -134,7 +142,7 @@ jobs:
         shell: bash
         run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
 
-  # Runs only when release.xml was actually updated and pushed. A failed Pages
+  # Runs only when a release feed was actually updated and pushed. A failed Pages
   # build request does not block it, because the release news is already pushed.
   refresh-site:
     needs: update
