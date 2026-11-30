@@ -68,6 +68,18 @@
 		<value xml:lang="ko"><![CDATA[설치 파일 백업 후 제거]]></value>
 		<value xml:lang="en"><![CDATA[Back up and remove files]]></value>
 	</item>
+	<item name="pkg_remove_children">
+		<value xml:lang="ko">이 자료를 제거하려면 설치 폴더 안에 있는 하위 자료를 먼저 제거해 주세요.</value>
+		<value xml:lang="en">Remove the packages installed inside this package before removing it.</value>
+	</item>
+	<item name="pkg_related_pending">
+		<value xml:lang="ko">상위 또는 하위 자료의 상세 화면에서 중단된 작업을 먼저 복구해 주세요.</value>
+		<value xml:lang="en">Recover the interrupted operation on the parent or child package first.</value>
+	</item>
+	<item name="pkg_nested_conflict">
+		<value xml:lang="ko">이 배포본의 폴더 구조와 별도 자료 또는 운영 데이터의 경로가 충돌합니다. 기존 파일을 보존했습니다.</value>
+		<value xml:lang="en">The release conflicts with a separately installed package or a data directory. The existing files have been preserved.</value>
+	</item>
 	<item name="pkg_restore">
 		<value xml:lang="ko"><![CDATA[백업에서 파일 복원]]></value>
 		<value xml:lang="en"><![CDATA[Restore files from backup]]></value>

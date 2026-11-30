@@ -71,28 +71,37 @@ class PackageArchive
 			|| self::fingerprint($directory) !== $package['tree']) throw new RuntimeException('pkg_archive_error');
 	}
 
-	/** Include empty directories and dotfiles when comparing with the approved release. */
-	public static function fingerprint($directory, &$inventory = null)
+	/** Hash owned entries, including empty directories and dotfiles. Never descend into separately owned directories. */
+	public static function fingerprint($directory, &$inventory = null, $excluded = array())
 	{
 		if(is_link($directory) || !is_dir($directory)) return false;
 		$files = array();
 		$total = 0;
-		$base = strlen($directory) + 1;
+		$skip = array_fill_keys($excluded, true);
+		$directories = array('');
 		try
 		{
-			$tree = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
-				RecursiveIteratorIterator::SELF_FIRST);
-			foreach($tree as $item)
+			while($directories)
 			{
-				if(count($files) >= self::MAX_ENTRIES || $item->isLink()) return false;
-				$name = str_replace(DIRECTORY_SEPARATOR, '/', substr($item->getPathname(), $base));
-				if($item->isDir()) $files[$name . '/'] = '-';
-				else
+				$prefix = array_pop($directories);
+				foreach(new FilesystemIterator($directory . '/' . $prefix, FilesystemIterator::SKIP_DOTS) as $item)
 				{
-					if(!$item->isFile() || $item->getSize() > self::MAX_ENTRY) return false;
-					$total += $item->getSize();
-					if($total > self::MAX_BYTES || !($hash = @hash_file('sha256', $item->getPathname()))) return false;
-					$files[$name] = $hash;
+					$name = $prefix . $item->getFilename();
+					if($item->isLink()) return false;
+					if(isset($skip[$name]) && $item->isDir()) continue;
+					if(count($files) >= self::MAX_ENTRIES) return false;
+					if($item->isDir())
+					{
+						$files[$name . '/'] = '-';
+						$directories[] = $name . '/';
+					}
+					else
+					{
+						if(!$item->isFile() || $item->getSize() > self::MAX_ENTRY) return false;
+						$total += $item->getSize();
+						if($total > self::MAX_BYTES || !($hash = @hash_file('sha256', $item->getPathname()))) return false;
+						$files[$name] = $hash;
+					}
 				}
 			}
 		}

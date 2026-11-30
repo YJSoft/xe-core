@@ -4,13 +4,20 @@ class PackageRegistry
 {
 	public static $directories = array('module' => 'modules', 'addon' => 'addons', 'widget' => 'widgets', 'layout' => 'layouts', 'mobile_layout' => 'm.layouts');
 	public static $skinParents = array(
-		'module_skin' => array('modules/board/skins', 'modules/member/skins', 'modules/communication/skins'),
-		'mobile_module_skin' => array('modules/board/m.skins', 'modules/member/m.skins', 'modules/communication/m.skins'),
+		'module_skin' => array('modules/board/skins', 'modules/member/skins', 'modules/communication/skins', 'modules/upgletyle/skins'),
+		'mobile_module_skin' => array('modules/board/m.skins', 'modules/member/m.skins', 'modules/communication/m.skins', 'modules/upgletyle/m.skins'),
 		'widget_skin' => array('widgets/content/skins', 'widgets/login_info/skins', 'widgets/language_select/skins'),
 		'editor_style' => array('modules/editor/styles'),
 		'editor_skin' => array('modules/editor/skins'),
 	);
 	private static $skinIdParts = array('module_skin' => '_skin_', 'mobile_module_skin' => '_mskin_', 'widget_skin' => '_skin_', 'editor_style' => '_style_', 'editor_skin' => '_skin_');
+	// Compare complete paths case-insensitively, including on case-insensitive filesystems.
+	private static $bundledSkins = array(
+		'modules/board/skins/xedition', 'modules/board/m.skins/simplegray',
+		'modules/upgletyle/skins/darknoise', 'modules/upgletyle/skins/happyletter', 'modules/upgletyle/skins/simpleblack',
+		'modules/upgletyle/skins/simpleline', 'modules/upgletyle/skins/zen',
+		'modules/upgletyle/m.skins/default', 'modules/upgletyle/m.skins/simplegrey',
+	);
 	private static $reserved = array(
 		'module' => ' addon admin adminlogging autoinstall board comment communication counter document editor file importer install integration_search krzip layout member menu message module packageinstaller page point poll rss seo session spamfilter tag trash widget ',
 		'addon' => ' adminlogging autolink captcha captcha_member counter member_communication member_extra_info oembed point_level_icon resize_image ',
@@ -19,7 +26,8 @@ class PackageRegistry
 		'mobile_layout' => ' default simplegray colorcode ',
 	);
 	const BASE = 'https://yjsoft.github.io/xe-package-registry/v1/';
-	const SCHEMA = 5;
+	const SCHEMA = 6;
+	const LEGACY_SCHEMA = 5;
 	private static $catalogs = array();
 
 	/** Bind each catalogue ID to one reviewed installation path. */
@@ -40,7 +48,7 @@ class PackageRegistry
 			if(count($parts) !== 4 || !in_array(implode('/', array_slice($parts, 0, 3)), self::$skinParents[$type], true)
 				|| !preg_match('/^[a-z][a-z0-9_]{0,63}$/D', $parts[3])
 				|| ($type === 'editor_skin' && in_array($parts[3], array('ckeditor', 'xpresseditor'), true))
-				|| ($path === 'modules/board/skins/xedition' || $path === 'modules/board/m.skins/simplegray')
+				|| in_array(strtolower($path), self::$bundledSkins, true)
 				|| in_array($parts[3], array('default', 'ckeditor_light', 'ckeditor_recommend', 'dreditor', 'xestyle', 'xestyleblack'), true)
 				|| $id !== $parts[1] . self::$skinIdParts[$type] . $parts[3])
 				throw new RuntimeException('pkg_registry_error');
@@ -95,13 +103,14 @@ class PackageRegistry
 				if(strlen($data) + strlen($chunk) > $limit) return 0;
 				$data .= $chunk;
 				return strlen($chunk);
-			})) && curl_exec($curl) && curl_getinfo($curl, CURLINFO_HTTP_CODE) === 200;
+			})) && curl_exec($curl);
+		$status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
 		curl_close($curl);
-		if(!$ok) throw new RuntimeException('pkg_registry_error');
+		if(!$ok || $status !== 200) throw new RuntimeException('pkg_registry_error', $status);
 		return $data;
 	}
 
-	private static function index($envelope)
+	private static function index($envelope, $schema)
 	{
 		$e = json_decode($envelope, true);
 		if(!isset($e['payload'], $e['signature']) || !is_string($e['payload']) || !is_string($e['signature'])
@@ -112,7 +121,7 @@ class PackageRegistry
 		if(!$payload || !$sig || openssl_verify($payload, $sig, $key, 'sha256') !== 1) throw new RuntimeException('pkg_registry_error');
 		$index = json_decode($payload, true);
 		if(!isset($index['schema'], $index['issued'], $index['expires'], $index['generation'], $index['packages'])
-			|| $index['schema'] !== self::SCHEMA || !is_int($index['generation']) || !is_int($index['issued']) || !is_int($index['expires'])
+			|| $index['schema'] !== $schema || !is_int($index['generation']) || !is_int($index['issued']) || !is_int($index['expires'])
 			|| $index['generation'] < 1 || $index['issued'] > time() + 300 || $index['expires'] <= $index['issued']
 			|| $index['expires'] - $index['issued'] > 31 * 86400 || !is_array($index['packages']) || count($index['packages']) > 256)
 			throw new RuntimeException('pkg_registry_error');
@@ -173,11 +182,12 @@ class PackageRegistry
 	{
 		$site = realpath($site);
 		if(!$fresh && isset(self::$catalogs[$site])) return self::$catalogs[$site];
-		$path = $site . '/files/config/package-registry-v' . self::SCHEMA . '.json';
+		$prefix = $site . '/files/config/package-registry-v';
 		$rows = array();
 		foreach(json_decode(file_get_contents(dirname(__FILE__) . '/conf/catalog.json'), true) as $p) $rows[$p['id']] = $p;
 		$valid = false;
-		$lock = is_dir(dirname($path)) ? @fopen($path . '.lock', 'c') : false;
+		// Share the v5 writer lock during the transition, but keep the signed generations in separate caches.
+		$lock = is_dir(dirname($prefix)) ? @fopen($prefix . self::LEGACY_SCHEMA . '.json.lock', 'c') : false;
 		if($lock && flock($lock, LOCK_EX))
 		{
 			try
@@ -185,11 +195,13 @@ class PackageRegistry
 				$previous = null;
 				$details = array();
 				$refresh = true;
+				$schema = file_exists($prefix . self::SCHEMA . '.json') ? self::SCHEMA : self::LEGACY_SCHEMA;
+				$path = $prefix . $schema . '.json';
 				if(file_exists($path))
 				{
 					$cached = json_decode(file_get_contents($path), true);
 					if(!isset($cached['index'], $cached['details'], $cached['checked'])) throw new RuntimeException('pkg_registry_error');
-					$previous = self::index($cached['index']);
+					$previous = self::index($cached['index'], $schema);
 					$details = $cached['details'];
 					try
 					{
@@ -204,14 +216,25 @@ class PackageRegistry
 				}
 				if($refresh)
 				{
-					$resource = 'index-v' . self::SCHEMA . '.json' . ($fresh ? '?refresh=' . time() : '');
-					$envelope = self::fetch($resource, 262144);
-					$index = self::index($envelope);
+					$suffix = '.json' . ($fresh ? '?refresh=' . time() : '');
+					try
+					{
+						$envelope = self::fetch('index-v' . self::SCHEMA . $suffix, 262144);
+						$schema = self::SCHEMA;
+					}
+					catch(RuntimeException $e)
+					{
+						if($schema === self::SCHEMA || $e->getCode() !== 404) throw $e;
+						$envelope = self::fetch('index-v' . self::LEGACY_SCHEMA . $suffix, 262144);
+					}
+					$index = self::index($envelope, $schema);
 					if($index['expires'] <= time() || ($previous && ($index['generation'] < $previous['generation']
-						|| ($index['generation'] === $previous['generation'] && $index !== $previous)))) throw new RuntimeException('pkg_registry_error');
+						|| ($index['generation'] === $previous['generation'] && $schema === $previous['schema'] && $index !== $previous))))
+						throw new RuntimeException('pkg_registry_error');
 					$newRows = self::loadRows($index, $details, true);
 					$details = array_intersect_key($details, array_flip(array_values($index['packages'])));
 					$data = json_encode(array('checked' => time(), 'index' => $envelope, 'details' => $details));
+					$path = $prefix . $schema . '.json';
 					if(!$data || file_put_contents($path . '.tmp', $data) !== strlen($data) || !rename($path . '.tmp', $path))
 						throw new RuntimeException('pkg_registry_error');
 					$rows = $newRows;

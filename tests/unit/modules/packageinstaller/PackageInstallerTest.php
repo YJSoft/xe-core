@@ -290,6 +290,246 @@ class PackageInstallerTest extends CompatibilityTestCase
 		}
 	}
 
+	public function testUpgletyleSkinPathsReserveBundledNamesAndTheirLowercaseSpellings()
+	{
+		foreach(array('module_skin' => array('skins', 'skin', array('darkNoise', 'happyLetter', 'simpleBlack', 'simpleLine', 'zen')),
+			'mobile_module_skin' => array('m.skins', 'mskin', array('default', 'simpleGrey'))) as $type => $rule)
+		{
+			list($folder, $idPart, $reserved) = $rule;
+			$p = array('type' => $type, 'id' => 'upgletyle_' . $idPart . '_x', 'source_path' => 'modules/upgletyle/' . $folder . '/x');
+			$this->assertSame($p['source_path'], PackageRegistry::installPath($p));
+			foreach(array_unique(array_merge($reserved, array_map('strtolower', $reserved))) as $name)
+			{
+				$p['id'] = 'upgletyle_' . $idPart . '_' . $name;
+				$p['source_path'] = 'modules/upgletyle/' . $folder . '/' . $name;
+				try { PackageRegistry::installPath($p); $this->fail('Accepted the bundled skin ' . $name); }
+				catch(RuntimeException $e) { $this->assertSame('pkg_registry_error', $e->getMessage()); }
+			}
+		}
+	}
+
+	/** Substitute local release transport. The dependency planner, ZIP checks, journal and swaps all run normally. */
+	private function nestedRelease($id, $type, $version, $files, $path = null)
+	{
+		$source = 'releases/' . $id . '-' . $version;
+		$p = array('id' => $id, 'type' => $type, 'title' => $id, 'version' => $version, 'revision' => sha1($source),
+			'repo' => 'test/' . $id, 'available' => true, 'online' => true, 'php' => '5.3.0', 'core' => '1.0',
+			'snapshot' => false, 'license' => 'GPL', 'notes' => '',
+			'upgrade_from' => array(), 'requires' => $path ? array('upgletyle') : array());
+		if($path) $p['source_path'] = $path;
+		$prefix = $path ? $path : $id . '-' . $p['revision'];
+		$p['archive'] = $this->fixtureDir . $id . '-' . $version . '.zip';
+		$zip = new ZipArchive();
+		$this->assertTrue($zip->open($p['archive'], ZipArchive::CREATE));
+		foreach($files as $name => $contents)
+		{
+			$this->fixture($source . '/' . $name, $contents);
+			$zip->addFromString($prefix . '/' . $name, $contents);
+		}
+		$zip->close();
+		$p['tree'] = PackageArchive::fingerprint($this->fixtureDir . $source);
+		$p['approved'] = array($p['tree'] => $version);
+		$p['sha256'] = hash_file('sha256', $p['archive']);
+		$p['size'] = filesize($p['archive']);
+		return $p;
+	}
+
+	private function nestedSite()
+	{
+		if(!class_exists('ZipArchive') || !function_exists('curl_init')) $this->markTestSkipped('Requires ZIP and cURL.');
+		$site = dirname(dirname($this->fixture('site/modules/.keep', '')));
+		$_SERVER['DOCUMENT_ROOT'] = $site;
+		$files = array('upgletyle.class.php' => 'parent', 'conf/info.xml' => '1',
+			'skins/zen/skin.xml' => 'bundled desktop', 'm.skins/default/skin.xml' => 'bundled mobile');
+		$first = $this->nestedRelease('upgletyle', 'module', '1.0', $files);
+		$files['conf/info.xml'] = '2';
+		$second = $this->nestedRelease('upgletyle', 'module', '2.0', $files);
+		$second['approved'] += $first['approved'];
+		$second['upgrade_from'] = $first['approved'];
+		$pc = $this->nestedRelease('upgletyle_skin_x', 'module_skin', '1.0', array('skin.xml' => 'desktop'), 'modules/upgletyle/skins/x');
+		$mobile = $this->nestedRelease('upgletyle_mskin_x', 'mobile_module_skin', '1.0', array('skin.xml' => 'mobile'), 'modules/upgletyle/m.skins/x');
+		NestedInstallerFixture::$rows = array('upgletyle' => $first, $pc['id'] => $pc, $mobile['id'] => $mobile);
+		return array($site, $second);
+	}
+
+	public function testInstallingASkinAlsoInstallsItsParentAndKeepsSeparateStateThroughUpdates()
+	{
+		list($site, $second) = $this->nestedSite();
+		$root = $site . '/modules/upgletyle';
+		$pc = new NestedInstallerFixture($site, 'upgletyle_skin_x');
+		$mobile = new NestedInstallerFixture($site, 'upgletyle_mskin_x');
+		$plan = $pc->inspectWithDependencies();
+		$this->assertSame(array('install'), $plan['local']['actions']);
+		$this->assertSame('install', $plan['dependencies']['upgletyle']['step']);
+		$pc->apply('install');
+		$this->assertSame(1, $pc->installedDependencies);
+		$mobile->apply('install');
+		$custom = $this->fixture('site/modules/upgletyle/custom_skins/42/template.html', 'edited in the blog');
+		$parent = new NestedInstallerFixture($site, 'upgletyle');
+		$this->assertSame('managed', $parent->status());
+		$this->assertSame('managed', $pc->status());
+		$store = new PackageStorage($site);
+		$skinState = file_get_contents($store->directory . '/upgletyle_skin_x/state.json');
+		$other = $this->fixture('site/modules/upgletyle/skins/x_other/local.html', 'unregistered');
+		$this->assertSame('modified', $parent->status());
+		unlink($other);
+		rmdir(dirname($other));
+		$bundled = $root . '/skins/zen/skin.xml';
+		file_put_contents($bundled, 'edited bundled skin');
+		$changed = $parent->inspect();
+		$this->assertSame(array('skins/zen/skin.xml'), $changed['differences']);
+		file_put_contents($bundled, 'bundled desktop');
+
+		NestedInstallerFixture::$rows['upgletyle'] = $second;
+		$parent = new NestedInstallerFixture($site, 'upgletyle');
+		$local = $this->fixture('site/modules/upgletyle/m.skins/x/local.html', 'mobile edits');
+		foreach(array('update' => '2.0', 'restore' => '1.0') as $action => $version)
+		{
+			$parent->apply($action);
+			$info = $parent->inspect();
+			$this->assertSame('managed', $info['status']);
+			$this->assertSame($version, $info['version']);
+			$this->assertSame(array(), $info['differences']);
+			$this->assertSame('desktop', file_get_contents($root . '/skins/x/skin.xml'));
+			$this->assertSame('mobile edits', file_get_contents($local));
+			$this->assertSame('edited in the blog', file_get_contents($custom));
+			$this->assertSame('managed', $pc->status());
+			$this->assertSame('modified', $mobile->status());
+			$this->assertSame($skinState, file_get_contents($store->directory . '/upgletyle_skin_x/state.json'));
+			$state = json_decode(file_get_contents($store->directory . '/upgletyle/state.json'), true);
+			foreach(array('skins/x/', 'm.skins/x/', 'custom_skins/') as $directory)
+			{
+				$this->assertArrayNotHasKey($directory, $state['files']);
+				$this->assertFalse(file_exists($store->directory . '/upgletyle/' . $state['backup'] . '/' . $directory));
+			}
+		}
+		$this->assertNotContains('remove', $info['actions']);
+		$this->assertContains('remove', $info['blocked_actions']);
+		$this->assertSame(array('upgletyle_skin_x', 'upgletyle_mskin_x'), array_keys($info['remove_blockers']));
+		Context::set('pkg_token', 'test', false);
+		Context::set('pkg', array_merge($second, $parent->inspectWithDependencies(),
+			array('install_path' => 'modules/upgletyle', 'download_url' => '')), false);
+		$dom = new DOMDocument();
+		@$dom->loadHTML(TemplateHandler::getInstance()->compile('modules/packageinstaller/tpl', '_package_state'));
+		$xpath = new DOMXPath($dom);
+		$this->assertSame(1, $xpath->query('//button[@disabled and @aria-describedby="pkg-remove-children"]')->length);
+		foreach($info['remove_blockers'] as $id => $title)
+			$this->assertSame(1, $xpath->query('//*[@id="pkg-remove-children"]//a[contains(@href, "' . $id . '")]')->length);
+		try { $parent->apply('remove'); $this->fail('Removed a parent containing installed skins.'); }
+		catch(RuntimeException $e) { $this->assertSame('pkg_remove_children', $e->getMessage()); }
+		unlink($local);
+		$pc->apply('remove');
+		$mobile->apply('remove');
+		foreach(array('restore', 'install') as $action)
+		{
+			$parent->apply('remove');
+			$this->assertSame('absent', $parent->status());
+			$this->assertFalse(file_exists($root . '/upgletyle.class.php'));
+			$this->assertSame('edited in the blog', file_get_contents($custom));
+			$parent->apply($action);
+			$this->assertSame('managed', $parent->status());
+			$this->assertSame('edited in the blog', file_get_contents($custom));
+		}
+	}
+
+	public function testParentInstallPreservesAnExistingStandaloneSkinAndRejectsAConflictingRelease()
+	{
+		list($site) = $this->nestedSite();
+		$skin = $this->fixture('site/modules/upgletyle/skins/x/skin.xml', 'desktop');
+		$custom = $this->fixture('site/modules/upgletyle/custom_skins/15/file', 'blog data');
+		$parent = new NestedInstallerFixture($site, 'upgletyle');
+		$this->assertSame('absent', $parent->status());
+		$parent->apply('install');
+		$pc = new NestedInstallerFixture($site, 'upgletyle_skin_x');
+		$this->assertSame('recognized', $pc->status());
+		$storage = new PackageStorage($site);
+		$work = $storage->directory . '/upgletyle';
+		$before = file_get_contents($work . '/state.json');
+		$conflict = $this->nestedRelease('upgletyle', 'module', '3.0', array('upgletyle.class.php' => 'parent',
+			'conf/info.xml' => '3', 'skins/x/skin.xml' => 'conflicting bundled skin'));
+		NestedInstallerFixture::$rows['upgletyle'] = $conflict;
+		$parent = new NestedInstallerFixture($site, 'upgletyle');
+		try { $parent->apply('update'); $this->fail('Overwrote an independently installed skin.'); }
+		catch(RuntimeException $e) { $this->assertSame('pkg_nested_conflict', $e->getMessage()); }
+		$this->assertSame($before, file_get_contents($work . '/state.json'));
+		$this->assertSame('1', file_get_contents($site . '/modules/upgletyle/conf/info.xml'));
+		$this->assertSame('desktop', file_get_contents($skin));
+		$this->assertSame('blog data', file_get_contents($custom));
+		$this->assertFalse(file_exists($work . '/transaction.json'));
+	}
+
+	public function testFailedStateCommitRollsBackTheParentSkinsAndRestoreBackup()
+	{
+		list($site, $second) = $this->nestedSite();
+		$pc = new NestedInstallerFixture($site, 'upgletyle_skin_x');
+		$pc->apply('install');
+		$mobile = new NestedInstallerFixture($site, 'upgletyle_mskin_x');
+		$mobile->apply('install');
+		$custom = $this->fixture('site/modules/upgletyle/custom_skins/15/file', 'blog data');
+		NestedInstallerFixture::$rows['upgletyle'] = $second;
+		$parent = new NestedInstallerFixture($site, 'upgletyle');
+		$storage = new PackageStorage($site);
+		$work = $storage->directory . '/upgletyle';
+		$live = $site . '/modules/upgletyle';
+		foreach(array('update' => '1', 'restore' => '2') as $action => $oldVersion)
+		{
+			$before = file_get_contents($work . '/state.json');
+			// The live directory and skins have all moved by the time the state record is written.
+			mkdir($work . '/state.json.tmp');
+			try { $parent->apply($action); $this->fail('Committed without a writable state record.'); }
+			catch(RuntimeException $e) { $this->assertSame('pkg_storage_error', $e->getMessage()); }
+			rmdir($work . '/state.json.tmp');
+			$this->assertFalse(file_exists($work . '/transaction.json'));
+			$this->assertFalse(file_exists($work . '/stage'));
+			$this->assertSame($before, file_get_contents($work . '/state.json'));
+			$this->assertSame($oldVersion, file_get_contents($live . '/conf/info.xml'));
+			$this->assertSame('managed', $pc->status());
+			$this->assertSame('managed', $mobile->status());
+			$this->assertSame('blog data', file_get_contents($custom));
+			$parent->apply($action);
+		}
+		$this->assertSame('1', file_get_contents($live . '/conf/info.xml'));
+	}
+
+	public function testInterruptedRestoreRollsBackPartialMovesAndFinishesPublishedSwaps()
+	{
+		list($site, $second) = $this->nestedSite();
+		$pc = new NestedInstallerFixture($site, 'upgletyle_skin_x');
+		$pc->apply('install');
+		$custom = $this->fixture('site/modules/upgletyle/custom_skins/15/file', 'blog data');
+		NestedInstallerFixture::$rows['upgletyle'] = $second;
+		$parent = new NestedInstallerFixture($site, 'upgletyle');
+		$parent->apply('update');
+		$storage = new PackageStorage($site);
+		$work = $storage->directory . '/upgletyle';
+		$live = $site . '/modules/upgletyle';
+		$before = file_get_contents($work . '/state.json');
+		$state = json_decode($before, true);
+		$tx = array('backup' => 'backup-123.45', 'source' => $state['backup'], 'had_target' => true,
+			'excluded' => array('skins/x', 'm.skins/x', 'custom_skins'), 'preserved' => array('skins/x', 'custom_skins'),
+			'state' => array('active' => $state['previous'], 'previous' => $state['active'], 'backup' => 'backup-123.45', 'history' => array()));
+		file_put_contents($work . '/transaction.json', json_encode($tx));
+		rename($live, $work . '/' . $tx['backup']);
+		rename($work . '/' . $tx['backup'] . '/skins/x', $work . '/' . $tx['source'] . '/skins/x');
+		$parent->apply('recover');
+		$this->assertSame($before, file_get_contents($work . '/state.json'));
+		$this->assertFalse(file_exists($work . '/transaction.json'));
+		$this->assertSame('2', file_get_contents($live . '/conf/info.xml'));
+		$this->assertSame('desktop', file_get_contents($live . '/skins/x/skin.xml'));
+		$this->assertSame('blog data', file_get_contents($custom));
+		// The same restore can also be interrupted after all the directories reached their final locations.
+		file_put_contents($work . '/transaction.json', json_encode($tx));
+		rename($live, $work . '/' . $tx['backup']);
+		foreach($tx['preserved'] as $path) rename($work . '/' . $tx['backup'] . '/' . $path, $work . '/' . $tx['source'] . '/' . $path);
+		rename($work . '/' . $tx['source'], $live);
+		$parent->apply('recover');
+		$this->assertFalse(file_exists($work . '/transaction.json'));
+		$this->assertSame('managed', $parent->status());
+		$this->assertSame('1', file_get_contents($live . '/conf/info.xml'));
+		$this->assertSame('managed', $pc->status());
+		$this->assertSame('blog data', file_get_contents($custom));
+	}
+
 	public function testSplitArchiveExtractsOnlyTheSelectedSkin()
 	{
 		if(!class_exists('ZipArchive')) $this->markTestSkipped('Requires ZipArchive.');
@@ -362,5 +602,26 @@ class PackageInstallerTest extends CompatibilityTestCase
 		$this->assertNotSame($baseline, PackageArchive::fingerprint($path));
 		unlink($path . '/.local');
 		$this->assertSame($baseline, PackageArchive::fingerprint($path));
+	}
+}
+
+class NestedInstallerFixture extends PackageManager
+{
+	public static $rows;
+
+	public function status()
+	{
+		$info = $this->inspect();
+		return $info['status'];
+	}
+
+	protected function catalog($fresh = false)
+	{
+		return self::$rows;
+	}
+
+	protected function download($package, $archive)
+	{
+		if(!copy($package['archive'], $archive)) throw new RuntimeException('pkg_download_error');
 	}
 }

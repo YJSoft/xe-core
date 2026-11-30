@@ -31,6 +31,10 @@
 			</ul>
 		</block>
 	</div>
+	<div cond="!empty($pkg['local']['remove_blockers'])" id="pkg-remove-children" class="message">
+		<p>{$lang->pkg_remove_children}</p>
+		<ul><li loop="$pkg['local']['remove_blockers'] => $child, $title"><a href="{getUrl('', 'module', 'admin', 'act', 'dispAutoinstallAdminPackageDetail', 'pkg_id', $child)}">{$title}</a></li></ul>
+	</div>
 	<p cond="$pkg['online'] && empty($pkg['withdrawn']) && !$pkg['local']['download']" class="message">{$lang->pkg_requirements}</p>
 	<div class="pkg-actions" cond="$pkg_token && ($pkg['local']['actions'] || $pkg['local']['blocked_actions'])">
 		<form loop="$pkg['local']['actions'] => $operation" class="pkg-action" method="post" action="./">
@@ -40,7 +44,7 @@
 			<input type="hidden" name="pkg_action" value="{$operation}" />
 			<button type="submit" class="x_btn"|cond="$operation === 'remove'" class="x_btn x_btn-primary"|cond="$operation !== 'remove'">{Context::getLang('pkg_' . $operation)}</button>
 		</form>
-		<button loop="$pkg['local']['blocked_actions'] => $operation" type="button" class="x_btn x_btn-primary" disabled="disabled" aria-describedby="{$pkg['dependency_issues'] ? 'pkg-dependency-issues' : 'pkg-storage-issue'}">{Context::getLang('pkg_' . $operation)}</button>
+		<button loop="$pkg['local']['blocked_actions'] => $operation" type="button" class="x_btn x_btn-primary" disabled="disabled" aria-describedby="{$operation === 'remove' && !empty($pkg['local']['remove_blockers']) ? 'pkg-remove-children' : ($pkg['dependency_issues'] ? 'pkg-dependency-issues' : 'pkg-storage-issue')}">{Context::getLang('pkg_' . $operation)}</button>
 	</div>
 	<a cond="$pkg['dependency_issues'] || $pkg['local']['storage_issue']" class="x_btn" href="{getUrl('', 'module', 'admin', 'act', 'dispAutoinstallAdminPackageDetail', 'pkg_id', $pkg['id'])}">{$lang->pkg_recheck}</a>
 </div>
