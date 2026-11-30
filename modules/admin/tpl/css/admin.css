@@ -495,7 +495,6 @@ margin-bottom: 10px;
 .x .x_form-horizontal .x_controls {
 	margin-left: 0;
 }
-;
 }
 /* Custom Styles */
 .x .section {
@@ -672,7 +671,6 @@ margin-bottom: 10px;
 	width: 90%;
 	margin-left: -45%;
 }
-;
 }
 @media all and (max-width: 450px) {
 
@@ -680,7 +678,6 @@ margin-bottom: 10px;
 	width: 90%;
 	margin-left: -45%;
 }
-;
 }
 .x_modal._common._nobody .x_modal-body,
 .x_modal._common._type_alert .x_modal-header,
@@ -689,7 +686,6 @@ margin-bottom: 10px;
 }
 .x_modal._common._type_alert .x_modal-body {
 	border-radius: 6px 6px 0 0;
-;
 }
 .x_modal._common._nobody .x_modal-footer {
 	border-top: 0;
@@ -716,7 +712,6 @@ margin-bottom: 10px;
 	float: none;
 	width: auto;
 }
-;
 }
 /* Image Sprite */
 .x a[target="_blank"]:after,
@@ -738,7 +733,6 @@ margin-bottom: 10px;
 	background-image: url(../img/glyphicons-halflings-white.png);
 	background-repeat: no-repeat;
 }
-;
 }
 /* Layout */
 .x>.skipNav {
@@ -848,7 +842,6 @@ margin-bottom: 10px;
 .x>.body.wide>.gnb {
 	width: auto;
 }
-;
 }
 /* Header */
 .x>.header>h1 {
@@ -935,14 +928,12 @@ margin-bottom: 10px;
 .x>.header>.site {
 	margin-top: 0;
 }
-;
 }
 @media all and (max-width: 800px) {
 
 .x>.header>.account {
 	margin-top: 0;
 }
-;
 }
 /* Footer */
 .x>.footer {
@@ -1137,7 +1128,6 @@ margin-bottom: 10px;
 	left: 50%;
 	margin: -7px 0 0 -7px;
 }
-;
 }
 	/* li */
 .x>.body>.gnb>ul>li {
@@ -1534,7 +1524,6 @@ margin-bottom: 10px;
 	float: none !important;
 	width: auto;
 }
-;
 }
 .x .g11n>.x_add-on {
 	font-size: 0;
