@@ -112,6 +112,9 @@ foreach (array(null, new BaseObject(-1, 'missing'), new stdClass()) as $componen
 }
 $component_model->component = new AdvisoryComponent();
 check($editor_controller->transComponent('<div editor_component="known" custom_value="safe">TEST</div>') === '<p>safe</p>', 'Known editor components still render');
+$boundary_content = '<div data-editor_component="known" custom_value="safe">TEST</div>';
+check(Purifier::_searchEditComponent($boundary_content) === array(), 'Component detection requires an exact attribute name');
+check($editor_controller->transComponent($boundary_content) === $boundary_content, 'Component rendering requires an exact attribute name');
 
 // Autosave authorization, identity, and file restoration (RVE-2026-33).
 function escape($value, $double = true) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8', $double); }
