@@ -1,0 +1,62 @@
+name: Sync release news to news.xnaru.c01.kr
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      RELEASE_NEWS_DEPLOY_TOKEN:
+        required: true
+  workflow_run:
+    workflows: ["Update release news"]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: sync-xnaru-news-origin
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Pages or the homepage refresh can fail after the feed commit was pushed.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Request a sync of the release-news branch
+        env:
+          DEPLOY_TOKEN: ${{ secrets.RELEASE_NEWS_DEPLOY_TOKEN }}
+        run: |
+          set -eu
+          : "${DEPLOY_TOKEN:?Missing release news deployment credential}"
+          status=$(curl --silent --show-error --fail --retry 3 --connect-timeout 5 --max-time 15 \
+            --user "github-actions:$DEPLOY_TOKEN" --request POST --output /dev/null --write-out '%{http_code}' \
+            https://news.xnaru.c01.kr/refresh)
+          test "$status" = 202
+
+      - name: Verify both public XML files against the current branch
+        run: |
+          set -eu
+          for attempt in {1..12}; do
+            rev=$(git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/release-news | cut -f1)
+            if [[ "$rev" =~ ^[0-9a-f]{40}$ ]]; then
+              match=true
+              for feed in release.xml xnaru.xml; do
+                if ! curl -fsS --connect-timeout 5 --max-time 10 -o "$RUNNER_TEMP/expected.xml" \
+                    "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$rev/$feed" ||
+                   ! curl -fsS --connect-timeout 5 --max-time 10 -o "$RUNNER_TEMP/served.xml" \
+                    "https://news.xnaru.c01.kr/$feed" ||
+                   ! cmp -s "$RUNNER_TEMP/expected.xml" "$RUNNER_TEMP/served.xml"; then
+                  match=false
+                  break
+                fi
+              done
+              if "$match"; then
+                echo "Verified release.xml and xnaru.xml at $rev."
+                exit 0
+              fi
+            fi
+            sleep 5
+          done
+          echo "::error::The public release feeds do not match the release-news branch."
+          exit 1
