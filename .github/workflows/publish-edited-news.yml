@@ -1,0 +1,16 @@
+name: Publish edited release feeds
+on:
+  push:
+    branches: [release-news]
+    paths:
+      - release.xml
+      - xnaru.xml
+      - .github/workflows/publish-edited-news.yml
+
+permissions: {}
+
+jobs:
+  publish:
+    uses: YJSoft/xe-core/.github/workflows/sync-release-news.yml@master
+    secrets:
+      RELEASE_NEWS_DEPLOY_TOKEN: ${{ secrets.RELEASE_NEWS_DEPLOY_TOKEN }}
