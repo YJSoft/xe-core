@@ -46,6 +46,10 @@ module.exports = function(grunt) {
 			}
 		},
 		uglify: {
+			options: {
+				// Keep the generated bundles compatible with ES5 browsers.
+				compress: { arrows: false }
+			},
 			'common-js': {
 				options: {
 					banner: banner_xe_js
@@ -126,6 +130,10 @@ module.exports = function(grunt) {
 			},
 		},
 		cssmin: {
+			options: {
+				compatibility: 'ie7',
+				rebase: true
+			},
 			'common': {
 				files: {
 					'common/css/xe.min.css': ['common/css/xe.css'],
@@ -157,6 +165,10 @@ module.exports = function(grunt) {
 				}
 			},
 			'layout': {
+				options: {
+					// The layout loads its web fonts in the browser.
+					inline: ['none']
+				},
 				files: {
 					'layouts/xedition/css/layout.min.css': ['layouts/xedition/css/layout.css'],
 					'layouts/xedition/css/webfont.min.css': ['layouts/xedition/css/webfont.css'],
@@ -332,7 +344,18 @@ module.exports = function(grunt) {
 	grunt.loadNpmTasks('grunt-contrib-uglify');
 	grunt.loadNpmTasks('grunt-contrib-csslint');
 	grunt.loadNpmTasks('grunt-contrib-cssmin');
-	grunt.loadNpmTasks('grunt-phplint');
+	grunt.registerMultiTask('phplint', 'Check PHP syntax', function() {
+		var php = this.options().phpCmd;
+		var files = this.filesSrc;
+		var spawnSync = require('child_process').spawnSync;
+		files.forEach(function(file) {
+			var result = spawnSync(php, ['-l', file], { encoding: 'utf8' });
+			if (result.status !== 0) {
+				grunt.fail.warn(result.error || result.stderr || result.stdout);
+			}
+		});
+		grunt.log.ok(files.length + ' PHP files checked.');
+	});
 
 	grunt.registerTask('default', ['jshint', 'csslint']);
 	grunt.registerTask('lint', ['jshint', 'csslint', 'phplint']);
