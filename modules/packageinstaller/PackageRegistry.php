@@ -25,7 +25,7 @@ class PackageRegistry
 		'layout' => ' default user_layout xedition ',
 		'mobile_layout' => ' default simplegray colorcode ',
 	);
-	const BASE = 'https://yjsoft.github.io/xe-package-registry/v1/';
+	const BASE = 'https://dl.xnaru.c01.kr/v1/';
 	const SCHEMA = 6;
 	const LEGACY_SCHEMA = 5;
 	private static $catalogs = array();
