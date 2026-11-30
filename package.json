@@ -11,6 +11,7 @@
     "url": "https://github.com/xpressengine/xe-core/issues"
   },
   "devDependencies": {
+    "clean-css": "^5.3.3",
     "gh-pages": "^6.3.0",
     "grunt": "^1.6.3",
     "grunt-contrib-clean": "^2.0.1",

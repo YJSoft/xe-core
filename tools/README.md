@@ -12,7 +12,7 @@ npm ci
 ```
 
 ## Build
-build 수행 전 Minified 파일이 갱신되도록 패키징 하려는 브랜치에서 아래 Task 중 `npm exec -- grunt minify`를 반드시 먼저 수행하도록 한다.
+`master`와 `stable-1.11`에 Grunt 압축 입력이나 빌드 설정을 푸시하면 GitHub Actions가 산출물을 갱신한다. 변경된 산출물은 같은 브랜치에 `MINIFY`라는 별도 커밋으로 올라온다. 릴리스 태그를 만들 때는 해당 작업이 끝난 브랜치의 최신 커밋을 사용한다.
 
 build 명령으로 zip, tgz 포맷으로 패키징을 수행하며 지정한 대상의 변경된 파일만을 묶은 changed 파일을 함께 생성한다.
 
