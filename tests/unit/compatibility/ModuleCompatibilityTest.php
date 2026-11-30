@@ -4,6 +4,39 @@ require_once _XE_PATH_ . 'tests/_support/CompatibilityTestCase.php';
 /** @group compatibility */
 class ModuleCompatibilityTest extends CompatibilityTestCase
 {
+	public function testMemberGroupsAreFetchedOnceForTheRequestedSite()
+	{
+		$db = $this->useQueryFixture();
+		$GLOBALS['__ModuleConfig__'][0]['member'] = new stdClass();
+		$model = new memberModel();
+		$this->assertSame(array(), $model->getMembersGroups(array(), 42));
+		$this->assertSame(array(), $db->queries);
+		$db->responses['member.getMembersGroups'] = array(
+			(object)array('member_srl' => 7, 'title' => 'Members'),
+			(object)array('member_srl' => 7, 'title' => 'Editors'),
+			(object)array('member_srl' => 9, 'title' => 'Members'),
+		);
+		$this->assertSame(array(7 => array('Members', 'Editors'), 9 => array('Members')), $model->getMembersGroups(array(7, 9), 42));
+		$this->assertCount(1, $db->queries);
+		$this->assertSame(42, $db->queries[0][1]->site_srl);
+		$this->assertSame('7,9', $db->queries[0][1]->member_srls);
+	}
+
+	public function testSkinSettingsRenderWithAndWithoutOptionalFields()
+	{
+		$skin = (object)array('title' => 'Mobile test skin', 'date' => '20261130');
+		Context::set('skin_info', $skin, false);
+		Context::set('mode', 'M', false);
+		Context::set('module_info', (object)array('module_srl' => 42), false);
+		$template = TemplateHandler::getInstance();
+		$html = $template->compile('modules/module/tpl', 'skin_config');
+		$this->assertNotFalse(strpos($html, 'Mobile test skin'));
+		$this->assertFalse(strpos($html, 'name="skin_option"'));
+		$skin->extra_vars = array((object)array('name' => 'skin_option', 'type' => 'text', 'value' => 'Sample', 'title' => 'Optional field'));
+		$html = $template->compile('modules/module/tpl', 'skin_config');
+		$this->assertNotFalse(strpos($html, 'name="skin_option"'));
+	}
+
 	public static function returnUrlParameters()
 	{
 		return array(
