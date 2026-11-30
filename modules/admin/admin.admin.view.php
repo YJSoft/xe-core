@@ -210,7 +210,7 @@ class adminAdminView extends admin
 
 		// Retrieve recent news and set them into context,
 		// move from index method, because use in admin footer
-		$newest_news_url = "https://yjsoft.github.io/xe-core/release.xml";
+		$newest_news_url = "https://news.xnaru.c01.kr/release.xml";
 		$cache_file = sprintf("%sfiles/cache/newest_news.%s.cache.php", _XE_PATH_, _XE_LOCATION_);
 		if(!file_exists($cache_file) || filemtime($cache_file) + 60 * 60 < $_SERVER['REQUEST_TIME'])
 		{
