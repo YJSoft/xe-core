@@ -1,5 +1,16 @@
 <?php
 
+class PackageStorageException extends RuntimeException
+{
+	public $path;
+
+	public function __construct($issue)
+	{
+		parent::__construct($issue['error']);
+		$this->path = $issue['path'];
+	}
+}
+
 class PackageStorage
 {
 	public $base;

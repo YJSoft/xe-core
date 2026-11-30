@@ -8,19 +8,31 @@
 	<tr><th scope="row">{$lang->pkg_license}</th><td>{$pkg['license']}</td></tr>
 	<tr cond="!empty($pkg['notes'])"><th scope="row">{$lang->pkg_release_notes}</th><td>{$pkg['notes']}</td></tr>
 	<tr cond="$pkg['dependencies']"><th scope="row">{$lang->pkg_requires}</th><td><ul>
-		<li loop="$pkg['dependencies'] => $dep_id, $dep"><a href="{getUrl('', 'module', 'admin', 'act', 'dispAutoinstallAdminPackageDetail', 'pkg_id', $dep_id)}">{$dep['title']}</a> · {Context::getLang('pkg_dep_' . $dep['step'])}</li>
+		<li loop="$pkg['dependencies'] => $dep_id, $dep">
+			<a href="{getUrl('', 'module', 'admin', 'act', 'dispAutoinstallAdminPackageDetail', 'pkg_id', $dep_id)}">{$dep['title']}</a> ·
+			{Context::getLang($dep['storage_issue'] && $dep['storage_issue']['error'] === 'pkg_storage_target_write' ? 'pkg_dep_write' : 'pkg_dep_' . $dep['step'])}
+		</li>
 	</ul></td></tr>
 </tbody></table>
 <div class="buttons">
 	<p cond="$pkg['download_url']"><a href="{$pkg['download_url']}">{$lang->pkg_download_zip}</a></p>
 	<p cond="!empty($pkg['withdrawn'])" class="message error">{$lang->pkg_withdrawn}</p>
 	<p cond="!$pkg['online']" class="message error">{$lang->pkg_registry_error}</p>
-	<div cond="$pkg['local']['storage_issue']" class="message error">
+	<div cond="$pkg['local']['storage_issue']" id="pkg-storage-issue" class="message error">
 		<p>{Context::getLang($pkg['local']['storage_issue']['error'])} <code>{$pkg['local']['storage_issue']['path']}</code></p>
 		<a href="{getUrl('', 'module', 'admin', 'act', 'dispPackageinstallerAdminStorage')}">{$lang->pkg_storage_settings}</a>
 	</div>
+	<div cond="$pkg['dependency_issues']" id="pkg-dependency-issues" class="message error">
+		<p><strong>{$lang->pkg_dependency_issues}</strong></p>
+		<block loop="$pkg['dependency_issues'] => $reason, $paths">
+			<p>{Context::getLang($reason)}</p>
+			<ul>
+				<li loop="$paths => $path, $titles"><code cond="$path !== ''">{$path}</code> {implode(', ', $titles)}</li>
+			</ul>
+		</block>
+	</div>
 	<p cond="$pkg['online'] && empty($pkg['withdrawn']) && !$pkg['local']['download']" class="message">{$lang->pkg_requirements}</p>
-	<div class="pkg-actions" cond="$pkg['local']['actions'] && $pkg_token">
+	<div class="pkg-actions" cond="$pkg_token && ($pkg['local']['actions'] || $pkg['local']['blocked_actions'])">
 		<form loop="$pkg['local']['actions'] => $operation" class="pkg-action" method="post" action="./">
 			<input type="hidden" name="module" value="packageinstaller" /><input type="hidden" name="act" value="procPackageinstallerAdminApply" />
 			<input type="hidden" name="pkg_id" value="{$pkg['id']}" /><input type="hidden" name="pkg_revision" value="{$pkg['revision']}" />
@@ -28,7 +40,9 @@
 			<input type="hidden" name="pkg_action" value="{$operation}" />
 			<button type="submit" class="x_btn"|cond="$operation === 'remove'" class="x_btn x_btn-primary"|cond="$operation !== 'remove'">{Context::getLang('pkg_' . $operation)}</button>
 		</form>
+		<button loop="$pkg['local']['blocked_actions'] => $operation" type="button" class="x_btn x_btn-primary" disabled="disabled" aria-describedby="{$pkg['dependency_issues'] ? 'pkg-dependency-issues' : 'pkg-storage-issue'}">{Context::getLang('pkg_' . $operation)}</button>
 	</div>
+	<a cond="$pkg['dependency_issues'] || $pkg['local']['storage_issue']" class="x_btn" href="{getUrl('', 'module', 'admin', 'act', 'dispAutoinstallAdminPackageDetail', 'pkg_id', $pkg['id'])}">{$lang->pkg_recheck}</a>
 </div>
 <details cond="$pkg['local']['differences']"><summary>{$lang->pkg_changed_files} ({count($pkg['local']['differences'])})</summary>
 	<ul><li loop="$pkg['local']['differences'] => $changed_path"><code>{$changed_path}</code></li></ul>

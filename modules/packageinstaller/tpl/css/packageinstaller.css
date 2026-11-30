@@ -66,6 +66,7 @@
 	.x .pkg-badge { margin-left: 0; }
 }
 .x .pkg-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.x #pkg-dependency-issues code { white-space: normal; overflow-wrap: anywhere; }
 .x .pkg-feedback:not(:empty) { padding: 10px 12px; margin-bottom: 12px; border-left: 3px solid #447b78; background: #f0f6f5; }
 .x .pkg-feedback.error { border-color: #ae5947; background: #fcf3ef; }
 .x .pkg-recheck { margin-bottom: 12px; }

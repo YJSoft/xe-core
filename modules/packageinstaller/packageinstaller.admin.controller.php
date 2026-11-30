@@ -71,15 +71,16 @@ class packageinstallerAdminController extends packageinstaller
 		catch(RuntimeException $e)
 		{
 			$this->setError(-1);
-			$message = $e->getMessage();
+			$message = Context::getLang($e->getMessage());
+			if($e instanceof PackageStorageException) $message .= ' ' . $e->path;
 			if(!empty($manager->failedDependency))
 			{
 				$dep = $manager->failedDependency;
 				$title = isset($catalog[$dep]) ? $catalog[$dep]['title'] : $dep;
-				$message = sprintf(Context::getLang('pkg_dependency_failed'), $title, Context::getLang($message));
+				$message = sprintf(Context::getLang('pkg_dependency_failed'), $title, $message);
 			}
 			if(!empty($manager->installedDependencies))
-				$message = Context::getLang($message) . ' ' . Context::getLang('pkg_dependency_retry');
+				$message .= ' ' . Context::getLang('pkg_dependency_retry');
 			$this->setMessage($message);
 		}
 

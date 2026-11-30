@@ -85,11 +85,11 @@ class PackageManager
 		$compatible = version_compare(PHP_VERSION, $p['php'], '>=') && version_compare(__XE_VERSION__, $p['core'], '>=');
 		$download = $compatible && $p['online'] && !empty($p['available']) && function_exists('curl_init') && class_exists('ZipArchive');
 		$actions = array();
-		if($available && $pending) $actions[] = 'recover';
-		elseif($available && $status !== 'modified')
+		if($pending) $actions[] = 'recover';
+		elseif($status !== 'modified')
 		{
 			if($download && $current !== $p['tree'] && (!$known || version_compare($p['version'], $known['version'], '>='))) $actions[] = $current === null ? 'install' : 'update';
-			if(!$active && $p['online'] && !empty($p['available']) && $current === $p['tree']) $actions[] = 'adopt';
+			if($available && !$active && $p['online'] && !empty($p['available']) && $current === $p['tree']) $actions[] = 'adopt';
 			if($active && $known) $actions[] = 'remove';
 			// Only offer explicit restore to the currently approved release.
 			if($p['online'] && isset($state['previous']['tree'], $p['approved'][$state['previous']['tree']])
@@ -98,7 +98,8 @@ class PackageManager
 		return array('status' => $status, 'version' => $known ? $known['version'] : '',
 			'approved_install' => !$pending && !$changed && $known && isset($p['approved'])
 				&& (isset($p['approved'][$current]) || (isset($p['upgrade_from'][$current]) && in_array($p['upgrade_from'][$current], $p['approved'], true))),
-			'actions' => $actions, 'storage' => $available, 'storage_issue' => $issue, 'download' => $download,
+			'actions' => $available ? $actions : array(), 'blocked_actions' => $available ? array() : $actions,
+			'storage' => $available, 'storage_issue' => $issue, 'download' => $download,
 			'differences' => $differences, 'history' => isset($state['history']) ? array_reverse($state['history']) : array());
 	}
 
@@ -207,9 +208,36 @@ class PackageManager
 			if($info['approved_install']) $step = 'ready';
 			elseif(in_array('install', $info['actions'], true)) $step = 'install';
 			elseif(in_array('update', $info['actions'], true)) $step = 'update';
-			$plan[$id] = array('title' => $catalog[$id]['title'], 'step' => $step);
+			$plan[$id] = array('title' => $catalog[$id]['title'], 'step' => $step,
+				'storage_issue' => $step === 'blocked' ? $info['storage_issue'] : null);
 		}
 		return $plan;
+	}
+
+	/** Describe executable actions and the requirements that an administrator must resolve. */
+	public function inspectWithDependencies()
+	{
+		$local = $this->inspect();
+		$dependencies = $this->dependencyPlan();
+		$issues = array();
+		$needed = false;
+		foreach($dependencies as $dependency)
+		{
+			if($dependency['step'] !== 'ready') $needed = true;
+			if($dependency['step'] !== 'blocked') continue;
+			$issue = $dependency['storage_issue'];
+			$reason = $issue ? $issue['error'] : 'pkg_dependency_blocked';
+			$path = $issue ? $issue['path'] : '';
+			$issues[$reason][$path][] = $dependency['title'];
+		}
+		if($needed && $local['approved_install'] && $this->package['online']) $local['actions'][] = 'dependencies';
+		if($issues)
+		{
+			$blocked = array_intersect($local['actions'], array('install', 'update', 'restore', 'adopt', 'dependencies'));
+			$local['blocked_actions'] = array_merge($local['blocked_actions'], $blocked);
+			$local['actions'] = array_values(array_diff($local['actions'], $blocked));
+		}
+		return array('local' => $local, 'dependencies' => $dependencies, 'dependency_issues' => $issues);
 	}
 
 	public function apply($action)
@@ -225,7 +253,11 @@ class PackageManager
 		{
 			if(!$info['approved_install'] || empty($this->package['requires'])) throw new RuntimeException('pkg_conflict');
 		}
-		elseif(!in_array($action, $info['actions'], true)) throw new RuntimeException('pkg_conflict');
+		elseif(!in_array($action, $info['actions'], true))
+		{
+			if(in_array($action, $info['blocked_actions'], true)) throw new PackageStorageException($info['storage_issue']);
+			throw new RuntimeException('pkg_conflict');
+		}
 
 		$plan = $this->dependencyPlan();
 		foreach($plan as $dep => $item)
@@ -233,6 +265,7 @@ class PackageManager
 			if($item['step'] === 'blocked')
 			{
 				$this->failedDependency = $dep;
+				if($item['storage_issue']) throw new PackageStorageException($item['storage_issue']);
 				throw new RuntimeException('pkg_dependency_blocked');
 			}
 		}
@@ -252,13 +285,14 @@ class PackageManager
 	{
 		if(!in_array($action, array('install', 'update', 'adopt', 'remove', 'restore', 'recover'), true)) throw new RuntimeException('msg_invalid_request');
 		$issue = $this->storage->check($this->parentDirectory, $this->package['id']);
-		if($issue) throw new RuntimeException($issue['error']);
+		if($issue) throw new PackageStorageException($issue);
 		foreach(array($this->store, $this->work) as $dir)
 		{
-			if(!is_dir($dir) && !@mkdir($dir, 0700) && !is_dir($dir)) throw new RuntimeException('pkg_storage_mkdir');
+			if(!is_dir($dir) && !@mkdir($dir, 0700) && !is_dir($dir))
+				throw new PackageStorageException(array('error' => 'pkg_storage_mkdir', 'path' => $dir));
 		}
 		$issue = $this->storage->check($this->parentDirectory, $this->package['id']);
-		if($issue) throw new RuntimeException($issue['error']);
+		if($issue) throw new PackageStorageException($issue);
 		$lock = @fopen($this->work . '/lock', 'c');
 		if(!$lock || !flock($lock, LOCK_EX | LOCK_NB)) throw new RuntimeException('pkg_busy');
 		try

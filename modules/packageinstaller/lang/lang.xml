@@ -137,8 +137,8 @@
 		<value xml:lang="en">Ask your host to check that this installation path exists and is a directory without symlinks.</value>
 	</item>
 	<item name="pkg_storage_target_write">
-		<value xml:lang="ko">PHP가 자료를 설치할 폴더에 쓸 수 없습니다. 호스팅 업체나 서버 관리자에게 다음 폴더에 PHP 실행 계정의 쓰기 권한을 요청하세요.</value>
-		<value xml:lang="en">Ask your host to grant the PHP account write access to this installation directory.</value>
+		<value xml:lang="ko">PHP 실행 계정이 다음 폴더에 파일을 만들 수 없습니다. 호스팅 업체나 서버 관리자에게 쓰기 권한을 요청하세요. 리눅스에서는 폴더 접근 권한(x)도 필요합니다.</value>
+		<value xml:lang="en">PHP cannot create files in the directories shown. Ask your host to grant the PHP account write access and, on Unix, directory search permission (x).</value>
 	</item>
 	<item name="pkg_storage_device">
 		<value xml:lang="ko">작업 폴더와 설치 폴더의 디스크가 다릅니다. 호스팅 업체에 다음 설치 경로와 같은 파일시스템에 비공개 폴더를 마련해 달라고 요청하고, 그 경로를 보관 위치로 입력하세요.</value>
@@ -245,6 +245,8 @@
 	<item name="pkg_dep_install"><value xml:lang="ko">함께 설치</value><value xml:lang="en">Will install</value></item>
 	<item name="pkg_dep_update"><value xml:lang="ko">함께 업데이트</value><value xml:lang="en">Will update</value></item>
 	<item name="pkg_dep_blocked"><value xml:lang="ko">설치 상태 확인 필요</value><value xml:lang="en">Needs attention</value></item>
+	<item name="pkg_dep_write"><value xml:lang="ko">설치 폴더 쓰기 권한 필요</value><value xml:lang="en">Installation folder needs write access</value></item>
+	<item name="pkg_dependency_issues"><value xml:lang="ko">설치를 막는 필수 자료와 원인</value><value xml:lang="en">Required packages blocking installation</value></item>
 	<item name="pkg_dependency_invalid"><value xml:lang="ko">자료실의 필수 자료 목록이 올바르지 않습니다.</value><value xml:lang="en">Invalid package dependency graph.</value></item>
 	<item name="pkg_dependency_blocked"><value xml:lang="ko">필수 자료의 상세페이지에서 로컬 변경이나 설치 조건을 확인해 주세요.</value><value xml:lang="en">Check the required package for local changes or unmet installation requirements.</value></item>
 	<item name="pkg_dependency_failed"><value xml:lang="ko">필수 자료 %s 처리 중 중단했습니다. %s</value><value xml:lang="en">Stopped while processing required package %s. %s</value></item>

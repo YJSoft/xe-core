@@ -54,6 +54,75 @@ class PackageInstallerTest extends CompatibilityTestCase
 		$this->assertSame(array('error' => 'pkg_storage_private', 'path' => $work), $storage->check($target, 'ncenterlite'));
 	}
 
+	public function testBlockedDependenciesShowTheirSharedPathsUntilWritable()
+	{
+		if(!function_exists('curl_init') || !class_exists('ZipArchive')) $this->markTestSkipped('Installation requires cURL and ZipArchive.');
+		$this->fixture('site/layouts/.keep', '');
+		$site = realpath($this->fixtureDir . 'site');
+		$_SERVER['DOCUMENT_ROOT'] = $site;
+		$widgets = $site . str_replace('/', DIRECTORY_SEPARATOR, '/widgets/content/skins');
+		$members = $site . str_replace('/', DIRECTORY_SEPARATOR, '/modules/member/skins');
+		$catalog = PackageRegistry::catalog($site);
+		$catalog['content_skin_second'] = array_merge($catalog['content_skin_simplestrap_sb'], array(
+			'id' => 'content_skin_second', 'title' => 'Second widget skin', 'source_path' => 'widgets/content/skins/second'));
+		$catalog['simplestrap']['requires'] = array('content_skin_simplestrap_sb', 'content_skin_second', 'member_skin_simplestrap');
+		foreach($catalog as &$row)
+		{
+			$row['online'] = $row['available'] = true;
+			$row['approved'] = array($row['tree'] => $row['version']);
+		}
+		unset($row);
+		$cache = new ReflectionProperty('PackageRegistry', 'catalogs');
+		$cache->setAccessible(true);
+		$original = $cache->getValue(null);
+		$cache->setValue(null, array_merge($original, array($site => $catalog)));
+		$manager = new PackageManager($site, 'simplestrap');
+		$missing = $manager->inspectWithDependencies();
+		mkdir($widgets, 0755, true);
+		mkdir($members, 0755, true);
+		chmod($widgets, 0555);
+		chmod($members, 0555);
+		clearstatcache();
+		$enforcesPermissions = !is_writable($widgets) && !is_writable($members);
+		$readOnly = $manager->inspectWithDependencies();
+		chmod($widgets, 0755);
+		chmod($members, 0755);
+		clearstatcache();
+		$writable = $manager->inspectWithDependencies();
+		$this->fixture('site/widgets/content/skins/second/local.txt', 'local changes');
+		$modified = $manager->inspectWithDependencies();
+		$cache->setValue(null, $original);
+
+		$paths = array($widgets => array($catalog['content_skin_simplestrap_sb']['title'], 'Second widget skin'),
+			$members => array($catalog['member_skin_simplestrap']['title']));
+		$this->assertSame(array('pkg_storage_target_path' => $paths), $missing['dependency_issues']);
+		$this->assertSame(array('install'), $missing['local']['blocked_actions']);
+		$this->assertSame(array(), $missing['local']['actions']);
+		if($enforcesPermissions) $this->assertSame(array('pkg_storage_target_write' => $paths), $readOnly['dependency_issues']);
+		$this->assertSame(array(), $writable['dependency_issues']);
+		$this->assertSame(array(), $writable['local']['blocked_actions']);
+		$this->assertSame(array('install'), $writable['local']['actions']);
+		$this->assertSame(array('pkg_dependency_blocked' => array('' => array('Second widget skin'))), $modified['dependency_issues']);
+
+		$package = $catalog['simplestrap'];
+		$package['install_path'] = PackageRegistry::installPath($package);
+		$package['download_url'] = '';
+		Context::set('pkg_token', 'test', false);
+		Context::setLang('pkg_install', 'Install files');
+		foreach(array($missing, $writable) as $state)
+		{
+			Context::set('pkg', array_merge($package, $state), false);
+			$panel = TemplateHandler::getInstance()->compile('modules/packageinstaller/tpl', '_package_state');
+			$dom = new DOMDocument();
+			@$dom->loadHTML($panel);
+			$xpath = new DOMXPath($dom);
+			$blocked = $state === $missing;
+			$this->assertSame($blocked ? 1 : 0, $xpath->query('//button[@disabled and contains(., "Install files")]')->length);
+			$this->assertSame($blocked ? 0 : 1, $xpath->query('//form[input[@name="pkg_action" and @value="install"]]//button[@type="submit"]')->length);
+			$this->assertSame($blocked ? 2 : 0, $xpath->query('//*[@id="pkg-dependency-issues"]//li[code]')->length);
+		}
+	}
+
 	public function testRecoveryRestoresPreviousDirectoryAfterInterruptedSwap()
 	{
 		$site = $this->fixtureDir . 'site';
