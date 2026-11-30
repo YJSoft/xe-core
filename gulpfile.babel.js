@@ -11,6 +11,6 @@ gulp.task('doxygen', ['doxygen-deploy'])
 gulp.task('doxygen-deploy', () => {
   return gulp.src('./doxygen/dist/**/*')
     .pipe(ghPages({
-      remoteUrl: 'git@github.com:xpressengine/xe-manual-api.git'
+      remoteUrl: process.env.XNARU_API_DOCS_REMOTE
     }))
 });

@@ -119,7 +119,7 @@ class MysqliCompatibilityTest extends CompatibilityTestCase
 		$connection = $db->master_db['resource'];
 		$table = $this->fixtureName;
 		// Temporary tables disappear when this test's connection closes.
-		// Match XE's UTF-8 tables even when the database default is latin1.
+		// Match Xnaru's UTF-8 tables even when the database default is latin1.
 		$this->executeFixtureSql($connection, 'CREATE TEMPORARY TABLE `' . $table . '` (body LONGTEXT) CHARACTER SET utf8 COLLATE utf8_general_ci');
 		$body = str_repeat('한글 <content> ', 5000);
 		$this->executeFixtureSql($connection, 'INSERT INTO `' . $table . '` VALUES (\'' . mysqli_real_escape_string($connection, $body) . '\')');

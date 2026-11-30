@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <layout version="0.2" type="faceoff">
-    <title xml:lang="ko">XE Face off 레이아웃</title>
-    <title xml:lang="vi">Giao diện XE FaceOff</title>
-    <title xml:lang="zh-CN">XE Face off官方布局</title>
-    <title xml:lang="zh-TW">XE Face off 版面</title>
-    <title xml:lang="jp">XE Face offレイアウト</title>
-    <title xml:lang="tr">XE Face off Yerleşim Düzeni</title>
-    <description xml:lang="ko">XE FaceOff 레이아웃입니다.</description>
-    <description xml:lang="vi">Giao diện của XE FaceOff.</description>
-    <description xml:lang="zh-CN">XE Face off官方布局。</description>
-    <description xml:lang="zh-TW">XE FaceOff版面</description>
-    <description xml:lang="jp">XE FaceOffレイアウトです。</description>
-    <description xml:lang="tr">XE FaceOff Yerleşim Düzeni</description>
+    <title xml:lang="ko">엑스나루 Face off 레이아웃</title>
+    <title xml:lang="vi">Giao diện Xnaru FaceOff</title>
+    <title xml:lang="zh-CN">Xnaru Face off官方布局</title>
+    <title xml:lang="zh-TW">Xnaru Face off 版面</title>
+    <title xml:lang="jp">Xnaru Face offレイアウト</title>
+    <title xml:lang="tr">Xnaru Face off Yerleşim Düzeni</title>
+    <description xml:lang="ko">엑스나루 FaceOff 레이아웃입니다.</description>
+    <description xml:lang="vi">Giao diện của Xnaru FaceOff.</description>
+    <description xml:lang="zh-CN">Xnaru Face off官方布局。</description>
+    <description xml:lang="zh-TW">Xnaru FaceOff版面</description>
+    <description xml:lang="jp">Xnaru FaceOffレイアウトです。</description>
+    <description xml:lang="tr">Xnaru FaceOff Yerleşim Düzeni</description>
     <version>1.7</version>
     <date>2013-11-27</date>
     <author email_address="developers@xpressengine.com" link="https://www.xehub.io">

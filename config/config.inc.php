@@ -22,9 +22,10 @@ if(!defined('__XE__'))
 }
 
 /**
- * Display XE's full version.
+ * Display Xnaru's full version.
  */
 define('__XE_VERSION__', '1.12.0-beta.1');
+define('__XNARU_VERSION__', __XE_VERSION__);
 define('__XE_VERSION_ALPHA__', (stripos(__XE_VERSION__, 'alpha') !== false));
 define('__XE_VERSION_BETA__', (stripos(__XE_VERSION__, 'beta') !== false));
 define('__XE_VERSION_RC__', (stripos(__XE_VERSION__, 'rc') !== false));
@@ -40,7 +41,7 @@ define('__ZBXE__', __XE__);
 define('__ZBXE_VERSION__', __XE_VERSION__);
 
 /**
- * Base path of the XE installation
+ * Base path of the Xnaru installation
  */
 define('_XE_PATH_', str_replace('config/config.inc.php', '', str_replace('\\', '/', __FILE__)));
 
@@ -67,7 +68,7 @@ else
 	/**
 	 * Location site
 	 */
-	define('_XE_LOCATION_SITE_', 'https://xe1.xpressengine.com/');
+	define('_XE_LOCATION_SITE_', 'https://xnaru.c01.kr/');
 
 	/**
 	 * Download server
@@ -279,7 +280,7 @@ if(!defined('__ERROR_LOG__'))
 if(!defined('__DISABLE_DEFAULT_CSS__'))
 {
 	/**
-	 * XE의 기본 CSS 스타일을 로드하지 않도록 합니다.
+	 * Xnaru의 기본 CSS 스타일을 로드하지 않도록 합니다.
 	 *
 	 * CSS 적용이 해제됨에 따라 버튼, 팝업 메뉴 및 일부 중요 메시지 등이 표시되지 않을 수 있습니다.
 	 * common/css/xe.css
@@ -296,7 +297,7 @@ if(!defined('__AUTO_OPCACHE_INVALIDATE__'))
 	/**
 	 * 업데이트 시 주요 파일의 OPcache를 자동 초기화 옵션
 	 *
-	 * XE 버전이 변경될 때 주요 class 파일에 대하여
+	 * Xnaru 버전이 변경될 때 주요 class 파일에 대하여
 	 * OPcache를 자동으로 제거할 것인지에 대한 옵션
 	 *
 	 * 0: 사용하지 않음

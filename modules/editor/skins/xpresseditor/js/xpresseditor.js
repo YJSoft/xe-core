@@ -5868,7 +5868,7 @@ function editorStart_xe(editor_sequence, primary_key, content_key, editor_height
 	var content = form[content_key].value;
 	if(xFF && !content) content = '<br />';
 
-	// src, href, url의 XE 상대경로를 http로 시작하는 full path로 변경
+	// src, href, url의 Xnaru 상대경로를 http로 시작하는 full path로 변경
 	content = editorReplacePath(content);
 
 	form[content_key].value = content;
@@ -6030,7 +6030,7 @@ function editorGetIframe(srl) {
 }
 
 function editorReplaceHTML(iframe_obj, content) {
-	// src, href, url의 XE 상대경로를 http로 시작하는 full path로 변경
+	// src, href, url의 Xnaru 상대경로를 http로 시작하는 full path로 변경
 	content = editorReplacePath(content);
 
 	var srl = parseInt(iframe_obj.id.replace(/^.*_/,''),10);
@@ -6038,7 +6038,7 @@ function editorReplaceHTML(iframe_obj, content) {
 }
 
 function editorReplacePath(content) {
-	// 태그 내 src, href, url의 XE 상대경로를 http로 시작하는 full path로 변경
+	// 태그 내 src, href, url의 Xnaru 상대경로를 http로 시작하는 full path로 변경
 	content = content.replace(/\<([^\>\<]*)(src=|href=|url\()("|\')*([^"\'\)]+)("|\'|\))*(\s|>)*/ig, function(m0,m1,m2,m3,m4,m5,m6) {
 		if(m2=="url(") { m3=''; m5=')'; } else { if(typeof(m3)=='undefined') m3 = '"'; if(typeof(m5)=='undefined') m5 = '"'; if(typeof(m6)=='undefined') m6 = ''; }
 		var val = jQuery.trim(m4).replace(/^\.\//,'');

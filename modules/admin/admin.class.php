@@ -162,7 +162,7 @@ class admin extends ModuleObject
 	}
 
 	/**
-	 * Regenerate xe admin default menu
+	 * Regenerate the default Xnaru admin menu
 	 * @return void
 	 */
 	public function createXeAdminMenu()

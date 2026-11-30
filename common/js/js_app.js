@@ -1,7 +1,7 @@
 /**
  * @file js_app.js
  * @author XEHub (developers@xpressengine.com)
- * @brief XE JavaScript Application Framework (JAF)
+ * @brief Xnaru JavaScript Application Framework (JAF)
  * @namespace xe
  * @update 20100701
  */

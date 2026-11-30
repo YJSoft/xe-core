@@ -111,7 +111,7 @@ class DBMysql_innodb extends DBMysql
 	{
 		if(!$connection)
 		{
-			exit('XE cannot handle DB connection.');
+			exit('Xnaru cannot handle DB connection.');
 		}
 		// Run the query statement
 		$result = @mysql_query($query, $connection);

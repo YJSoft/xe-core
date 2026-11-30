@@ -87,7 +87,7 @@ $.fn.uploader = function(opts) {
 	return u;
 };
 
-// Shortcut function in XE
+// Shortcut function in Xnaru
 xe.createUploader = function(browseButton, opts) {
 	var u = new Uploader(browseButton, opts);
 	if (u) xe.registerApp(u);

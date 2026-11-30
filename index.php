@@ -7,15 +7,15 @@ ini_set('display_errors', 1);
  * @author XEHub (developers@xpressengine.com)
  * @brief Start page
  *
- * @mainpage XpressEngine
+ * @mainpage Xnaru
  * @section intro introduction
  *
- * "XpressEngine (XE)" is an opensource and being developed in the opensource project.\n
+ * Xnaru is an open-source content management system.\n
  * For more information, please see the link below.
- * - Official website: http://www.xpressengine.com
- * - Offcial Repository: https://github.com/xpressengine/xe-core
+ * - Official website: https://xnaru.c01.kr/
+ * - Official repository: https://github.com/YJSoft/xe-core
  * \n
- * YJSoft XE Fork is free software distributed under the GNU General Public
+ * Xnaru is free software distributed under the GNU General Public
  * License, version 2 or (at your option) any later version.
  * See LICENSE for the full terms and warranty disclaimer.
  *

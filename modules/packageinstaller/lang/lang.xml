@@ -145,8 +145,8 @@
 		<value xml:lang="en">Ask your host for a private directory on the same filesystem as the installation path shown here. Enter that directory as the storage location.</value>
 	</item>
 	<item name="pkg_storage_config_error">
-		<value xml:lang="ko">작업 폴더 설정 파일을 읽거나 쓸 수 없습니다. 서버 관리자에게 XE의 files/config 폴더와 기존 설정 파일을 PHP가 읽고 쓸 수 있는지 확인해 달라고 요청하세요.</value>
-		<value xml:lang="en">Ask your host to check that PHP can read and write the XE files/config directory and its storage settings file.</value>
+		<value xml:lang="ko">작업 폴더 설정 파일을 읽거나 쓸 수 없습니다. 서버 관리자에게 엑스나루의 files/config 폴더와 기존 설정 파일을 PHP가 읽고 쓸 수 있는지 확인해 달라고 요청하세요.</value>
+		<value xml:lang="en">Ask your host to check that PHP can read and write the Xnaru files/config directory and its storage settings file.</value>
 	</item>
 	<item name="pkg_storage_busy">
 		<value xml:lang="ko">쉬운설치에서 다른 작업을 진행 중입니다. 작업이 끝난 뒤 다시 시도하세요.</value>
@@ -169,8 +169,8 @@
 		<value xml:lang="en">There is not enough space to extract the package. Free space on the disk containing the work folder and retry.</value>
 	</item>
 	<item name="pkg_requirements">
-		<value xml:lang="ko"><![CDATA[다운로드 설치에는 표시된 PHP 및 XE 버전과 PHP cURL·ZIP 확장이 필요합니다.]]></value>
-		<value xml:lang="en"><![CDATA[Downloads require compatible PHP and XE versions and the PHP cURL and ZIP extensions.]]></value>
+		<value xml:lang="ko"><![CDATA[다운로드 설치에는 표시된 PHP 및 엑스나루 버전과 PHP cURL·ZIP 확장이 필요합니다.]]></value>
+		<value xml:lang="en"><![CDATA[Downloads require compatible PHP and Xnaru versions and the PHP cURL and ZIP extensions.]]></value>
 	</item>
 	<item name="pkg_busy">
 		<value xml:lang="ko"><![CDATA[이 자료의 다른 작업이 진행 중입니다.]]></value>

@@ -59,11 +59,11 @@ describe('AutoLink functionality', {
 	},
 	"#test9 - don't include parenthesis" : function() {
 		value_of( $('#test9 a').length ).should_be(1);
-		value_of( $('#test9 a').attr('href') ).should_be('http://xpressengine.com');
+		value_of( $('#test9 a').attr('href') ).should_be('http://example.org');
 	},
 	"#test10 - include tild" : function() {
 		value_of( $('#test10 a').length ).should_be(1);
-		value_of( $('#test10 a').attr('href') ).should_be('http://www.xpressengine.com:8000/~user/?mid=def');
+		value_of( $('#test10 a').attr('href') ).should_be('http://www.example.org:8000/~user/?mid=def');
 	}
 });
 
@@ -98,15 +98,15 @@ describe('Autolink trigger', {
 			<a href="http://mygony.com" target="_self">http://mygony.com</a>
 			Sayonara~
 		</div>
-		IP Test http://119.205.243.46 and MMS Link mms://xpressengine.com/a.wmv
+		IP Test http://119.205.243.46 and MMS Link mms://example.org/a.wmv
 		http://localhost/some/path/file.ext
 		Is it OK?</p>
-		<p>mms://xpressengine.com/a.wmv</p>
+		<p>mms://example.org/a.wmv</p>
 	</div>
 	<div id="test7">http://mygony.com</div>
 	<div id="test8">Go to http://mygony.com</div>
-	<div id="test9">XEHub(http://xpressengine.com)</div>
-	<div id="test10">User homepage : http://www.xpressengine.com:8000/~user/?mid=def should be a link.</div>
+	<div id="test9">Example(http://example.org)</div>
+	<div id="test10">User homepage : http://www.example.org:8000/~user/?mid=def should be a link.</div>
 </div>
 </body>
 </html>

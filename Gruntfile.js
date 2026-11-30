@@ -2,7 +2,7 @@ module.exports = function(grunt) {
 	"use strict";
 
 	var banner = '/*! Copyright (C) XEHub <https://www.xehub.io> */\n';
-	var banner_xe_js = banner + '/**!\n * @concat modernizr.js + common.js + js_app.js + xml2json.js + xml_handler.js + xml_js_filter.js\n * @brief XE Common JavaScript\n **/\n';
+	var banner_xe_js = banner + '/**!\n * @concat modernizr.js + common.js + js_app.js + xml2json.js + xml_handler.js + xml_js_filter.js\n * @brief Xnaru Common JavaScript\n **/\n';
 
 	grunt.file.defaultEncoding = 'utf8';
 
@@ -258,138 +258,72 @@ module.exports = function(grunt) {
 		grunt.verbose.writeln('File "' + md5FileName + '" created.').writeln('...');
 	}
 
-	grunt.registerTask('build', '', function(A, B) {
-		var _only_export = false;
-		var tasks = [];
-
-		if(!A) {
+	grunt.registerTask('build', '', function(from, to) {
+		if(!from) {
 			grunt.fail.warn('Undefined build target.');
-		} else if(A && !B) {
-			_only_export = true;
-		}
-
-		if(!_only_export) {
-			tasks.push('changed');
-			target = A + '...' + B;
-			version = B;
-		} else {
-			target = A;
-			version = A;
+			return;
 		}
 
 		var done = this.async();
-		var build_dir = 'build';
-		var archive_full = build_dir + '/xe.' + version + '.tar.gz';
-		var archive_changed = build_dir + '/xe.' + version + '.changed.tar.gz';
-		var diff, target, version;
+		var version = to || from;
+		var target = to ? from + '...' + to : from;
+		var buildDir = 'build';
+		var prefix = buildDir + '/xnaru.' + version;
 
-		var taskDone = function() {
-			tasks.pop();
-			grunt.verbose.writeln('remain tasks : '+tasks.length);
+		function git(args, callback) {
+			grunt.util.spawn({cmd: 'git', args: args}, function(error, result) {
+				if(error) {
+					grunt.log.error(error.message);
+					done(false);
+					return;
+				}
+				callback(result.stdout);
+			});
+		}
 
-			if(tasks.length === 0) {
-				grunt.util.spawn({
-					cmd: "tar",
-					args: ['cfz', '../xe.'+version+'.tar.gz', './'],
-					opts: {
-						cwd: 'build/xe',
-						cache: false
-					}
-				}, function (error, result, code) {
-					grunt.log.ok('Archived(full) : ' + build_dir + '/xe.'+version+'.tar.gz');
-					createPackageChecksum(build_dir + '/xe.'+version+'.tar.gz');
-
-					grunt.util.spawn({
-						cmd: "zip",
-						args: ['-r', '../xe.'+version+'.zip', './'],
-						opts: {
-							cwd: 'build/xe',
-							cache: false
-						}
-					}, function (error, result, code) {
-						grunt.log.ok('Archived(full) : ' + build_dir + '/xe.'+version+'.zip');
-						createPackageChecksum(build_dir + '/xe.'+version+'.zip');
-
-						grunt.file.delete('build/xe');
-						grunt.file.delete('build/temp.full.tar');
-
-						grunt.util.spawn({
-							cmd: "git",
-							args: ['diff', '--name-status', target]
-						}, function (error, result, code) {
-							var fs = require('fs');
-							result = 'Added (A), Copied (C), Deleted (D), Modified (M), Renamed (R).' + grunt.util.linefeed + result;
-							grunt.file.write(build_dir + '/CHANGED.' + version + '.txt', result);
-
-							grunt.log.ok('Done!');
-						});
-
-					});
+		function archive(suffix, paths, callback) {
+			function writeArchive(format, next) {
+				var file = prefix + suffix + '.' + format;
+				var args = ['--literal-pathspecs', 'archive', '-o', file, version, '--'];
+				git(args.concat(paths), function() {
+					createPackageChecksum(file);
+					grunt.log.ok('Archived: ' + file);
+					next();
 				});
 			}
-		};
-
-		if(grunt.file.isDir(build_dir)) {
-			grunt.file.delete(build_dir);
+			writeArchive('tar.gz', function() {
+				writeArchive('zip', callback);
+			});
 		}
-		grunt.file.mkdir(build_dir);
-		grunt.file.mkdir(build_dir + '/xe');
 
-		grunt.log.subhead('Archiving...');
-		grunt.log.writeln('Target : ' + target);
+		function writeFullPackage() {
+			archive('', ['.'], function() {
+				git(['diff', '--name-status', target], function(changes) {
+					var header = 'Added (A), Copied (C), Deleted (D), Modified (M), Renamed (R).';
+					grunt.file.write(buildDir + '/CHANGED.' + version + '.txt', header + grunt.util.linefeed + changes);
+					done();
+				});
+			});
+		}
 
-		grunt.util.spawn({
-			cmd: "git",
-			args: ['archive', '--output=build/temp.full.tar', version, '.']
-		}, function (error, result, code){
-			// full
-			grunt.util.spawn({
-				cmd: "tar",
-				args: ['xf', 'build/temp.full.tar', '-C', 'build/xe']
-			}, function (error, result, code) {
-				if(!_only_export) {
-					// changed
-					grunt.util.spawn({
-						cmd: "git",
-						args: ['diff', '--name-only', '--diff-filter' ,'ACMR', target]
-					}, function (error, result, code) {
-						diff = result.stdout;
+		if(grunt.file.isDir(buildDir)) {
+			grunt.file.delete(buildDir);
+		}
+		grunt.file.mkdir(buildDir);
+		grunt.log.subhead('Archiving ' + target);
 
-						if(diff) {
-							diff = diff.split(grunt.util.linefeed);
-						}
-
-						// changed
-						if(diff.length) {
-							var args_tar = ['archive', '-o', 'build/xe.'+version+'.changed.tar.gz', version];
-							var args_zip = ['archive', '-o', 'build/xe.'+version+'.changed.zip', version];
-							args_tar = args_tar.concat(diff);
-							args_zip = args_zip.concat(diff);
-
-							grunt.util.spawn({
-								cmd: "git",
-								args: args_tar
-							}, function (error, result, code) {
-								grunt.log.ok('Archived(changed) : ' + build_dir + '/xe.'+version+'.changed.tar.gz');
-								createPackageChecksum(build_dir + '/xe.'+version+'.changed.tar.gz');
-
-								grunt.util.spawn({
-									cmd: "git",
-									args: args_zip
-								}, function (error, result, code) {
-									grunt.log.ok('Archived(changed) : ' + build_dir + '/xe.'+version+'.changed.zip');
-									createPackageChecksum(build_dir + '/xe.'+version+'.changed.zip');
-
-									taskDone();
-								});
-							});
-						} else {
-							taskDone();
-						}
-					});
+		if(to) {
+			git(['diff', '--name-only', '-z', '--diff-filter=ACMR', target], function(output) {
+				var paths = output.split('\0').slice(0, -1);
+				if(paths.length) {
+					archive('.changed', paths, writeFullPackage);
+				} else {
+					writeFullPackage();
 				}
 			});
-		});
+		} else {
+			writeFullPackage();
+		}
 	});
 
 	grunt.loadNpmTasks('grunt-contrib-clean');

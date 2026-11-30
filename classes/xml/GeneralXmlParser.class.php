@@ -3,7 +3,7 @@
 
 /**
  * GeneralXmlParser class
- * Generic XML parser for XE
+ * Generic XML parser for Xnaru
  * @author XEHub (developers@xpressengine.com)
  * @package /classes/xml
  * @version 0.1

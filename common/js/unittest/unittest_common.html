@@ -9,7 +9,7 @@
 <script type="text/javascript" src="../jquery.js"></script>
 <script type="text/javascript" src="../common.js"></script>
 <script>
-var current_url = 'http://xpressengine.com/';
+var current_url = 'http://example.org/';
 var http_port = 80;
 var https_port = 443;
 var enforce_ssl = false;
@@ -17,68 +17,68 @@ var enforce_ssl = false;
 <script type="text/javascript">// <![CDATA[
 describe('SetQuery', {
     'should satisfy basic uri condition' : function() {
-        target = "http://xpressengine.com/";
-        value_of(target.setQuery("q","r")).should_be("http://xpressengine.com/index.php?q=r");
+        target = "http://example.org/";
+        value_of(target.setQuery("q","r")).should_be("http://example.org/index.php?q=r");
     },
     'should work when ssl is on' : function() {
-        target = "http://xpressengine.com/";
+        target = "http://example.org/";
         window.ssl_actions = new Array("dispLogin");
-        value_of(target.setQuery("act","dispLogin")).should_be("https://xpressengine.com/index.php?act=dispLogin");
+        value_of(target.setQuery("act","dispLogin")).should_be("https://example.org/index.php?act=dispLogin");
     },
     'should work when ssl is on and https_port is set (not 443)' : function() {
-        target = "http://xpressengine.com/";
+        target = "http://example.org/";
         window.https_port = 445;
         window.ssl_actions = new Array("dispLogin");
-        value_of(target.setQuery("act","dispLogin")).should_be("https://xpressengine.com:445/index.php?act=dispLogin");
+        value_of(target.setQuery("act","dispLogin")).should_be("https://example.org:445/index.php?act=dispLogin");
     },
     'should work when ssl is on and https_port is set as 443' : function() {
-        target = "http://xpressengine.com/";
+        target = "http://example.org/";
         window.https_port = 443;
         window.ssl_actions = new Array("dispLogin");
-        value_of(target.setQuery("act","dispLogin")).should_be("https://xpressengine.com/index.php?act=dispLogin");
+        value_of(target.setQuery("act","dispLogin")).should_be("https://example.org/index.php?act=dispLogin");
     },
     'should replace https to http if act is not a member of ssl_actions': function() {
-        targets = "https://xpressengine.com/";
+        targets = "https://example.org/";
         window.ssl_actions = new Array("dispLogin");
-        value_of(targets.setQuery("act","dispLogin2")).should_be("http://xpressengine.com/index.php?act=dispLogin2");
+        value_of(targets.setQuery("act","dispLogin2")).should_be("http://example.org/index.php?act=dispLogin2");
     },
     'should remove https port' : function() {
-        targetsp = "https://xpressengine.com:443/index.php?q=r";
-        value_of(targetsp.setQuery("act","dispLogin2")).should_be("http://xpressengine.com/index.php?q=r&act=dispLogin2");
+        targetsp = "https://example.org:443/index.php?q=r";
+        value_of(targetsp.setQuery("act","dispLogin2")).should_be("http://example.org/index.php?q=r&act=dispLogin2");
     },
     'should remove https port and add http port if http port is defined' : function() {
-        targetsp = "https://xpressengine.com:443/index.php?q=r";
+        targetsp = "https://example.org:443/index.php?q=r";
         window.http_port = 8080;
-        value_of(targetsp.setQuery("act","dispLogin2")).should_be("http://xpressengine.com:8080/index.php?q=r&act=dispLogin2");
+        value_of(targetsp.setQuery("act","dispLogin2")).should_be("http://example.org:8080/index.php?q=r&act=dispLogin2");
     },
     'should only remove https port and if http port is defined as 80' : function() {
-        targetsp = "https://xpressengine.com:443/index.php?q=r";
+        targetsp = "https://example.org:443/index.php?q=r";
         window.http_port = 80;
-        value_of(targetsp.setQuery("act","dispLogin2")).should_be("http://xpressengine.com/index.php?q=r&act=dispLogin2");
+        value_of(targetsp.setQuery("act","dispLogin2")).should_be("http://example.org/index.php?q=r&act=dispLogin2");
     },
     'should work if enforce_ssl is set' : function() {
-        target = "http://xpressengine.com/";
+        target = "http://example.org/";
         window.enforce_ssl = true;
-        value_of(target.setQuery("act","dispLogin")).should_be("https://xpressengine.com/index.php?act=dispLogin");
+        value_of(target.setQuery("act","dispLogin")).should_be("https://example.org/index.php?act=dispLogin");
     },
     'should work if enforce_ssl is set' : function() {
-        target = "https://xpressengine.com:4433/";
+        target = "https://example.org:4433/";
         window.http_port = 8080;
         window.https_port = 4433;
         window.enforce_ssl = false;
-        value_of(target.setQuery("act","dispTest")).should_be("http://xpressengine.com:8080/index.php?act=dispTest");
+        value_of(target.setQuery("act","dispTest")).should_be("http://example.org:8080/index.php?act=dispTest");
     },
     'should work if enforce_ssl is set with 443 port' : function() {
-        target = "http://xpressengine.com/";
+        target = "http://example.org/";
         window.enforce_ssl = true;
         window.https_port = 443;
-        value_of(target.setQuery("act","dispLogin")).should_be("https://xpressengine.com/index.php?act=dispLogin");
+        value_of(target.setQuery("act","dispLogin")).should_be("https://example.org/index.php?act=dispLogin");
     },
     'should work if enforce_ssl is set with none-443 port' : function() {
-        target = "http://xpressengine.com/";
+        target = "http://example.org/";
         window.enforce_ssl = true;
         window.https_port = 445;
-        value_of(target.setQuery("act","dispLogin")).should_be("https://xpressengine.com:445/index.php?act=dispLogin");
+        value_of(target.setQuery("act","dispLogin")).should_be("https://example.org:445/index.php?act=dispLogin");
     }
 })
 // ]]></script>

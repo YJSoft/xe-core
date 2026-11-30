@@ -149,7 +149,7 @@
 		return u;
 	};
 
-	// Shortcut function in XE
+	// Shortcut function in Xnaru
 	window.xe.XeCkEditor = function() {
 		var u = new XeCkEditor();
 

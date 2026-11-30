@@ -10,9 +10,9 @@ RewriteRule ^files/(env|member_extra_info/(new_message_flags|point))/ - [L,F]
 RewriteRule ^files/cache/template(?:_compiled)?/ - [F,L,NC]
 RewriteRule \.blade\.php(?:/|$) - [F,L,NC]
 
-# reserve XE Layout Template Source File (*.html)
+# reserve Xnaru Layout Template Source File (*.html)
 RewriteRule ^(layouts|m.layouts|files/faceOff)/(.+)\.html$ - [L,F]
-# reserve XE Template Source Files (*.html)
+# reserve Xnaru Template Source Files (*.html)
 RewriteCond %{REQUEST_URI} !/modules/editor/
 RewriteRule /(skins|m.skins)/(.+)\.html$ - [L,F]
 

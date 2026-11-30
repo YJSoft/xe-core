@@ -158,7 +158,7 @@ class installController extends install
 		{
 			$db_info = $this->_makeDbInfoByInstallConfig();
 		}
-		// install by default XE UI
+		// install by default Xnaru UI
 		else
 		{
 			if(FileHandler::exists($this->db_tmp_config_file)) include $this->db_tmp_config_file;

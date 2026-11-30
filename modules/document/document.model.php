@@ -57,7 +57,7 @@ class documentModel extends document
 		static $checked_documents = array();
 		$_document_list = &$GLOBALS['XE_DOCUMENT_LIST'];
 
-		// XE XE_DOCUMENT_LIST all documents that the object referred to the global variable settings
+		// Xnaru XE_DOCUMENT_LIST all documents that the object referred to the global variable settings
 		if(empty($_document_list)) return;
 
 		// Find all called the document object variable has been set extension

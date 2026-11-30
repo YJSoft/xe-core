@@ -11,7 +11,7 @@ if(!defined('__XE_LOADED_XML_CLASS__'))
 
 /**
  * New XmlQueryParser class  <br />
- * Parses XE XML query files
+ * Parses Xnaru XML query files
  *
  * @author Corina Udrescu (corina.udrescu@arnia.ro)
  * @package classes\xml

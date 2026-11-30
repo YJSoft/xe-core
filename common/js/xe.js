@@ -1,7 +1,7 @@
 /*! Copyright (C) XEHub <https://www.xehub.io> */
 /**!
  * @concat modernizr.js + common.js + js_app.js + xml2json.js + xml_handler.js + xml_js_filter.js
- * @brief XE Common JavaScript
+ * @brief Xnaru Common JavaScript
  **/
 /*!
  * modernizr v3.6.0
@@ -3230,7 +3230,7 @@ if(typeof window.XE == "undefined") {
 		var base_url;
 
 		/**
-		 * @brief XE 공용 유틸리티 함수
+		 * @brief Xnaru 공용 유틸리티 함수
 		 * @namespace XE
 		 */
 		global.XE = {
@@ -3651,7 +3651,7 @@ if(typeof window.XE == "undefined") {
 
 	/**
 	 * @brief 팝업으로만 띄우기
-	 * common/tpl/popup_layout.html이 요청되는 XE내의 팝업일 경우에 사용
+	 * common/tpl/popup_layout.html이 요청되는 Xnaru내의 팝업일 경우에 사용
 	 **/
 	function popopen(url, target) {
 		winopen(url, target, "width=800,height=600,scrollbars=yes,resizable=yes,toolbars=no");

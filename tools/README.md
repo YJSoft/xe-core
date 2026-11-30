@@ -1,7 +1,7 @@
 # Tools
 
 ## Build
-XE패키징을 위해 grunt.js를 이용한 Task로 작성되어 있으며 *nix 환경에서 Node를 구동할 수 있어야 한다.
+엑스나루 배포 패키지는 Grunt로 만든다. *nix 환경에서 Node.js를 실행할 수 있어야 한다.
 
 ### 의존 패키지 설치 (Mac)
 
@@ -17,7 +17,7 @@ http://brew.sh 페이지의 'Install Homebrew'를 참고하여 설치
 ## node 모듈 설치
 grunt task 수행에 필요한 node 모듈의 설치를 먼저 수행한다.
 
-XE 패키지의 루트… index.php 또는 Gruntfile.js 파일이 있는 곳에서 다음 명령으로 의존 모듈이 자동 설치된다.
+Xnaru 패키지의 루트… index.php 또는 Gruntfile.js 파일이 있는 곳에서 다음 명령으로 의존 모듈이 자동 설치된다.
 
 > npm install
 
@@ -32,9 +32,11 @@ build 명령으로 zip, tgz 포맷으로 패키징을 수행하며 지정한 대
 
 > grunt build:`old_tag`:`current_tag`
 
-이와 같이 지정하면 `old_tag`로부터 `current_tag` 사이의 변경된 파일만을 묶은 `xe.current_tag.changed.*` 파일과 `xe.current_tag.*`파일을 생성한다.
+이와 같이 지정하면 `old_tag`로부터 `current_tag` 사이의 변경된 파일만을 묶은 `xnaru.current_tag.changed.*` 파일과 `xnaru.current_tag.*`파일을 생성한다.
 
 `from`을 생략하여 `build:master`(master는 branch이다)와 같이 지정하면 `master`의 최신 상태로 빌드하며 changed 파일을 생성하지 않는다.
+
+API 문서 배포 작업인 `gulp doxygen-deploy`는 현재 저장소의 `gh-pages` 브랜치를 사용한다. 별도 문서 저장소를 쓰려면 `XNARU_API_DOCS_REMOTE`에 해당 Git 주소를 지정한다.
 
 ### Build 수행 시 포함하는 패키지
 Build 수행 시 일부 확장 기능을 가져와 함게 패키징한다. 지정한 각 저장소의 master 브랜치로부터 코드를 가져오므로 **Build 수행 전에 각 저장소의 master 상태를 확인하도록 한다.**

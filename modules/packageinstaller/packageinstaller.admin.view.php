@@ -34,7 +34,7 @@ class packageinstallerAdminView extends packageinstaller
 		Context::set('pkg_storage', $storage);
 		Context::set('pkg_storage_issue', $storage->check($target));
 		$root = empty($_SERVER['DOCUMENT_ROOT']) ? false : realpath($_SERVER['DOCUMENT_ROOT']);
-		Context::set('pkg_example', dirname($root ? $root : realpath(_XE_PATH_)) . DIRECTORY_SEPARATOR . 'xe-private');
+		Context::set('pkg_example', dirname($root ? $root : realpath(_XE_PATH_)) . DIRECTORY_SEPARATOR . 'xnaru-private');
 		Context::set('pkg_token', $this->packageToken());
 		$this->setTemplateFile('storage');
 	}

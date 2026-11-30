@@ -156,7 +156,7 @@ checkTemplateResult('Invalid submitted token', false, Security::checkCSRFRequest
 unset($_POST['_rx_csrf_token']);
 checkTemplateResult('Legacy form without token', true, Security::checkCSRFRequest());
 checkTemplateResult('Personalized form is unsuitable for a shared cache', true, Security::containsTemplateFormToken($form));
-// A configured local external page may be shared by XE installations above the XE root.
+// A configured local external page may be shared by Xnaru installations above the Xnaru root.
 $outside = sys_get_temp_dir() . '/' . basename($directory) . '_page';
 FileHandler::makeDir($outside);
 register_shutdown_function(array('FileHandler', 'removeDir'), $outside);

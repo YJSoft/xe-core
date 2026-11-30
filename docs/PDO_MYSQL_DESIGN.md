@@ -2,7 +2,7 @@
 
 작성일: 2026-10-30. 상태: 구현 및 신규 설치 기본 사용 전환.
 
-**XE의 기존 DB 인터페이스를 유지하는 PDO MySQL 드라이버를 추가했으며, 설치 화면에 별도 `MySQL PDO (beta)` 선택지로 제공한다.** PDO 연결 코드를 만드는 것보다 XML 쿼리의 매개변수, 결과 형태, 오류 처리와 기존 설정의 호환성을 맞추는 일이 중요하다.
+**Xnaru의 기존 DB 인터페이스를 유지하는 PDO MySQL 드라이버를 추가했으며, 설치 화면에 별도 `MySQL PDO (beta)` 선택지로 제공한다.** PDO 연결 코드를 만드는 것보다 XML 쿼리의 매개변수, 결과 형태, 오류 처리와 기존 설정의 호환성을 맞추는 일이 중요하다.
 
 기본 `mysql`은 mysqli → 레거시 mysql 순서를 유지한다. PDO는 별도 beta 항목을 명시적으로 선택한 경우에만 사용한다. 서드파티 자료의 호환성 문제가 모두 해결되었다고 확인한 뒤 기본 `mysql`의 우선순위를 PDO MySQL → mysqli → mysql로 올린다. 엔진은 InnoDB를 우선하고 사용할 수 없을 때만 MyISAM을 사용한다. 기존 사이트의 저장된 드라이버는 자동 전환하지 않는다. PHP 5.3.0 이상과 MySQL 4.1 이상이라는 기존 요구 사항을 이 문서에서 변경하지 않는다.
 
@@ -12,23 +12,23 @@
 
 **현재 Rhymix는 mysqli와 PDO를 선택하는 구조가 아니다.** `classes/db`에는 호환용 `DB.class.php`만 있으며, 실제 DB 처리는 PDO MySQL을 사용하는 프레임워크 계층이 맡는다. 지원 목록과 설치 환경 검사도 `pdo_mysql` 확장을 기준으로 한다. [호환 클래스](https://github.com/rhymix/rhymix/blob/6234bfd2bc133286113421e8a525f38a9fa3eaf5/classes/db/DB.class.php), [지원 목록](https://github.com/rhymix/rhymix/blob/6234bfd2bc133286113421e8a525f38a9fa3eaf5/common/framework/DB.php#L1494-L1539), [설치 검사](https://github.com/rhymix/rhymix/blob/6234bfd2bc133286113421e8a525f38a9fa3eaf5/modules/install/install.controller.php#L291-L318).
 
-| 확인한 부분 | Rhymix의 방식 | XE에서 참고할 점 |
+| 확인한 부분 | Rhymix의 방식 | Xnaru에서 참고할 점 |
 | --- | --- | --- |
 | DB 진입점 | 기존 `DB` 이름을 프레임워크 DB 클래스에 연결 | 호출부의 DB 인터페이스를 보존하는 접근 |
 | 연결 | MySQL DSN에 접속 정보와 문자셋을 지정 | 서버 종류와 PHP 연결 확장을 구분 |
 | 실행 | 매개변수가 있으면 prepare/execute, 없으면 직접 실행 | XML 쿼리의 값과 SQL 구조를 분리 |
-| PDO 설정 | 예외 모드, 에뮬레이션 비활성화, 비버퍼링 사용 | 설정을 기본값에 맡기지 않되 XE의 사용 방식에 맞게 선택 |
-| 연결·문장 보조 계층 | PDO와 PDOStatement를 확장하여 실행·오류·로그 처리 | XE에서도 모든 실행 경로의 오류와 로그를 일관되게 처리 |
+| PDO 설정 | 예외 모드, 에뮬레이션 비활성화, 비버퍼링 사용 | 설정을 기본값에 맡기지 않되 Xnaru의 사용 방식에 맞게 선택 |
+| 연결·문장 보조 계층 | PDO와 PDOStatement를 확장하여 실행·오류·로그 처리 | Xnaru에서도 모든 실행 경로의 오류와 로그를 일관되게 처리 |
 | 결과 | 조회 결과와 오류를 상위 DB 결과 객체로 정리 | PDOStatement를 기존 모듈에 직접 노출하지 않기 |
-| 트랜잭션 | 중첩 단계와 SAVEPOINT 처리 | XE의 기존 중첩 카운터 계약에 맞추기 |
+| 트랜잭션 | 중첩 단계와 SAVEPOINT 처리 | Xnaru의 기존 중첩 카운터 계약에 맞추기 |
 
 근거: [DB 연결·직접 실행](https://github.com/rhymix/rhymix/blob/6234bfd2bc133286113421e8a525f38a9fa3eaf5/common/framework/DB.php#L119-L258), [DBHelper](https://github.com/rhymix/rhymix/blob/6234bfd2bc133286113421e8a525f38a9fa3eaf5/common/framework/helpers/DBHelper.php), [DBStmtHelper](https://github.com/rhymix/rhymix/blob/6234bfd2bc133286113421e8a525f38a9fa3eaf5/common/framework/helpers/DBStmtHelper.php), [DBResultHelper](https://github.com/rhymix/rhymix/blob/6234bfd2bc133286113421e8a525f38a9fa3eaf5/common/framework/helpers/DBResultHelper.php), [결과 처리·트랜잭션](https://github.com/rhymix/rhymix/blob/6234bfd2bc133286113421e8a525f38a9fa3eaf5/common/framework/DB.php#L547-L715).
 
-XE에서는 처음부터 Rhymix와 같은 전면 교체를 하지 않는다. PHP 지원 범위와 기존 드라이버·확장 모듈의 계약이 다르므로, 기존 SQL 생성기를 활용하는 추가 드라이버부터 구현한다. Rhymix의 비버퍼링, 문자셋 자동 확대, 프레임워크 클래스 구조를 그대로 채택할 필요도 없다.
+Xnaru에서는 처음부터 Rhymix와 같은 전면 교체를 하지 않는다. PHP 지원 범위와 기존 드라이버·확장 모듈의 계약이 다르므로, 기존 SQL 생성기를 활용하는 추가 드라이버부터 구현한다. Rhymix의 비버퍼링, 문자셋 자동 확대, 프레임워크 클래스 구조를 그대로 채택할 필요도 없다.
 
 ## 2. 독립 구현 원칙
 
-이 설계안을 작성할 당시 [XE 포크의 라이선스](https://github.com/YJSoft/xe-core/blob/db6b241ed7625b32a59ee8a27f58df4f26f45dfc/LICENSE)는 LGPL 2.1 이상이었고, Rhymix는 [프로젝트 설명](https://github.com/rhymix/rhymix/blob/6234bfd2bc133286113421e8a525f38a9fa3eaf5/README.md)에서 GPL v2 이상을 명시한다. 사용자가 요청한 비복제 원칙에 따라 다음 방식으로 작업한다.
+이 설계안을 작성할 당시 [당시 XE 포크의 라이선스](https://github.com/YJSoft/xe-core/blob/db6b241ed7625b32a59ee8a27f58df4f26f45dfc/LICENSE)는 LGPL 2.1 이상이었고, Rhymix는 [프로젝트 설명](https://github.com/rhymix/rhymix/blob/6234bfd2bc133286113421e8a525f38a9fa3eaf5/README.md)에서 GPL v2 이상을 명시한다. 사용자가 요청한 비복제 원칙에 따라 다음 방식으로 작업한다.
 
 1. Rhymix는 구조와 관찰 가능한 동작을 확인하는 참고 자료로만 사용한다.
 2. Rhymix의 함수 본문, 주석, 보조 클래스, 테스트, 패치를 가져오거나 이름·문법만 바꿔 이식하지 않는다.
@@ -88,8 +88,8 @@ XE에서는 처음부터 Rhymix와 같은 전면 교체를 하지 않는다. PHP
 | --- | --- |
 | 지원 여부 | `PDO` 존재와 `PDO::getAvailableDrivers()`의 `mysql` 등록을 확인 |
 | 접속 | 기존 host/port/database/user/password를 DSN 및 생성자 인수에 매핑 |
-| 문자셋 | 현재 XE와 동일한 `utf8`; 새 드라이버 도입과 utf8mb4 전환을 분리 |
-| 오류 | `PDO::ERRMODE_EXCEPTION`을 명시하고 XE 드라이버 경계에서 변환 |
+| 문자셋 | 현재 Xnaru와 동일한 `utf8`; 새 드라이버 도입과 utf8mb4 전환을 분리 |
+| 오류 | `PDO::ERRMODE_EXCEPTION`을 명시하고 Xnaru 드라이버 경계에서 변환 |
 | prepared statement | `PDO::ATTR_EMULATE_PREPARES = false`를 명시하고 실제 서버 조합 검증 |
 | 조회 버퍼 | 초기에는 버퍼링 사용. 비버퍼링은 별도 성능·호환성 검증 후 검토 |
 | 영구 연결 | 초기에는 비활성화 |
@@ -110,9 +110,9 @@ PDO MySQL은 기본적으로 prepare 에뮬레이션을 사용한다. PHP 버전
 | `_afterConnect()` | 부모의 문자셋 초기화와 중복되지 않게 정리 |
 | `__query()` | 직접 SQL과 prepared SQL 실행, PDOStatement 반환 및 오류 변환 |
 | CRUD 실행 메서드 | 기존 Query 객체에서 SQL과 매개변수를 얻어 실행 |
-| `_fetch()`·`db_fetch_object()` | XE의 결과 형태와 중복 열 이름 정책 보존 |
+| `_fetch()`·`db_fetch_object()` | Xnaru의 결과 형태와 중복 열 이름 정책 보존 |
 | `db_free_result()` | `closeCursor()` 등 결과 수명 관리 |
-| `addQuotes()` | PDO의 인용 기능을 기존 XE 호출 계약에 맞춤 |
+| `addQuotes()` | PDO의 인용 기능을 기존 Xnaru 호출 계약에 맞춤 |
 | `db_insert_id()` | 같은 master 연결의 `lastInsertId()` 사용 |
 | `_begin()`·`_commit()`·`_rollback()` | InnoDB의 실제 트랜잭션과 SAVEPOINT 연결 |
 | `close()`·`_close()` | 연결 상태뿐 아니라 PDO/statement 객체 참조도 해제 |
@@ -147,13 +147,13 @@ MySQL의 스키마 생성기를 또 통째로 복제하지 않도록, 기존 `DB
 
 `PDO::FETCH_OBJ`만 적용하면 중복 열 이름이 덮어써질 수 있다. 현재 mysqli prepared 경로가 보존하는 원래 열과 `repeat_` 열의 결과를 기준으로, 숫자 인덱스 행 조회와 열 메타데이터로 객체를 구성하는 방법을 검토한다. NULL, LONGTEXT, 여러 행 사이의 값 독립성, 숫자의 타입 차이도 비교한다. `getColumnMeta()`의 지원 범위는 PHP/PDO MySQL 조합별로 확인한다. [PDO 열 메타데이터](https://www.php.net/manual/en/pdostatement.getcolumnmeta.php).
 
-조회 건수를 `PDOStatement::rowCount()`로 계산하지 않는다. 기존 COUNT 쿼리를 유지한다. 조회가 끝나거나 실패하면 커서를 정리하고 다음 쿼리가 실행되는지 확인한다. Rhymix처럼 이전 문장을 일괄 닫는 정책은 XE의 외부 결과 순회와 충돌할 수 있으므로 그대로 적용하지 않는다. [rowCount](https://www.php.net/manual/en/pdostatement.rowcount.php), [closeCursor](https://www.php.net/manual/en/pdostatement.closecursor.php).
+조회 건수를 `PDOStatement::rowCount()`로 계산하지 않는다. 기존 COUNT 쿼리를 유지한다. 조회가 끝나거나 실패하면 커서를 정리하고 다음 쿼리가 실행되는지 확인한다. Rhymix처럼 이전 문장을 일괄 닫는 정책은 Xnaru의 외부 결과 순회와 충돌할 수 있으므로 그대로 적용하지 않는다. [rowCount](https://www.php.net/manual/en/pdostatement.rowcount.php), [closeCursor](https://www.php.net/manual/en/pdostatement.closecursor.php).
 
 `addQuotes()`는 이름과 달리 기존 호출부에서 바깥따옴표를 붙이는 경우가 있으므로 `PDO::quote()`의 전체 반환값을 바로 반환하면 안 된다. 호출 계약을 유지하는 별도 어댑터로 만들고, 일반 값은 바인딩을 우선한다. 따옴표·역슬래시·멀티바이트 문자와 SQL 모드에 대한 회귀 검증이 필요하다.
 
 ### 오류·트랜잭션·연결 수명
 
-PDOException은 드라이버 안에서 잡아 기존 `setError()`/`getError()`/`BaseObject` 흐름으로 변환한다. SQLSTATE 문자열을 그대로 정수 `errno`처럼 취급하지 않는다. MySQL 오류 번호가 있으면 보존하고, 없으면 XE의 일반 오류 코드와 보조 진단 정보로 정리한다. 문장 실행 오류는 연결의 errorInfo만 확인하지 말고 해당 문장의 오류 정보를 사용한다. [PDO 오류 정보](https://www.php.net/manual/en/pdo.errorinfo.php).
+PDOException은 드라이버 안에서 잡아 기존 `setError()`/`getError()`/`BaseObject` 흐름으로 변환한다. SQLSTATE 문자열을 그대로 정수 `errno`처럼 취급하지 않는다. MySQL 오류 번호가 있으면 보존하고, 없으면 Xnaru의 일반 오류 코드와 보조 진단 정보로 정리한다. 문장 실행 오류는 연결의 errorInfo만 확인하지 말고 해당 문장의 오류 정보를 사용한다. [PDO 오류 정보](https://www.php.net/manual/en/pdo.errorinfo.php).
 
 존재하지 않는 열·인덱스 검사처럼 실패를 예상하는 호출은 기존 오류 초기화 동작을 유지해야 한다. 연결·prepare·execute·fetch·commit·rollback 실패를 각각 확인하고, SQL 로그에 비밀번호나 사용자 입력값을 새로 펼쳐 기록하지 않는다. 실행 로그는 기존 `actStart()`/`actFinish()`와 중복 집계되지 않게 한다.
 
@@ -183,7 +183,7 @@ SQL 방언을 확인하는 메서드나 매핑을 두어 `pdo_mysql`, `pdo_mysql
 
 ## 8. 검증 계획
 
-현재 [CI](../.github/workflows/ci.yml)는 MySQL 5.7을 사용하고 PHP에 PDO MySQL 확장도 설치한다. 그러나 Codeception의 Db 모듈이 PDO로 테스트 DB에 접속하는 것과 **XE 코어의 PDO 드라이버가 검증되는 것은 다르다.** 별도 드라이버 계약 테스트와 실제 설치가 필요하다.
+현재 [CI](../.github/workflows/ci.yml)는 MySQL 5.7을 사용하고 PHP에 PDO MySQL 확장도 설치한다. 그러나 Codeception의 Db 모듈이 PDO로 테스트 DB에 접속하는 것과 **Xnaru 코어의 PDO 드라이버가 검증되는 것은 다르다.** 별도 드라이버 계약 테스트와 실제 설치가 필요하다.
 
 | 검증 범위 | 필수 사례 |
 | --- | --- |

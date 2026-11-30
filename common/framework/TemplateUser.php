@@ -2,7 +2,7 @@
 
 namespace Rhymix\Framework;
 
-/** Expose XE member information and the Rhymix template membership checks. */
+/** Expose Xnaru member information and the Rhymix template membership checks. */
 class TemplateUser
 {
 	private $member;

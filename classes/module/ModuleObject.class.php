@@ -9,9 +9,9 @@
 class ModuleObject extends BaseObject
 {
 
-	var $mid = NULL; ///< string to represent run-time instance of Module (XE Module)
+	var $mid = NULL; ///< string to represent run-time instance of Module (Xnaru Module)
 	var $module = NULL; ///< Class name of Xe Module that is identified by mid
-	var $module_srl = NULL; ///< integer value to represent a run-time instance of Module (XE Module)
+	var $module_srl = NULL; ///< integer value to represent a run-time instance of Module (Xnaru Module)
 	var $module_info = NULL; ///< an object containing the module information
 	var $origin_module_info = NULL;
 	var $xml_info = NULL; ///< an object containing the module description extracted from XML file
@@ -189,7 +189,7 @@ class ModuleObject extends BaseObject
 		// module model create an object
 		$oModuleModel = getModel('module');
 
-		// permission settings. access, manager(== is_admin) are fixed and privilege name in XE
+		// permission settings. access, manager(== is_admin) are fixed and privilege name in Xnaru
 		$module_srl = Context::get('module_srl');
 		if(!$module_info->mid && !is_array($module_srl) && preg_match('/^([0-9]+)$/', $module_srl))
 		{

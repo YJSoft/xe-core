@@ -11,7 +11,7 @@
 	</actions>
 	<menus>
 		<menu name="setting" type="all">
-			<title xml:lang="ko">XE SEO</title>
+			<title xml:lang="ko">엑스나루 SEO</title>
 		</menu>
 	</menus>
 </module>

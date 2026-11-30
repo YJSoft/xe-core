@@ -1,28 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <layout version="0.2">
-    <title xml:lang="ko">XE Color Code 모바일 레이아웃</title>
-    <title xml:lang="en">XE Color Code Mobile layout</title>
-    <title xml:lang="jp">XE Color Code レイアウト</title>
-    <title xml:lang="zh-CN">XE Color Code 移动布局</title>
-    <title xml:lang="zh-TW">XE Color Code 移动布局</title>
+    <title xml:lang="ko">엑스나루 Color Code 모바일 레이아웃</title>
+    <title xml:lang="en">Xnaru Color Code Mobile layout</title>
+    <title xml:lang="jp">Xnaru Color Code レイアウト</title>
+    <title xml:lang="zh-CN">Xnaru Color Code 移动布局</title>
+    <title xml:lang="zh-TW">Xnaru Color Code 移动布局</title>
     <description xml:lang="ko">
-        XE Color Code 모바일 레이아웃입니다.
+        엑스나루 Color Code 모바일 레이아웃입니다.
         XEHub (developers@xpressengine.com) 
     </description>
     <description xml:lang="jp">
-        XEの Color Code レイアウトです。
+        Xnaruの Color Code レイアウトです。
         제작 : XEHub
     </description>
     <description xml:lang="en">
-        This layout is the XE Color Code Mobile layout for XE.
+        This layout is the Xnaru Color Code Mobile layout for Xnaru.
         XEHub (developers@xpressengine.com) 
     </description>
     <description xml:lang="zh-CN">
-        XE Color Code 移动布局
+        Xnaru Color Code 移动布局
         XEHub (developers@xpressengine.com) 
     </description>
     <description xml:lang="zh-TW">
-        XE Color Code 官方網站版面。
+        Xnaru Color Code 官方網站版面。
         XEHub (developers@xpressengine.com) 
     </description>
     <version>1.7</version>

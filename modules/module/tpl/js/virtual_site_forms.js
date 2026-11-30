@@ -1,4 +1,4 @@
-// Include the session token in classic XE forms and XML/JSON actions on this origin.
+// Include the session token in classic Xnaru forms and XML/JSON actions on this origin.
 (function ($) {
 	var meta = document.querySelector('meta[name="xe-management-token"]');
 	if (!meta) return;

@@ -4,7 +4,7 @@
 	<tr cond="!empty($pkg['latest']) && $pkg['latest'] !== $pkg['version']"><th scope="row">{$lang->pkg_latest}</th><td>{$pkg['latest']}</td></tr>
 	<tr><th scope="row">{$lang->status}</th><td>{Context::getLang('pkg_' . $pkg['local']['status'])} {$pkg['local']['version']}</td></tr>
 	<tr><th scope="row">{$lang->pkg_path}</th><td><code>{$pkg['install_path']}/</code></td></tr>
-	<tr><th scope="row">{$lang->pkg_environment}</th><td>XE ≥ {$pkg['core']} · PHP ≥ {$pkg['php']}</td></tr>
+	<tr><th scope="row">{$lang->pkg_environment}</th><td>Xnaru ≥ {$pkg['core']} · PHP ≥ {$pkg['php']}</td></tr>
 	<tr><th scope="row">{$lang->pkg_license}</th><td>{$pkg['license']}</td></tr>
 	<tr cond="!empty($pkg['notes'])"><th scope="row">{$lang->pkg_release_notes}</th><td>{$pkg['notes']}</td></tr>
 	<tr cond="$pkg['dependencies']"><th scope="row">{$lang->pkg_requires}</th><td><ul>

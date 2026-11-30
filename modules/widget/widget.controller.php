@@ -79,7 +79,7 @@ class widgetController extends widget
 			$oDocument = $oDocumentModel->getDocument($vars->document_srl);
 			if(!$oDocument->isExists()) return new BaseObject(-1, 'msg_invalid_request');
 
-			// XE's isAccessible() only checks the password session, not module grants.
+			// Xnaru's isAccessible() only checks the password session, not module grants.
 			$oModuleModel = getModel('module');
 			$module_info = $oModuleModel->getModuleInfoByModuleSrl($oDocument->get('module_srl'));
 			if(!$module_info || !$module_info->module_srl) return new BaseObject(-1, 'msg_not_permitted');

@@ -99,7 +99,7 @@ class Context
 	public $html_footer = NULL;
 
 	/**
-	 * path of Xpress Engine
+	 * path of Xnaru
 	 * @var string
 	 */
 	public $path = '';
@@ -263,7 +263,7 @@ class Context
 			}
 		}
 
-		// If XE is installed, get virtual site information
+		// If Xnaru is installed, get virtual site information
 		if(self::isInstalled())
 		{
 			$oModuleModel = getModel('module');
@@ -661,7 +661,7 @@ class Context
 	 */
 	function checkSSO()
 	{
-		// pass if it's not GET request or XE is not yet installed
+		// pass if it's not GET request or Xnaru is not yet installed
 		if($this->db_info->use_sso != 'Y' || isCrawler())
 		{
 			return TRUE;
@@ -830,7 +830,7 @@ class Context
 		}
 	}
 
-	/** Load one XE language directory without merging its keys into the current module. */
+	/** Load one Xnaru language directory without merging its keys into the current module. */
 	public static function getTemplateLangDirectory($path)
 	{
 		static $catalogues = array();
@@ -2601,7 +2601,7 @@ class Context
 	}
 
 	/**
-	 * Checks whether XE is installed
+	 * Checks whether Xnaru is installed
 	 *
 	 * @return bool True if the config file exists, otherwise FALSE.
 	 */

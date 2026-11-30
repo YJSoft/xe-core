@@ -1,14 +1,16 @@
 {
   "private": true,
-  "name": "XpressEngine",
-  "author": "XEHub",
+  "name": "xnaru",
+  "author": "YJSoft",
+  "contributors": ["XEHub"],
+  "homepage": "https://xnaru.c01.kr/",
   "license": "GPL-2.0-or-later",
   "repository": {
     "type": "git",
-    "url": "git://github.com/xpressengine/xe-core.git"
+    "url": "https://github.com/YJSoft/xe-core.git"
   },
   "bugs": {
-    "url": "https://github.com/xpressengine/xe-core/issues"
+    "url": "https://github.com/YJSoft/xe-core/issues"
   },
   "devDependencies": {
     "babel-core": "^6.25.0",

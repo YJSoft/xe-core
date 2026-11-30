@@ -1,5 +1,5 @@
 /**
- * @brief XE Calendar
+ * @brief Xnaru Calendar
  * @author XEHub (developers@xpressengine.com)
  *
  * 사용법

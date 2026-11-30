@@ -168,7 +168,7 @@ class PackageRegistry
 		return $rows;
 	}
 
-	/** Cache only a complete, verified generation. Preserve the high-water mark across XE cache rebuilds. */
+	/** Cache only a complete, verified generation. Preserve the high-water mark across Xnaru cache rebuilds. */
 	public static function catalog($site, $fresh = false)
 	{
 		$site = realpath($site);

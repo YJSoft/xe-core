@@ -314,7 +314,7 @@ class documentController extends document
 		if($obj->title == '') $obj->title = escape(cut_str(trim(strip_tags(nl2br($obj->content))),20,'...'), false);
 		// If no tile extracted from the contents, leave it untitled.
 		if($obj->title == '') $obj->title = 'Untitled';
-		// Remove XE's own tags from the contents.
+		// Remove Xnaru's own tags from the contents.
 		$obj->content = preg_replace('!<\!--(Before|After)(Document|Comment)\(([0-9]+),([0-9]+)\)-->!is', '', $obj->content);
 		if(Mobile::isFromMobilePhone() && $obj->use_editor != 'Y')
 		{
@@ -545,7 +545,7 @@ class documentController extends document
 		if($obj->title == '') $obj->title = escape(cut_str(trim(strip_tags(nl2br($obj->content))),20,'...'), false);
 		// If no tile extracted from the contents, leave it untitled.
 		if($obj->title == '') $obj->title = 'Untitled';
-		// Remove XE's own tags from the contents.
+		// Remove Xnaru's own tags from the contents.
 		$obj->content = preg_replace('!<\!--(Before|After)(Document|Comment)\(([0-9]+),([0-9]+)\)-->!is', '', $obj->content);
 		if(Mobile::isFromMobilePhone() && $obj->use_editor != 'Y')
 		{

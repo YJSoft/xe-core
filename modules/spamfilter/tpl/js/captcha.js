@@ -79,7 +79,7 @@
 			}
 		}
 
-		// XE's legacy XML filter serializes the form before ajaxSend. A new attempt needs a fresh token.
+		// Xnaru's legacy XML filter serializes the form before ajaxSend. A new attempt needs a fresh token.
 		$(document).ajaxSend(function (event, xhr, options) {
 			if (typeof options.data !== 'string') return;
 			$.each(widgets, function (_, widget) {

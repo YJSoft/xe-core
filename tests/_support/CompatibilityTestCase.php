@@ -108,7 +108,7 @@ abstract class CompatibilityTestCase extends \Codeception\TestCase\Test
 	}
 }
 
-/** Replace only query I/O; all tested models/controllers remain real XE code. */
+/** Replace only query I/O; all tested models/controllers remain real Xnaru code. */
 class CompatibilityQueryDB extends DB
 {
 	public $responses = array();

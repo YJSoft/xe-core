@@ -1,22 +1,29 @@
-YJSoft XE Fork
-============
+# Xnaru (엑스나루)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="common/img/brand/xnaru-dark.png">
+  <img src="common/img/brand/xnaru-light.png" width="216" alt="Xnaru">
+</picture>
 
 [![License](https://img.shields.io/badge/license-GPLv2%2B-brightgreen.svg)](LICENSE)
 [![Latest release](http://img.shields.io/github/release/YJSoft/xe-core.svg)](https://github.com/YJSoft/xe-core/releases)
 [![CI](https://github.com/YJSoft/xe-core/actions/workflows/ci.yml/badge.svg)](https://github.com/YJSoft/xe-core/actions/workflows/ci.yml)
 
-YJSoft XE Fork는 누구나 쉽고 편하고 자유롭게 콘텐츠를 발행을 할 수 있도록 하기 위한 CMS(Content Management System)인 XpressEngine의 비공식 보안 패치 버전입니다.
-오픈소스 라이선스로 누구나 사용 또는 개작할 수 있습니다.
+엑스나루는 XpressEngine 1.x에서 출발해 기존 모듈·애드온·위젯·스킨·레이아웃과의 호환성을 이어 가는 독립 오픈소스 CMS입니다. 게시판과 확장 기능을 조합해 웹사이트를 만들고 운영할 수 있습니다. [공식 사이트](https://xnaru.c01.kr/) · [원본 프로젝트](https://github.com/xpressengine/xe-core)
 
-본 저장소는 [XEHub 저장소](https://github.com/xpressengine/xe-core)에서 시작한 포크이며, 검색 편의성 등을 위해 독립적으로 운영하고 있습니다.
+엑스나루 X 심볼 원본 (1254 × 1254 PNG) · [밝은 배경용](common/img/brand/xnaru-symbol-light.png) · [어두운 배경용](common/img/brand/xnaru-symbol-dark.png)
+
+`master`는 엑스나루 개발 브랜치입니다. 기존 1.11 보안 패치 배포본은 `stable-1.11` 브랜치에서 관리합니다.
+
+모듈과 스킨에서 `defined('__XNARU_VERSION__')`으로 엑스나루를 식별할 수 있습니다. 기존 `__XE_VERSION__`도 같은 코어 버전을 반환합니다.
 
 ### 확장형 구조
 
-XE 코어는 모듈, 애드온, 에디터 컴포넌트, 위젯, 레이아웃의 구조를 기반으로 결과물을 생성합니다.
+엑스나루 코어는 모듈, 애드온, 에디터 컴포넌트, 위젯, 레이아웃을 조합해 페이지를 구성합니다.
 
 이렇게 각각의 기능과 디자인이 구조적으로 연결되는 모듈형 구조는 개발 및 유지보수를 쉽게 하도록 도와주며 관리자는 손쉽게 설정과 디자인을 변경할 수 있습니다.
 
-레이아웃, 모듈 스킨 그리고 위젯의 스타일과 스킨을 활용하면 여러분만의 개성을 가진 웹 사이트를 만들 수 있습니다. XE와 함께 더 다채롭고 개성있는 웹사이트를 만들어보세요!
+레이아웃과 모듈 스킨, 위젯 스타일을 선택해 사이트의 디자인을 바꿀 수 있습니다.
 
 ### 기존 사이트에서 master로 업데이트할 때
 
@@ -64,10 +71,10 @@ https://github.com/YJSoft/xe-core/graphs/contributors
 
 ## License
 
-이 변경을 포함한 배포본부터 YJSoft XE Fork 코어는 GNU 일반 공중 사용 허가서 제2판 또는 그 이후 판(`GPL-2.0-or-later`)에 따라 배포됩니다. [라이선스 전문](LICENSE)
+엑스나루 코어는 GNU 일반 공중 사용 허가서 제2판 또는 그 이후 판(`GPL-2.0-or-later`)에 따라 배포됩니다. [라이선스 전문](LICENSE)
 
 이전 배포본의 이용 조건은 해당 버전의 라이선스 파일에서 확인할 수 있습니다. 별도의 라이선스를 명시한 구성요소에는 해당 라이선스가 적용됩니다.
 
-XpressEngine의 이름 및 로고는 (주)엑스이허브 소유입니다. [브랜드 가이드라인](https://xe1.xpressengine.com/brand)에 따라 XpressEngine의 이름 및 로고를 사용하고 있습니다.
+원본 프로젝트인 XpressEngine의 이름과 로고는 (주)엑스이허브 소유입니다. [원본 프로젝트 브랜드 안내](https://xe1.xpressengine.com/brand) · [코드 저작권 고지](COPYRIGHT)
 
 Copyright 2014 XEHub. <https://www.xehub.io>

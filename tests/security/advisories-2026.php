@@ -413,7 +413,7 @@ $advisory_files->setUploadInfo(7, 400, 100);
 $advisory_files->procFileIframeUpload();
 check(!count($advisory_files->deleted), 'An empty iframe upload cannot be used as a file deletion endpoint');
 
-// RVE-2026-29 is already blocked by XE's strict URL parser.
+// RVE-2026-29 is already blocked by Xnaru's strict URL parser.
 Context::set('default_url', 'http://example.com/');
 Context::set('request_url', 'http://example.com/');
 Context::set('site_module_info', null);

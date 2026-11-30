@@ -1,5 +1,5 @@
 {
-	"name": "XE Core with Apache(Unofficial patch applied)",
+	"name": "Xnaru with Apache",
 	"image": "mcr.microsoft.com/devcontainers/base:focal",
 	"features": {
 		"ghcr.io/rocker-org/devcontainer-features/apt-packages:1": {

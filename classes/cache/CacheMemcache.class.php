@@ -89,7 +89,7 @@ class CacheMemcache extends CacheBase
 	}
 
 	/**
-	 * Get unique key of given key by path of XE
+	 * Get unique key of given key by path of Xnaru
 	 *
 	 * @param string $key Cache key
 	 * @return string Return unique key

@@ -2,7 +2,7 @@
 
 namespace Rhymix\Framework;
 
-/** Read the current XE request through the Rhymix template API. */
+/** Read the current Xnaru request through the Rhymix template API. */
 class TemplateRequest
 {
 	public $args, $method, $compat_method, $hostname, $protocol, $url;

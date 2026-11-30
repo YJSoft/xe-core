@@ -97,7 +97,7 @@ class VirtualSite
 		return !$write || Security::checkManagementRequest();
 	}
 
-	/** Enable token submission by classic module forms and XE's AJAX helpers. */
+	/** Enable token submission by classic module forms and Xnaru's AJAX helpers. */
 	public static function enableManagementForms()
 	{
 		$user = Context::get('logged_info');
@@ -162,7 +162,7 @@ class VirtualSite
 	}
 }
 
-/** Hold the existing XE module lock through nested extension and core calls. */
+/** Hold the existing Xnaru module lock through nested extension and core calls. */
 class VirtualSiteNameLock extends BaseObject
 {
 	private static $holders = 0;

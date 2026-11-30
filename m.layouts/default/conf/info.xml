@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <layout version="0.2">
-    <title xml:lang="ko">XE 공식 사이트 모바일 레이아웃</title>
-    <title xml:lang="en">XE Official Mobile layout</title>
+    <title xml:lang="ko">엑스나루 공식 사이트 모바일 레이아웃</title>
+    <title xml:lang="en">Xnaru Official Mobile layout</title>
     <title xml:lang="zh-CN">官方移动版布局</title>
-    <title xml:lang="zh-TW">XE Mobile 官方版面</title>
-    <title xml:lang="tr">XE Resmi Hareketli Yerleşim Düzeni</title>
+    <title xml:lang="zh-TW">Xnaru Mobile 官方版面</title>
+    <title xml:lang="tr">Xnaru Resmi Hareketli Yerleşim Düzeni</title>
     <description xml:lang="ko">
-        XE 공식 모바일 레이아웃입니다.
+        엑스나루 공식 모바일 레이아웃입니다.
         XEHub (developers@xpressengine.com) 
     </description>
     <description xml:lang="en">
-        This layout is the Official website layout for XE.
+        This layout is the Official website layout for Xnaru.
         XEHub (developers@xpressengine.com) 
     </description>
     <description xml:lang="zh-CN">
@@ -18,11 +18,11 @@
         XEHub (developers@xpressengine.com) 
     </description>
     <description xml:lang="zh-TW">
-        XE Mobile 官方網站版面。
+        Xnaru Mobile 官方網站版面。
         XEHub (developers@xpressengine.com) 
     </description>
     <description xml:lang="tr">
-        Bu yerleşim düzeni, XE Resmi website yerleşim düzenidir.
+        Bu yerleşim düzeni, Xnaru Resmi website yerleşim düzenidir.
         XEHub (developers@xpressengine.com) 
     </description>
     <version>1.7</version>

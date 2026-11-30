@@ -156,7 +156,7 @@ class adminAdminView extends admin
 		// Admin logo, title setup
 		$objConfig = $oModuleModel->getModuleConfig('admin');
 		$gnbTitleInfo = new stdClass();
-		$gnbTitleInfo->adminTitle = $objConfig->adminTitle ? $objConfig->adminTitle : 'XE Admin';
+		$gnbTitleInfo->adminTitle = $objConfig->adminTitle ? $objConfig->adminTitle : 'Xnaru Admin';
 		$gnbTitleInfo->adminLogo = $objConfig->adminLogo ? $objConfig->adminLogo : 'modules/admin/tpl/img/xe.h1.png';
 
 		$browserTitle = ($subMenuTitle ? $subMenuTitle : 'Dashboard') . ' - ' . $gnbTitleInfo->adminTitle;
@@ -490,7 +490,7 @@ class adminAdminView extends admin
 	}
 
 	/**
-	 * Enviroment information send to XE collect server
+	 * Legacy statistics endpoint. Environment reporting is disabled.
 	 * @return void
 	 */
 	function showSendEnv()
@@ -573,6 +573,7 @@ class adminAdminView extends admin
 				$xe_check_env[$arr[0]] = urldecode($arr[1]);
 			}
 		}
+		if ($xe_check_env['package'] === 'XE') $xe_check_env['package'] = 'Xnaru';
 		$info['XE_Check_Evn'] = $xe_check_env;
 
 		$ini_info = ini_get_all();
@@ -582,7 +583,7 @@ class adminAdminView extends admin
 		$php_core['memory_limit'] = "{$ini_info['memory_limit']['local_value']}";
 		$info['PHP_Core'] = $php_core;
 
-		$str_info = "[XE Server Environment " . date("Y-m-d") . "]\n\n";
+		$str_info = "[Xnaru Server Environment " . date("Y-m-d") . "]\n\n";
 		$str_info .= "realpath : ".realpath('./')."\n";
 		foreach( $info as $key=>$value )
 		{

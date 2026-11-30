@@ -73,7 +73,7 @@ class adminAdminModel extends admin
 	var $gnbLangBuffer;
 
 	/**
-	 * Find XE installed path on sftp
+	 * Find Xnaru installed path on sftp
 	 */
 	function getSFTPPath()
 	{
@@ -220,7 +220,7 @@ class adminAdminModel extends admin
 	}
 
 	/**
-	 * Find XE installed path on ftp
+	 * Find Xnaru installed path on ftp
 	 */
 	function getAdminFTPPath()
 	{
@@ -438,7 +438,7 @@ class adminAdminModel extends admin
 	}
 
 	/**
-	 * Parameter arrange for send to XE collect server
+	 * Build the local server environment report.
 	 * @param string $type 'WORKING', 'INSTALL'
 	 * @return string
 	 */

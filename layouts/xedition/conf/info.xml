@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <layout version="0.2">
 	<title xml:lang="ko">XEDITION</title>
-	<description xml:lang="ko">XE 1.8 기본 테마</description>
+	<description xml:lang="ko">엑스나루 기본 테마</description>
 	<version>1.9</version>
 	<date>2015-06-25</date>
 	<author email_address="developer@xpressengine.com" link="https://www.xehub.io">

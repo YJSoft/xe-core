@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <skin version="0.2">
-    <title xml:lang="ko">XE Default</title>
-    <title xml:lang="jp">XE Default</title>
-    <description xml:lang="ko">XE 기본 게시판.</description>
-    <description xml:lang="jp">XE基本掲示板.</description>
+    <title xml:lang="ko">엑스나루 Default</title>
+    <title xml:lang="jp">Xnaru Default</title>
+    <description xml:lang="ko">엑스나루 기본 게시판.</description>
+    <description xml:lang="jp">Xnaru基本掲示板.</description>
     <version>1.0</version>
     <date>2010-12-24</date>
     <author email_address="developers@xpressengine.com" link="https://www.xehub.io">

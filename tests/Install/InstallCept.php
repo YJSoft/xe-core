@@ -37,10 +37,13 @@ if(\Filehandler::exists(_XE_PATH_ . 'config/install.config.php')) {
 }
 
 // Step 1
-$I->wantTo('Install XE Core');
+$I->wantTo('Install Xnaru Core');
 $I->cleanup();
 $I->amOnPage('/index.php?l=ko');
 $I->setCookie('l', 'ko');
+$I->seeElement('meta[name="Generator"][content="Xnaru"]');
+$I->seeElement('#header h1 img[alt="Xnaru"]');
+$I->see('엑스나루 설치', '#header');
 $I->seeElement('//div[@id="progress"]/ul/li[1][@class="active"]');
 $I->seeElement('#content .language');
 $I->seeElement('//ul[@class="language"]/li[2]/strong');
@@ -122,6 +125,14 @@ $I->submitForm('.login-body form', [
 ]);
 
 $I->seeInCurrentUrl('module=admin');
+$I->see('Xnaru Admin', '.header h1');
+$I->see('Xnaru', '.footer .power a[href="https://xnaru.c01.kr/"]');
 $I->seeElement('#gnbNav');
 $I->seeElement('#content .x_page-header');
 
+$I->amOnPage('/index.php?mid=index&m=0');
+$I->seeElement('h1 img[alt="Xnaru"]');
+$I->seeElement('a[href="https://xnaru.c01.kr/"]');
+$I->amOnPage('/index.php?mid=index&m=1');
+$I->seeElement('meta[name="Generator"][content="Xnaru"]');
+$I->seeElement('img[alt="Xnaru"][src$="/common/img/brand/xnaru-dark.png"]');

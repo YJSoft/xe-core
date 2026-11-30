@@ -1,5 +1,5 @@
 <?php
-/** MySQL transport for XE's existing SQL generator and result contract. */
+/** MySQL transport for Xnaru's existing SQL generator and result contract. */
 require_once dirname(__FILE__) . '/DBMysql.class.php';
 
 class DBPdo_mysql extends DBMysql

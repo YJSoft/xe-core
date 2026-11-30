@@ -1,5 +1,5 @@
 /**
- * @brief XE Colorpicker
+ * @brief Xnaru Colorpicker
  * @author XEHub (developers@xpressengine.com)
  **/
 jQuery(function($){

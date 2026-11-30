@@ -1,6 +1,6 @@
 # PHP compatibility regression tests
 
-The compatibility tests run through the existing Codeception bootstrap and XE
+The compatibility tests run through the existing Codeception bootstrap and Xnaru
 autoloaders. They execute the affected application code and check its results;
 they do not search the source for a particular fix. `compatibility` is a test
 group, not another copy of the test suite.
@@ -29,7 +29,7 @@ modules:
 
 Database tests use SELECT queries and connection-local temporary tables. They
 do not clear application tables. A missing database is a failure, not a skipped
-test. The existing **Install** suite reinstalls XE and clears `files/`; run it in
+test. The existing **Install** suite reinstalls Xnaru and clears `files/`; run it in
 a disposable checkout and test databases, as CI does.
 
 ## PDO MySQL regression coverage
@@ -88,7 +88,7 @@ PHP 4/5.2 support are distinguished from application regression cases.
 | `51ea8d94d` | Core Context/null/escaping tests; existing Validator condition and expression-rule tests; template execution/autoescape; metadata generation and cache reloads; FTP, PHPMailer and both PEAR versions. |
 | `b95f5b68f` | Core static factory/cache/query-array behavior; Query select/update/IN SQL and nullable arguments; MySQL, InnoDB, CUBRID and MSSQL schema generation without index lists; XML consumers; metadata dates and object initialization; empty importer data; password PBKDF2. Existing Install tests cover module installation and login. |
 | `17a0bc325` | Strict warning checks for absent DB/language values and frontend URL metadata; module loading without extension configuration; existing frontend file-list tests. |
-| `188d54594`, mysqli portions of `f10a64a87` | `database/MysqliCompatibilityTest`: enable strict mysqli reporting before XE connects, then verify failed SQL returns XE error state instead of throwing; both drivers. |
+| `188d54594`, mysqli portions of `f10a64a87` | `database/MysqliCompatibilityTest`: enable strict mysqli reporting before Xnaru connects, then verify failed SQL returns Xnaru error state instead of throwing; both drivers. |
 | `ea07c15af` | Both drivers: missing-column/index lookups return false, clear error state, and permit the next SELECT. |
 | `eae7a589a`, `7fbe79099` | Both drivers: prepared fetches with named columns, duplicate names including NULL, independent multi-row values, empty/indexed results, LONGTEXT, and a following query after statement close. |
 | `a3eb762ba` | Parse real XML join conditions and construct TableTag/JoinConditionsTag; check joins with node/null conditions. Temporary installation tracing was subsequently removed. |
@@ -137,7 +137,7 @@ Schema tests for CUBRID/MSSQL test SQL generation, not server execution.
 The first CI run exposed a fixture defect: the LONGTEXT temporary table inherited
 MySQL 5.7's latin1 database default, so inserting Korean text failed before the
 fetch under test. The earlier local runs used UTF-8 database defaults and did not
-expose this omission. The table now explicitly uses XE's UTF-8 charset; fixture
+expose this omission. The table now explicitly uses Xnaru's UTF-8 charset; fixture
 SQL failures include the database error number, message and SQL prefix. The body
 also exceeds 64 KiB. This is a test fixture correction, not a mysqli driver change.
 
@@ -183,21 +183,21 @@ before extracting live board/autoinstall markup.
 
 ## Installation charset verification (2026-10-26)
 
-XE connects to an existing MySQL database; installation does not create the
+Xnaru connects to an existing MySQL database; installation does not create the
 database or change its default charset. `installController::installModule()`
 loads each module's schema through `createTableByXmlFile()`. The MyISAM and
 InnoDB schema builders explicitly append `CHARACTER SET utf8 COLLATE
 utf8_general_ci`, and both mysqli drivers call `mysqli_set_charset(..., 'utf8')`
-when connecting. A latin1 database default therefore does not make XE's
+when connecting. A latin1 database default therefore does not make Xnaru's
 installation tables latin1.
 
 The disposable installation was checked through `information_schema`: the
 database default remained `latin1 / latin1_swedish_ci`, while all 78 installed
-tables and 298 character columns used `utf8mb3 / utf8mb3_general_ci`. Both XE
+tables and 298 character columns used `utf8mb3 / utf8mb3_general_ci`. Both Xnaru
 mysqli drivers also reported UTF-8 client, connection and result charsets.
 MariaDB reports the code's `utf8` charset as `utf8mb3`. The failing test had
-bypassed XE's schema builder and omitted the charset on its temporary table;
-the corrected fixture explicitly matches XE's table charset.
+bypassed Xnaru's schema builder and omitted the charset on its temporary table;
+the corrected fixture explicitly matches Xnaru's table charset.
 
 For commit `1cdaf27db`, [CI run 40271452151](https://github.com/YJSoft/xe-core/actions/runs/40271452151)
 completed successfully on all 16 PHP jobs (5.3–8.6); CodeQL also succeeded.
@@ -277,7 +277,7 @@ above groups equivalent and superseded fixes by their current behavior.
 | `7f9aee3e7` | 2015-04-18 | PHP 5.4 이상에서는 magic_quotes_gpc 상태를 체크하지 않음 |
 | `1af4c9521` | 2015-04-08 | #1370 불필요한 PHP4용 코드 삭제 |
 | `169e950e6` | 2015-04-08 | PHP 5.5 이상에서 캐시파일 변경시 opcache_invalidate() 호출 |
-| `9587c6fcb` | 2015-03-18 | #1334 안전하지 않은 PHP 버전 사용에 대한 경고 및 쉬운설치 차단 - PHP 5.3이하 버전 사용에 대한 경고문 추가 - PHP 5.3이하 버전에서 XE Core 1.8로 업데이트 차단 |
+| `9587c6fcb` | 2015-03-18 | #1334 안전하지 않은 PHP 버전 사용에 대한 경고 및 쉬운설치 차단 - PHP 5.3이하 버전 사용에 대한 경고문 추가 - PHP 5.3이하 버전에서 Xnaru Core 1.8로 업데이트 차단 |
 | `64c50c083` | 2015-02-08 | travis-ci PHP 5.2 지원 종료에 따른 제거 |
 | `2df137e82` | 2014-11-14 | Always prefer PBKDF2 to bcrypt, for better PHP 5.2 compatibility |
 | `3e198f94f` | 2014-11-14 | Always prefer PBKDF2 to bcrypt, for better PHP 5.2 compatibility |

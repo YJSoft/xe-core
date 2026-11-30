@@ -1,12 +1,12 @@
 <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xml:lang="en">
     <xsd:annotation>
 	<xsd:documentation>
-	    Redefines the main XML Query Language schema in XpressEngine to
+	    Redefines the main XML Query Language schema in Xnaru to
 	    validate a SQL plain INSERT statement (as opposed to an
 	    INSERT INTO.. SELECT.. statement).
 
-	    XpressEngine is an open source framework for creating your web sites.
-	    http://xpressengine.org/
+	    Xnaru is an open source framework for creating your web sites.
+	    https://xnaru.c01.kr/
 
 	    Author: Adrian Constantin, Arnia Software (adrian.constantin@arnia.ro)
 	    Date:   09 mar 2012

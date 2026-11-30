@@ -13,7 +13,7 @@ class DBMssql extends DB
 {
 
 	/**
-	 * prefix of XE tables(One more XE can be installed on a single DB)
+	 * prefix of Xnaru tables(One more Xnaru can be installed on a single DB)
 	 * @var string
 	 */
 	var $prefix = 'xe';

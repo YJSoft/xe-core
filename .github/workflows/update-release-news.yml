@@ -90,7 +90,9 @@ jobs:
           published_at = datetime.fromisoformat(release['published_at'].replace('Z', '+00:00'))
           date = published_at.astimezone(ZoneInfo('Asia/Seoul')).strftime('%Y%m%d%H%M%S')
           url = release['html_url']
-          title = f'XE Core ver. {version}'
+          # The 1.11 maintenance line keeps its original release name.
+          product = 'Xnaru' if tuple(map(int, version.split('.'))) >= (1, 12, 0) else 'XE Core'
+          title = f'{product} ver. {version}'
 
           # Replace an existing entry for the same version instead of duplicating it.
           for item in root.findall('item'):
@@ -141,7 +143,7 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Refresh xe-patches.c01.kr release cache
+      - name: Refresh xnaru.c01.kr release cache
         env:
           REFRESH_URL: ${{ secrets.XE_PATCHES_REFRESH_URL }}
           REFRESH_TOKEN: ${{ secrets.XE_PATCHES_REFRESH_TOKEN }}

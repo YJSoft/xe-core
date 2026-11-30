@@ -4,7 +4,7 @@
 require_once _XE_PATH_ . "libs/phpmailer/phpmailer.php";
 
 /**
- * Mailing class for XpressEngine
+ * Mailing class for Xnaru
  *
  * @author XEHub (developers@xpressengine.com)
  */
@@ -604,7 +604,7 @@ class Mail extends PHPMailer
 		}
 		else
 		{
-			// Add XE's queued files for this send only. Keep PHPMailer's own attachments.
+			// Add Xnaru's queued files for this send only. Keep PHPMailer's own attachments.
 			$previousAttachments = $this->attachment;
 			foreach($this->cidAttachments as $cid => $attachment)
 			{

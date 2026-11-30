@@ -557,7 +557,7 @@ function cut_str($string, $cut_size = 0, $tail = '...')
 }
 
 /**
- * Get a time gap between server's timezone and XE's timezone
+ * Get a time gap between server's timezone and Xnaru's timezone
  *
  * @return int
  */

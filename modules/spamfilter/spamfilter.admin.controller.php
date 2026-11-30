@@ -47,7 +47,7 @@ class spamfilterAdminController extends spamfilter
 
 		$legacy = isset($old->legacy) && !empty($old->provider) && $old->provider !== 'none' ? $old->legacy :
 			SpamfilterCaptcha::legacyRules(getAdminModel('addon')->getInsertedAddons($site));
-		// XE may deliver repeated HTML form values as a |@| separated string.
+		// Xnaru may deliver repeated HTML form values as a |@| separated string.
 		$actions = Context::get('captcha_actions');
 		$devices = Context::get('captcha_devices');
 		$custom = array('actions' => array_values(array_intersect(array_keys(SpamfilterCaptcha::$actions), is_array($actions) ? $actions : explode('|@|', (string)$actions))),

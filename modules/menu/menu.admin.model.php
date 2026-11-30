@@ -487,7 +487,7 @@ class menuAdminModel extends menu
 			{
 				$oMenuAdminController->makeXmlFile($record->menu_srl);
 			}
-			// Older empty-menu caches only contain the XE access guard.
+			// Older empty-menu caches only contain the Xnaru access guard.
 			$menu = new stdClass();
 			if(!is_readable($phpFile)) return new BaseObject(-1, 'msg_error_occured');
 			include($phpFile);

@@ -14,7 +14,7 @@
 		return u;
 	};
 
-	// Shortcut function in XE
+	// Shortcut function in Xnaru
 	xe.createUploader = function(browseButton, opts) {
 		var u = new XeUploader(browseButton, opts);
 		if(u) xe.registerApp(u);

@@ -184,7 +184,7 @@ foreach(array('document', 'comment') as $kind) {
 }
 unset($GLOBALS['query_fail_name']);
 
-// XE stores document and comment read permissions separately, even at the same numeric ID.
+// Xnaru stores document and comment read permissions separately, even at the same numeric ID.
 $document_at_same_id = new documentItem();
 $document_at_same_id->document_srl = $posting_models->comment->comment_srl;
 $posting_models->comment->setAccessible();

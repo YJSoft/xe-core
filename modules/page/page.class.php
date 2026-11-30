@@ -14,7 +14,7 @@ class page extends ModuleObject
 		if(!is_string($path) || trim($path) !== $path || preg_match('/[\x00-\x1f\x7f]/', $path)) return false;
 
 		$normalized = str_replace('\\', '/', $path);
-		// Allow installations that share pages above the XE root.
+		// Allow installations that share pages above the Xnaru root.
 		$relative = preg_replace('!^(?:\.\./)+!', '', $normalized);
 		if(preg_match('!(?:^|/)\.\.(?:/|$)!', $relative)) return false;
 

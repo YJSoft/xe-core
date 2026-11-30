@@ -1,7 +1,7 @@
 <?php
 /* Copyright (C) XEHub <https://www.xehub.io> */
 
-/** XE entry points for the Rhymix template runtime. */
+/** Xnaru entry points for the Rhymix template runtime. */
 class TemplateHandler extends Rhymix\Framework\Template
 {
 	public static function &getInstance()

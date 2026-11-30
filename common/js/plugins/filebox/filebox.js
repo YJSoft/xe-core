@@ -75,7 +75,7 @@
         }
     };
 
-    // put the file into XE
+    // put the file into Xnaru
     $.extend(window.XE, {'filebox' : filebox});
 
 }) (jQuery);

@@ -1,5 +1,5 @@
 <?php
-/** Exercise the dashboard release installer without a network connection or a live XE site. */
+/** Exercise the dashboard release installer without a network connection or a live Xnaru site. */
 if(PHP_SAPI !== 'cli') exit;
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_STRICT & ~E_NOTICE);
 $core = dirname(dirname(dirname(__FILE__))) . '/';

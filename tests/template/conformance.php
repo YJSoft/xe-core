@@ -1,5 +1,5 @@
 <?php
-/** Compare shipped Rhymix fixtures with the output and assets seen by XE. */
+/** Compare shipped Rhymix fixtures with the output and assets seen by Xnaru. */
 if (PHP_SAPI !== 'cli') exit;
 chdir(dirname(dirname(__DIR__)));
 $base = isset($argv[1]) && $argv[1] === 'root' ? '/' : '/xe/';

@@ -36,7 +36,7 @@ class installView extends install
 		if(file_exists($install_config_file))
 		{
 			/**
-			 * If './config/install.config.php' file created  and write array shown in the example below, XE installed using config file.
+			 * If './config/install.config.php' file created  and write array shown in the example below, Xnaru installed using config file.
 			 * ex )
 			  $install_config = array(
 			  'db_type' =>'mysqli_innodb',
@@ -44,11 +44,11 @@ class installView extends install
 			  'db_hostname' =>'localhost',
 			  'db_userid' =>'root',
 			  'db_password' =>'root',
-			  'db_database' =>'xe_database',
+			  'db_database' =>'site_database',
 			  'db_table_prefix' =>'xe',
 			  'user_rewrite' =>'N',
 			  'time_zone' =>'0000',
-			  'email_address' =>'admin@xe.com',
+			  'email_address' =>'admin@example.org',
 			  'password' =>'pass',
 			  'password2' =>'pass',
 			  'nick_name' =>'admin',

@@ -40,7 +40,7 @@ class ModuleHandler extends Handler
 		// Before-init triggers and addons can already read and store return URLs.
 		self::validateReturnUrls();
 
-		// If XE has not installed yet, set module as install
+		// If Xnaru has not installed yet, set module as install
 		if(!Context::isInstalled())
 		{
 			$this->module = 'install';

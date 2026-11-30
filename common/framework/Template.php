@@ -949,7 +949,7 @@ class Template
 		{
 			if ($type === 'scss' || $type === 'less')
 			{
-				// XE serves the CSS built by the skin author.
+				// Xnaru serves the CSS built by the skin author.
 				$css = preg_replace('/\.(?:scss|less)$/', '.css', $path);
 				if ($external || $css === $path || !is_file(\FileHandler::getRealPath($css)) || $vars)
 				{

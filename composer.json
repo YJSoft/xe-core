@@ -1,12 +1,21 @@
 {
-    "name": "xpressengine/xe-core",
+    "name": "yjsoft/xnaru",
+    "description": "Xnaru content management system",
+    "homepage": "https://xnaru.c01.kr/",
     "license": "GPL-2.0-or-later",
     "authors": [
+        {
+            "name": "YJSoft",
+            "homepage": "https://github.com/YJSoft"
+        },
         {
             "name": "XEHub",
             "email": "developers@xpressengine.com"
         }
     ],
+    "replace": {
+        "xpressengine/xe-core": "self.version"
+    },
     "require": {
         "php": ">=5.4.0"
     },
