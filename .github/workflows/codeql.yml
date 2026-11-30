@@ -8,9 +8,13 @@ on:
 
 jobs:
   analyze:
+    # Code scanning requires GitHub Code Security for private repositories.
+    # Set the CODEQL_ENABLED repository variable to true to opt in after enabling it.
+    if: ${{ github.repository_visibility == 'public' || vars.CODEQL_ENABLED == 'true' }}
     name: Analyze (${{ matrix.language }})
     runs-on: 'ubuntu-latest'
     permissions:
+      contents: read
       security-events: write
 
     strategy:
