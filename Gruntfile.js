@@ -334,6 +334,7 @@ module.exports = function(grunt) {
 							grunt.file.write(build_dir + '/CHANGED.' + version + '.txt', result);
 
 							grunt.log.ok('Done!');
+							done();
 						});
 
 					});
@@ -399,6 +400,8 @@ module.exports = function(grunt) {
 							taskDone();
 						}
 					});
+				} else {
+					taskDone();
 				}
 			});
 		});
