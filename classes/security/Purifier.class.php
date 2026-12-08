@@ -93,7 +93,7 @@ class Purifier
 	 */
 	public static function _searchEditComponent($content)
 	{
-		preg_match_all('!<(?:(div)|img)([^>]*)editor_component=([^>]*)>(?(1)(.*?)</div>)!is', $content, $m);
+		preg_match_all('!<(?:(div)|img)([^>]*\s)editor_component=([^>]*)>(?(1)(.*?)</div>)!is', $content, $m);
 
 		$attributeList = array();
 		if(is_array($m[2]))
