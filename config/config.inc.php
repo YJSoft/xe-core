@@ -24,7 +24,7 @@ if(!defined('__XE__'))
 /**
  * Display Xnaru's full version.
  */
-define('__XE_VERSION__', '1.12.0-beta.1');
+define('__XE_VERSION__', '1.12.0-beta.2');
 define('__XNARU_VERSION__', __XE_VERSION__);
 define('__XE_VERSION_ALPHA__', (stripos(__XE_VERSION__, 'alpha') !== false));
 define('__XE_VERSION_BETA__', (stripos(__XE_VERSION__, 'beta') !== false));
