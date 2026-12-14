@@ -37,6 +37,29 @@ class pollModel extends poll
 	}
 
 	/**
+	 * Check access to the document or comment containing a poll.
+	 *
+	 * @param int $upload_target_srl
+	 * @return bool
+	 */
+	function isPollAccessible($upload_target_srl)
+	{
+		if($upload_target_srl)
+		{
+			$oDocumentModel = getModel('document');
+			$oTarget = $oDocumentModel->getDocument($upload_target_srl);
+			if($oTarget->isExists()) return $oTarget->isAccessible(true);
+
+			$oCommentModel = getModel('comment');
+			$oTarget = $oCommentModel->getComment($upload_target_srl);
+			if($oTarget->isExists()) return $oTarget->isAccessible(true);
+		}
+
+		// Preserve compatibility with standalone polls created by third-party modules.
+		return true;
+	}
+
+	/**
 	 * @brief Return the HTML data of the survey
 	 * Return the result after checking if the poll has responses
 	 */

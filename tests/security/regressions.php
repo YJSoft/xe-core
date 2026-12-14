@@ -628,5 +628,6 @@ check($unconfirmed_status['patch_confirmed'] === false, 'Deleting the record res
 }
 require dirname(__FILE__) . '/advisories-2026.php';
 require dirname(__FILE__) . '/advisories-2026-november.php';
+foreach(glob(dirname(__FILE__) . '/rve-2026-*.php') as $regression) require $regression;
 require dirname(__FILE__) . '/anonymous-board.php';
 echo 'OK: ', $GLOBALS['checks'], ' security checks on PHP ', PHP_VERSION, "\n";
