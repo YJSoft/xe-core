@@ -10,6 +10,7 @@ class boardView extends board
 {
 	var $listConfig;
 	var $columnList;
+	var $searchableList = array();
 
 	/**
 	 * @brief initialization
@@ -155,31 +156,8 @@ class boardView extends board
 		 **/
 		$this->dispBoardCategoryList();
 
-		/**
-		 * display the search options on the screen
-		 * add extra vaiables to the search options
-		 **/
-		// use search options on the template (the search options key has been declared, based on the language selected)
-		foreach($this->search_option as $opt) $search_option[$opt] = Context::getLang($opt);
-		$extra_keys = Context::get('extra_keys');
-		if($extra_keys)
-		{
-			foreach($extra_keys as $key => $val)
-			{
-				if($val->search == 'Y') $search_option['extra_vars'.$val->idx] = $val->name;
-			}
-		}
-		// remove a search option that is not public in member config
-		$memberConfig = getModel('module')->getModuleConfig('member');
-		foreach($memberConfig->signupForm as $signupFormElement)
-		{
-			if(in_array($signupFormElement->title, $search_option))
-			{
-				if($signupFormElement->isPublic == 'N')
-					unset($search_option[$signupFormElement->name]);
-			}
-		}
-		Context::set('search_option', $search_option);
+		$this->searchableList = $this->_makeSearchableColumnList();
+		Context::set('search_option', $this->searchableList);
 
 		$oDocumentModel = getModel('document');
 		$statusNameList = $this->_getStatusNameList($oDocumentModel);
@@ -490,14 +468,15 @@ class boardView extends board
 			$args->search_keyword = Context::get('search_keyword');
 		}
 
-		$search_option = Context::get('search_option');
-		if($search_option==FALSE)
+		if(!count($this->searchableList))
 		{
-			$search_option = $this->search_option;
+			$this->searchableList = $this->_makeSearchableColumnList();
+			Context::set('search_option', $this->searchableList);
 		}
-		if(isset($search_option[$args->search_target])==FALSE)
+		if(isset($this->searchableList[$args->search_target])==FALSE)
 		{
 			$args->search_target = '';
+			$args->search_keyword = '';
 		}
 
 		// if the category is enabled, then get the category
@@ -559,6 +538,46 @@ class boardView extends board
 		Context::set('total_page', $output->total_page);
 		Context::set('page', $output->page);
 		Context::set('page_navigation', $output->page_navigation);
+	}
+
+	/**
+	 * Build the server-controlled list of searchable columns.
+	 *
+	 * @return array
+	 */
+	function _makeSearchableColumnList()
+	{
+		$search_option = array();
+		foreach($this->search_option as $opt)
+		{
+			$search_option[$opt] = Context::getLang($opt);
+		}
+
+		$extra_keys = Context::get('extra_keys');
+		if($extra_keys)
+		{
+			foreach($extra_keys as $val)
+			{
+				if(is_object($val) && isset($val->search) && $val->search == 'Y')
+				{
+					$search_option['extra_vars'.$val->idx] = $val->name;
+				}
+			}
+		}
+
+		$memberConfig = getModel('module')->getModuleConfig('member');
+		if($memberConfig && isset($memberConfig->signupForm) && (is_array($memberConfig->signupForm) || is_object($memberConfig->signupForm)))
+		{
+			foreach($memberConfig->signupForm as $signupFormElement)
+			{
+				if(isset($search_option[$signupFormElement->name]) && $signupFormElement->isPublic != 'Y')
+				{
+					unset($search_option[$signupFormElement->name]);
+				}
+			}
+		}
+
+		return $search_option;
 	}
 
 	function _makeListColumnList()
