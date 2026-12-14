@@ -89,6 +89,7 @@ class fileController extends file
 	{
 		// Basic variables setting
 		$callback = Context::get('callback');
+		$oFileModel = getModel('file');
 
 		// Validate editor_sequence and module_srl
 		$editor_sequence = Context::get('editor_sequence');
@@ -117,6 +118,17 @@ class fileController extends file
 		// An error appears if not a normally uploaded file
 		if(is_uploaded_file($file_info['tmp_name'])) {
 			$output = $this->insertFile($file_info, $module_srl, $upload_target_srl);
+			if($output->error == '0')
+			{
+				if($output->get('direct_download') === 'Y')
+				{
+					$output->add('download_url', $output->get('uploaded_filename'));
+				}
+				else
+				{
+					$output->add('download_url', $oFileModel->getDownloadUrl($output->get('file_srl'), $output->get('sid'), $module_srl));
+				}
+			}
 			Context::set('uploaded_fileinfo',$output);
 		}
 
