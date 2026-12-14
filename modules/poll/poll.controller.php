@@ -170,6 +170,15 @@ class pollController extends poll
 	function procPoll()
 	{
 		$poll_srl = Context::get('poll_srl');
+		$oPollModel = getModel('poll');
+
+		$args = new stdClass;
+		$args->poll_srl = $poll_srl;
+		$columnList = array('upload_target_srl');
+		$output = executeQuery('poll.getPoll', $args, $columnList);
+		if(!$output->data) return new BaseObject(-1, 'poll_no_poll_or_deleted_poll');
+		if(!$oPollModel->isPollAccessible($output->data->upload_target_srl)) return new BaseObject(-1, 'msg_not_permitted');
+
 		$poll_srl_indexes = Context::get('poll_srl_indexes');
 		$item_srls = array();
 		$tmp_item_srls = explode(',',$poll_srl_indexes);
@@ -183,7 +192,6 @@ class pollController extends poll
 		// If there is no response item, display an error
 		if(!count($item_srls)) return new BaseObject(-1, 'msg_check_poll_item');
 		// Make sure is the poll has already been taken
-		$oPollModel = getModel('poll');
 		if($oPollModel->isPolled($poll_srl)) return new BaseObject(-1, 'msg_already_poll');
 
 		$oDB = &DB::getInstance();
@@ -252,6 +260,14 @@ class pollController extends poll
 	function procPollViewResult()
 	{
 		$poll_srl = Context::get('poll_srl');
+		$oPollModel = getModel('poll');
+
+		$args = new stdClass;
+		$args->poll_srl = $poll_srl;
+		$columnList = array('upload_target_srl');
+		$output = executeQuery('poll.getPoll', $args, $columnList);
+		if(!$output->data) return new BaseObject(-1, 'poll_no_poll_or_deleted_poll');
+		if(!$oPollModel->isPollAccessible($output->data->upload_target_srl)) return new BaseObject(-1, 'msg_not_permitted');
 
 		$skin = Context::get('skin') ?: 'default';
 		if(!preg_match('/^[a-zA-Z0-9_-]+$/', $skin))
@@ -263,7 +279,6 @@ class pollController extends poll
 			$skin = 'default';
 		}
 
-		$oPollModel = getModel('poll');
 		$tpl = $oPollModel->getPollResultHtml($poll_srl, $skin);
 
 		$this->add('poll_srl', $poll_srl);
