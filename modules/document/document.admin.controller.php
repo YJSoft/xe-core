@@ -816,7 +816,7 @@ class documentAdminController extends document
 				}
 
 
-				if($cur_page>1 && count($output->data) == 0)
+				if($cur_page>1 && empty($output->data))
 					$arrQuery['page'] = $cur_page - 1;
 
 				$query = "?";

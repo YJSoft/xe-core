@@ -97,7 +97,7 @@ class boardWAP extends board
 		$args->sort_index = $this->module_info->order_target?$this->module_info->order_target:'list_order';
 		$args->order_type = $this->module_info->order_type?$this->module_info->order_type:'asc';
 		$output = $oDocumentModel->getDocumentList($args, $this->except_notice);
-		$document_list = $output->data;
+		$document_list = isset($output->data) ? $output->data : null;
 		$page_navigation = $output->page_navigation;
 
 		$childs = array();

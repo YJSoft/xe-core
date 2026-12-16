@@ -211,7 +211,7 @@ class pageAdminController extends page
 		$obj->module_srl = $module_srl;
 		$obj->list_count = 99999999;
 		$output = $oDocumentModel->getDocumentList($obj);
-		if(count($output->data))
+		if(!empty($output->data))
 		{
 			foreach($output->data as $document)
 			{
