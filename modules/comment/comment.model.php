@@ -357,7 +357,7 @@ class commentModel extends comment
 	 * @todo add commentItems to cache too
 	 * @param object $obj
 	 * @param array $columnList
-	 * @return array
+	 * @return array|BaseObject|null
 	 */
 	function getNewestCommentList($obj, $columnList = array())
 	{
@@ -388,7 +388,7 @@ class commentModel extends comment
 		$args->document_srl = $obj->document_srl;
 		$args->list_count = $obj->list_count;
 
-		if(strpos($args->module_srl, ",") === false)
+		if(strpos((string)$args->module_srl, ",") === false)
 		{
 			if($args->module_srl)
 			{
@@ -409,7 +409,7 @@ class commentModel extends comment
 			return $output;
 		}
 
-		$result = array();
+		$result = null;
 		$comment_list = $output->data;
 		if($comment_list)
 		{
