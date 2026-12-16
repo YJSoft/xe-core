@@ -20,6 +20,24 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame('report%2026', $args->s_filename);
 	}
 
+	public function testMemberGroupsAreFetchedOnceForTheRequestedSite()
+	{
+		$db = $this->useQueryFixture();
+		$GLOBALS['__ModuleConfig__'][0]['member'] = new stdClass();
+		$model = new memberModel();
+		$this->assertSame(array(), $model->getMembersGroups(array(), 42));
+		$this->assertSame(array(), $db->queries);
+		$db->responses['member.getMembersGroups'] = array(
+			(object)array('member_srl' => 7, 'title' => 'Members'),
+			(object)array('member_srl' => 7, 'title' => 'Editors'),
+			(object)array('member_srl' => 9, 'title' => 'Members'),
+		);
+		$this->assertSame(array(7 => array('Members', 'Editors'), 9 => array('Members')), $model->getMembersGroups(array(7, 9), 42));
+		$this->assertCount(1, $db->queries);
+		$this->assertSame(42, $db->queries[0][1]->site_srl);
+		$this->assertSame('7,9', $db->queries[0][1]->member_srls);
+	}
+
 	public static function returnUrlParameters()
 	{
 		return array(
