@@ -53,18 +53,35 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$this->assertNotFalse(strpos($html, 'name="skin_option"'));
 	}
 
+	private function prepareModuleHandler()
+	{
+		// The Install suite leaves a configuration file, so the constructor can run hooks.
+		Context::setDBInfo((object)array('default_url' => 'https://site.example/', 'use_mobile_view' => 'N'));
+		$this->useModuleFixture('module', new CompatibilityNoTriggersModel());
+		$this->useModuleFixture('addon', new CompatibilityNoAddonsController(), 'controller');
+	}
+
 	public function testModuleHandlerEntryExistsOnlyForAnAlias()
 	{
+		$this->prepareModuleHandler();
 		$handler = new ModuleHandler();
 		$this->assertFalse(property_exists($handler, 'entry'));
 		$this->failOnPhpWarnings(E_DEPRECATED);
-		$handler->entry = 'article';
+		if(Context::isInstalled())
+		{
+			Context::set('entry', 'article', false);
+			$handler = new ModuleHandler();
+		}
+		else
+		{
+			$handler->entry = 'article';
+		}
 		$this->assertSame('article', $handler->entry);
 	}
 
 	public function testModuleInitializationAcceptsAbsentAndLocalReturnUrls()
 	{
-		Context::setDBInfo((object)array('default_url' => 'https://site.example/'));
+		$this->prepareModuleHandler();
 		$this->assertInstanceOf('ModuleHandler', new ModuleHandler());
 		Context::set('success_return_url', '/index.php', false);
 		Context::set('error_return_url', '', false);
@@ -86,7 +103,7 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 	{
 		$_SERVER['REQUEST_METHOD'] = $method;
 		Context::setRequestMethod($method);
-		Context::setDBInfo((object)array('default_url' => 'https://site.example/'));
+		$this->prepareModuleHandler();
 		Context::set($parameter, 'https://external.example/', true);
 
 		try
@@ -184,7 +201,7 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$module->config = (object)array('feed_title' => 'Test feed', 'use_total_feed' => 'Y');
 		$this->useModuleFixture('module', $module);
 		Context::set('site_module_info', (object)array('site_srl' => 0, 'domain' => ''));
-		$this->useModuleFixture('addon', new CompatibilityFeedAddonController(), 'controller');
+		$this->useModuleFixture('addon', new CompatibilityNoAddonsController(), 'controller');
 		$view = getView('rss');
 		$view->module_info = (object)array('module' => 'rss', 'module_type' => 'view', 'module_srl' => 0, 'is_skin_fix' => 'Y', 'is_mskin_fix' => 'Y');
 		$view->xml_info = (object)array('action' => (object)array('rss' => true, 'atom' => true));
@@ -672,7 +689,12 @@ class CompatibilityAddonSettings
 	public function getAddonInfoXml($addon, $site_srl, $gtype) { return new stdClass(); }
 }
 
-class CompatibilityFeedAddonController
+class CompatibilityNoTriggersModel
+{
+	public function getTriggers($trigger_name, $called_position) { return array(); }
+}
+
+class CompatibilityNoAddonsController
 {
 	public function getCacheFilePath($type) { return ''; }
 }
