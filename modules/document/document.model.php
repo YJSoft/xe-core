@@ -304,7 +304,7 @@ class documentModel extends document
 		if(!$output->toBool() || empty($output->data)) return $output;
 		$idx = 0;
 		$data = $output->data;
-		$output->data = array();
+		unset($output->data);
 
 		if(!isset($virtual_number))
 		{
@@ -339,9 +339,12 @@ class documentModel extends document
 
 		if($load_extra_vars) $this->setToAllDocumentExtraVars();
 
-		foreach($output->data as $number => $document)
+		if(isset($output->data))
 		{
-			$output->data[$number] = $GLOBALS['XE_DOCUMENT_LIST'][$document->document_srl];
+			foreach($output->data as $number => $document)
+			{
+				$output->data[$number] = $GLOBALS['XE_DOCUMENT_LIST'][$document->document_srl];
+			}
 		}
 
 		// Call trigger (after)

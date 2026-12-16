@@ -457,7 +457,7 @@ class boardView extends board
 		$args = new stdClass();
 		$args->module_srl = $this->module_srl;
 		$notice_output = $oDocumentModel->getNoticeList($args, $this->columnList);
-		Context::set('notice_list', isset($notice_output->data) ? $notice_output->data : array());
+		Context::set('notice_list', isset($notice_output->data) ? $notice_output->data : null);
 	}
 
 	/**
@@ -554,7 +554,7 @@ class boardView extends board
 		Context::set('list_config', $this->listConfig);
 		// setup document list variables on context
 		$output = $oDocumentModel->getDocumentList($args, $this->except_notice, TRUE, $this->columnList);
-		Context::set('document_list', $output->data);
+		Context::set('document_list', isset($output->data) ? $output->data : null);
 		Context::set('total_count', $output->total_count);
 		Context::set('total_page', $output->total_page);
 		Context::set('page', $output->page);

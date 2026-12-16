@@ -373,7 +373,7 @@ class memberView extends member
 		Context::set('total_count', $output->total_count);
 		Context::set('total_page', $output->total_page);
 		Context::set('page', $output->page);
-		Context::set('document_list', $output->data);
+		Context::set('document_list', isset($output->data) ? $output->data : null);
 		Context::set('page_navigation', $output->page_navigation);
 
 		$security = new Security($output->data);
@@ -403,7 +403,7 @@ class memberView extends member
 		Context::set('total_count', $output->total_count);
 		Context::set('total_page', $output->total_page);
 		Context::set('page', $output->page);
-		Context::set('document_list', $output->data);
+		Context::set('document_list', isset($output->data) ? $output->data : null);
 		Context::set('page_navigation', $output->page_navigation);
 
 		$this->setTemplateFile('saved_list');
