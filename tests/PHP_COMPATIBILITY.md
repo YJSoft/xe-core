@@ -65,7 +65,7 @@ PHP 4/5.2 support are distinguished from application regression cases.
 | `b95f5b68f` | Core static factory/cache/query-array behavior; Query select/update/IN SQL and nullable arguments; MySQL, InnoDB, CUBRID and MSSQL schema generation without index lists; XML consumers; metadata dates and object initialization; empty importer data; password PBKDF2. Existing Install tests cover module installation and login. |
 | `17a0bc325` | Strict warning checks for absent DB/language values and frontend URL metadata; module loading without extension configuration; existing frontend file-list tests. |
 | `188d54594`, mysqli portions of `f10a64a87` | `database/MysqliCompatibilityTest`: enable strict mysqli reporting before XE connects, then verify failed SQL returns XE error state instead of throwing; both drivers. |
-| `ea07c15af` | Both drivers: missing-column/index lookups return false, clear error state, and permit the next SELECT. |
+| `ea07c15af` | Both drivers: schema queries distinguish failure (null) from missing entries (false) and recover on the next query. |
 | `eae7a589a`, `7fbe79099` | Both drivers: prepared fetches with named columns, duplicate names including NULL, independent multi-row values, empty/indexed results, LONGTEXT, and a following query after statement close. |
 | `a3eb762ba` | Parse real XML join conditions and construct TableTag/JoinConditionsTag; check joins with node/null conditions. Temporary installation tracing was subsequently removed. |
 | `ecfe108ee` | Static CacheFile factory and cache update/delete round trip; real module controller skin/extra/grant writes with stdClass settings and an empty mobile configuration. |
