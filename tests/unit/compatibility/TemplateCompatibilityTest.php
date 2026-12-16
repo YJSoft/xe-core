@@ -168,6 +168,22 @@ class TemplateCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame(1, substr_count($html, '</script>'));
 	}
 
+	public function testLayoutCheckboxesDoNotRewriteTheStoredValue()
+	{
+		$source = file_get_contents(_XE_PATH_ . 'modules/layout/tpl/layout_info_view.html');
+		$this->assertSame(1, preg_match('~<block cond="\$var->type == \x27checkbox\x27">.*?</block>\s*</block>~s', $source, $match));
+		foreach(array(null, '0|@|1', array(0, 1)) as $value)
+		{
+			$option = (object)array('val' => 'Option');
+			$var = (object)array('type' => 'checkbox', 'value' => $value, 'options' => array($option, $option));
+			Context::set('var', $var, false);
+			Context::set('name', 'options', false);
+			$html = $this->render($match[0]);
+			$this->assertSame($value === null ? 0 : 2, substr_count($html, 'checked="checked"'));
+			$this->assertSame($value, $var->value);
+		}
+	}
+
 	public function testLayoutExtraVariableSectionAcceptsNullAndObjectSettings()
 	{
 		$source = file_get_contents(_XE_PATH_ . 'modules/layout/tpl/layout_info_view.html');
