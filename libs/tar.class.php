@@ -81,6 +81,11 @@ class tar {
     }
 
 
+    // Retain the original callable initializer alongside the PHP 8 constructor.
+    function tar() {
+        return $this->__construct();
+    }
+
     // Computes the unsigned Checksum of a file's header
     // to try to ensure valid file
     // PRIVATE ACCESS FUNCTION
