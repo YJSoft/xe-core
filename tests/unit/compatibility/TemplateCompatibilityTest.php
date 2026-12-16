@@ -164,6 +164,18 @@ class TemplateCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame(1, substr_count($html, '</script>'));
 	}
 
+	public function testHtmlResponseWithoutAViewSkipsTemplateCompilation()
+	{
+		require_once _XE_PATH_ . 'classes/display/HTMLDisplayHandler.php';
+		Context::set('layout', 'none', false);
+		$controller = new ModuleObject();
+		$handler = new HTMLDisplayHandler();
+		$this->failOnPhpWarnings(E_USER_WARNING | E_DEPRECATED);
+		$this->assertSame('', $handler->toDoc($controller));
+		$this->assertNull($controller->getTemplateFile());
+		$this->assertNull($controller->getTemplatePath());
+	}
+
 	public function testBoardStatusesWithNoSelectionAndWithSavedValues()
 	{
 		foreach(array('board_insert', 'board_setup_basic') as $form)

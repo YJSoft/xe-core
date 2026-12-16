@@ -18,8 +18,9 @@ class HTMLDisplayHandler
 		$oSecurity->encodeHTML('is_keyword', 'search_keyword', 'search_target', 'order_target', 'order_type');
 
 		$template_path = $oModule->getTemplatePath();
+		$tpl_file = $oModule->getTemplateFile();
 
-		if(!is_dir($template_path))
+		if($tpl_file !== null && !is_dir((string)$template_path))
 		{
 			if($oModule->module_info->module == $oModule->module)
 			{
@@ -57,8 +58,8 @@ class HTMLDisplayHandler
 			}
 		}
 
-		$tpl_file = $oModule->getTemplateFile();
-		$output = $oTemplate->compile($template_path, $tpl_file);
+		// Redirects can complete without selecting a view.
+		$output = $tpl_file === null ? '' : $oTemplate->compile($template_path, $tpl_file);
 
 		// add .x div for adminitration pages
 		if(Context::getResponseMethod() == 'HTML')
