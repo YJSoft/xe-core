@@ -145,12 +145,12 @@ class FrontEndFileHandler extends Handler
 		$existsKey = $fileName . '|' . $targetIe . '|' . $media;
 		if(isset($existsInfo[$existsKey]))
 		{
-			return $existsInfo[$existsKey];
+			return clone $existsInfo[$existsKey];
 		}
 
 		$fileName = preg_replace('/(?:[\/]{3,})(.*)/', '//$1', $fileName);
 		$url_info = parse_url($fileName);
-		$query = isset($url_info['query']) ? $url_info['query'] : '';
+		$query = isset($url_info['query']) ? $url_info['query'] : null;
 		$pathInfo = pathinfo(str_replace('?' . $query, '', $fileName));
 
 		$file = new stdClass();
@@ -202,7 +202,7 @@ class FrontEndFileHandler extends Handler
 			$file->key = $file->filePath . $file->keyName . "\t" . $file->targetIe;
 		}
 
-		$existsInfo[$existsKey] = $file;
+		$existsInfo[$existsKey] = clone $file;
 		return $file;
 	}
 
