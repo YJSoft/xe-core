@@ -220,7 +220,7 @@ class ModuleHandler extends Handler
 		foreach(array('success_return_url', 'error_return_url') as $key)
 		{
 			$url = Context::get($key);
-			if($url !== '' && !Security::isInternalURL($url))
+			if($url !== null && $url !== '' && !Security::isInternalURL($url))
 			{
 				throw new Exception('msg_invalid_request');
 			}
