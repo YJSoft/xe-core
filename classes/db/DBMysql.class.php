@@ -344,7 +344,7 @@ class DBMysql extends DB
 	 * Check column exist status of the table
 	 * @param string $table_name table name
 	 * @param string $column_name column name
-	 * @return boolean
+	 * @return bool|null
 	 */
 	function isColumnExists($table_name, $column_name)
 	{
@@ -352,13 +352,13 @@ class DBMysql extends DB
 		$result = $this->_query($query);
 		if($this->isError())
 		{
-			$this->setError(0, 'success');
-			return false;
+			return null;
 		}
 		$output = $this->_fetch($result);
 		if($output)
 		{
 			$column_name = strtolower($column_name);
+			if(!is_array($output)) $output = array($output);
 			foreach($output as $key => $val)
 			{
 				$name = strtolower($val->Field);
@@ -409,7 +409,7 @@ class DBMysql extends DB
 	 * Check index status of the table
 	 * @param string $table_name table name
 	 * @param string $index_name index name
-	 * @return boolean
+	 * @return bool|null
 	 */
 	function isIndexExists($table_name, $index_name)
 	{
@@ -418,13 +418,12 @@ class DBMysql extends DB
 		$result = $this->_query($query);
 		if($this->isError())
 		{
-			$this->setError(0, 'success');
-			return false;
+			return null;
 		}
 		$output = $this->_fetch($result);
 		if(!$output)
 		{
-			return false;
+			return null;
 		}
 		if(!is_array($output))
 		{

@@ -146,8 +146,8 @@ class PdoMysqlContract
 			$check($db->_query('SELECT invalid_column FROM `' . $table . '`') === false && $db->errno > 0, 'SQL exception becomes XE error state');
 			$row = $db->_fetch(self::sql($db, 'SELECT 9 AS id', $check));
 			$check((string)$row->id === '9' && !$db->isError(), 'A later successful query clears the error');
-			$check(!$db->isColumnExists($table . '_missing', 'id') && !$db->isError(), 'Expected column lookup failure clears its error');
-			$check(!$db->isIndexExists($table . '_missing', 'PRIMARY') && !$db->isError(), 'Expected index lookup failure clears its error');
+			$check($db->isColumnExists($table . '_missing', 'id') === null && $db->isError(), 'Failed column lookup reports a database error');
+			$check($db->isIndexExists($table . '_missing', 'PRIMARY') === null && $db->isError(), 'Failed index lookup reports a database error');
 			$password = new Password();
 			$check($password->checkPassword('password', '5d2e19393cc5ef67'), 'Legacy MySQL hash works without OLD_PASSWORD SQL');
 			$check($password->checkPassword("pass \tword", '5d2e19393cc5ef67'), 'Legacy hash ignores spaces and tabs');
