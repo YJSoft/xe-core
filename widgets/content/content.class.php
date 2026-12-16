@@ -197,7 +197,7 @@ class content extends WidgetHandler
 
 		$content_items = array();
 
-		if(!is_array($output)) return $content_items;
+		if(!is_array($output) || !$output) return null;
 
 		foreach($output as $key => $oComment)
 		{
