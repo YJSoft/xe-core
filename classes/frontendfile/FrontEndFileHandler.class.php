@@ -396,10 +396,11 @@ class FrontEndFileHandler extends Handler
 
 		$path = preg_replace('@/\./|(?<!:)\/\/@', '/', $path);
 
-		while(strpos($path, '/../'))
+		// Leave leading parent segments for the browser to resolve.
+		do
 		{
-			$path = preg_replace('/\/([^\/]+)\/\.\.\//s', '/', $path, 1);
-		}
+			$path = preg_replace('#/(?!\.\./)[^/]+/\.\./#', '/', $path, -1, $replaced);
+		} while($replaced);
 
 		return $path;
 	}
@@ -425,10 +426,6 @@ class FrontEndFileHandler extends Handler
 			{
 				$path = $script_path . substr($path, 2);
 			}
-		}
-		else if(strpos($path, '../') === 0)
-		{
-			$path = $this->_normalizeFilePath($script_path . $path);
 		}
 
 		return $path;
