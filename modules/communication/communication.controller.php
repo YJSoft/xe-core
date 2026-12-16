@@ -67,13 +67,15 @@ class communicationController extends communication
 			return new BaseObject(-1, 'msg_not_exists_member');
 		}
 
-		$title = trim(Context::get('title'));
+		$title = Context::get('title');
+		$title = is_scalar($title) ? trim($title) : null;
 		if(!$title)
 		{
 			return new BaseObject(-1, 'msg_title_is_null');
 		}
 
-		$content = trim(Context::get('content'));
+		$content = Context::get('content');
+		$content = is_scalar($content) ? trim($content) : null;
 		if(!$content)
 		{
 			return new BaseObject(-1, 'msg_content_is_null');
@@ -453,7 +455,8 @@ class communicationController extends communication
 
 		$logged_info = Context::get('logged_info');
 
-		$target_srl = (int) trim(Context::get('target_srl'));
+		$target_srl = Context::get('target_srl');
+		$target_srl = is_scalar($target_srl) ? (int)$target_srl : 0;
 		if(!$target_srl)
 		{
 			return new BaseObject(-1, 'msg_invalid_request');
@@ -633,10 +636,11 @@ class communicationController extends communication
 
 		// Variables
 		$args = new stdClass();
-		$args->friend_group_srl = trim(Context::get('friend_group_srl'));
+		$friend_group_srl = Context::get('friend_group_srl');
+		$args->friend_group_srl = is_scalar($friend_group_srl) ? trim($friend_group_srl) : null;
 		$args->member_srl = $logged_info->member_srl;
-		$args->title = Context::get('title');
-		$args->title = htmlspecialchars($args->title, ENT_COMPAT | ENT_HTML401, 'UTF-8', false);
+		$title = Context::get('title');
+		$args->title = is_scalar($title) ? htmlspecialchars($title, ENT_COMPAT | ENT_HTML401, 'UTF-8', false) : null;
 
 		if(!$args->title)
 		{

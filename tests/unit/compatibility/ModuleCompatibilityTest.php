@@ -4,6 +4,22 @@ require_once _XE_PATH_ . 'tests/_support/CompatibilityTestCase.php';
 /** @group compatibility */
 class ModuleCompatibilityTest extends CompatibilityTestCase
 {
+	public function testFileSearchTrimsProvidedFiltersAndOmitsMissingOnes()
+	{
+		$model = new fileAdminModel();
+		$options = (object)array('search_target' => null, 'search_keyword' => null);
+		$args = new stdClass();
+		$this->failOnPhpWarnings(E_DEPRECATED);
+
+		$model->_makeSearchParam($options, $args);
+		$this->assertSame(array(), get_object_vars($args));
+
+		Context::set('search_target', ' filename ', false);
+		Context::set('search_keyword', ' report 2026 ', false);
+		$model->_makeSearchParam($options, $args);
+		$this->assertSame('report%2026', $args->s_filename);
+	}
+
 	public static function returnUrlParameters()
 	{
 		return array(

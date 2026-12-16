@@ -375,7 +375,7 @@ class commentAdminController extends comment
 	 */
 	function procCommentAdminCancelDeclare()
 	{
-		$comment_srl = trim(Context::get('comment_srl'));
+		$comment_srl = trim((string)Context::get('comment_srl'));
 
 		if($comment_srl)
 		{

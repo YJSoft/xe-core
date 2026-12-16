@@ -315,7 +315,7 @@ if(!class_exists('AddonMemberCaptcha', false))
 				return true;
 			}
 
-			if(strtoupper($_SESSION['captcha_keyword']) == strtoupper(Context::get('secret_text')))
+			if(strtoupper($_SESSION['captcha_keyword']) == strtoupper((string)Context::get('secret_text')))
 			{
 				$_SESSION['member_captcha_authed'] = true;
 				return true;

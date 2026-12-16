@@ -57,11 +57,11 @@ abstract class CompatibilityTestCase extends \Codeception\TestCase\Test
 		}
 	}
 
-	protected function failOnPhpWarnings()
+	protected function failOnPhpWarnings($extraLevels = 0)
 	{
 		set_error_handler(function($level, $message, $file, $line) {
 			throw new ErrorException($message, 0, $level, $file, $line);
-		}, E_WARNING | E_NOTICE);
+		}, E_WARNING | E_NOTICE | $extraLevels);
 		$this->errorHandlerInstalled = true;
 	}
 

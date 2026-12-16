@@ -239,7 +239,7 @@ class autoinstallAdminController extends autoinstall
 		}
 		else
 		{
-			$this->setRedirectUrl(preg_replace('/act=[^&]*/', 'act=dispAutoinstallAdminIndex', Context::get('error_return_url')));
+			$this->setRedirectUrl(preg_replace('/act=[^&]*/', 'act=dispAutoinstallAdminIndex', (string)Context::get('error_return_url')));
 		}
 	}
 

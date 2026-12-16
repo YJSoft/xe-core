@@ -95,7 +95,7 @@ class fileAdminController extends file
 		$config = new stdClass();
 		$config->allowed_filesize = Context::get('allowed_filesize');
 		$config->allowed_attach_size = Context::get('allowed_attach_size');
-		$config->allowed_filetypes = str_replace(' ', '', Context::get('allowed_filetypes'));
+		$config->allowed_filetypes = str_replace(' ', '', (string)Context::get('allowed_filetypes'));
 		$config->allow_outlink = Context::get('allow_outlink');
 		$config->allow_outlink_format = Context::get('allow_outlink_format');
 		$config->allow_outlink_site = Context::get('allow_outlink_site');
@@ -128,7 +128,7 @@ class fileAdminController extends file
 		$file_config->allow_outlink_site = Context::get('allow_outlink_site');
 		$file_config->allowed_filesize = Context::get('allowed_filesize');
 		$file_config->allowed_attach_size = Context::get('allowed_attach_size');
-		$file_config->allowed_filetypes = str_replace(' ', '', Context::get('allowed_filetypes'));
+		$file_config->allowed_filetypes = str_replace(' ', '', (string)Context::get('allowed_filetypes'));
 
 		if(!is_array($download_grant)) $file_config->download_grant = explode('|@|',$download_grant);
 		else $file_config->download_grant = $download_grant;
