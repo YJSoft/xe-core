@@ -64,9 +64,20 @@ class MetadataCompatibilityTest extends CompatibilityTestCase
 		$info = $model->getLayoutInfo($this->fixtureName);
 		$this->assertOptionalMetadata($info);
 		$this->assertSame('Author', $info->author[0]->name);
-		$this->assertSame('', $info->extra_var->color->value);
+		$this->assertNull($info->extra_var->color->value);
 		$this->assertNull($info->extra_var->color->title);
 		$this->assertSame('20260102', $info->date);
+	}
+
+	public function testLegacyLayoutHasNullableExtraFields()
+	{
+		$this->fixture('conf/info.xml', '<layout version="0.1"><title>Legacy</title><author date="2026. 1. 2"><name>Author</name></author><extra_vars><var name="color" type="text" /></extra_vars></layout>');
+		$model = new CompatibilityLayoutMetadata();
+		$model->fixturePath = $this->fixtureDir;
+		$this->useModuleFixture('module', new CompatibilityMetadataConfig());
+		$info = $model->getLayoutInfo($this->fixtureName);
+		$this->assertSame('Author', $info->author[0]->name);
+		$this->assertNull($info->extra_var->color->value);
 	}
 
 	public function testAddonMetadataWithoutDescriptionOrLicense()
