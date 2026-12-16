@@ -42,7 +42,7 @@ class widgetController extends widget
 				$colorset_list[] = sprintf('%s|@|%s', $colorset->name, $colorset->title);
 			}
 		}
-		$this->add('colorset_list', implode("\n", $colorset_list));
+		$this->add('colorset_list', $colorset_list ? implode("\n", $colorset_list) : null);
 	}
 
 	/**
