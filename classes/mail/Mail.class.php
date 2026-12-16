@@ -214,25 +214,23 @@ class Mail extends PHPMailer
 	/**
 	 * Add file attachment
 	 *
-	 * @param string $path Path of file to attach
-	 * @param string $name File name shown to the recipient
-	 * @param string $encoding Content transfer encoding
-	 * @param string $type MIME type, inferred for PHP mail when omitted
-	 * @return bool
+	 * @param string $filename Path of the file, which may be created before sending
+	 * @param string $orgfilename Original name shown to the recipient
+	 * @param string $encoding Transfer encoding
+	 * @param string $type MIME type
+	 * @return void
 	 */
-	function addAttachment($path, $name = '', $encoding = 'base64', $type = '')
+	function addAttachment($filename, $orgfilename = '', $encoding = 'base64', $type = '')
 	{
-		if(!is_file(FileHandler::getRealPath($path))) return false;
-		if($name === '') $name = basename($path);
+		if($orgfilename === '') $orgfilename = basename($filename);
 		$encoding = strtolower($encoding);
 		if(!in_array($encoding, array('base64', '7bit', '8bit', 'binary', 'quoted-printable'), true)
-			|| strpbrk($name . $type, "\r\n") !== false)
+			|| strpbrk($orgfilename . $type, "\r\n") !== false)
 		{
-			return false;
+			return;
 		}
-		$this->attachments[$name] = $path;
-		$this->attachmentOptions[$name] = array($encoding, $type);
-		return true;
+		$this->attachments[$orgfilename] = $filename;
+		$this->attachmentOptions[$orgfilename] = array($encoding, $type);
 	}
 
 	/**
@@ -484,6 +482,7 @@ class Mail extends PHPMailer
 				$res[] = $this->body;
 				foreach($this->attachments as $filename => $attachment)
 				{
+					if(!is_file(FileHandler::getRealPath($attachment))) continue;
 					list($encoding, $type) = $this->getAttachmentOptions($filename);
 					if($type === '') $type = $this->returnMIMEType($filename);
 					$file_str = (string) FileHandler::readFile($attachment);
@@ -509,6 +508,7 @@ class Mail extends PHPMailer
 			{
 				foreach($this->attachments as $filename => $attachment)
 				{
+					if(!is_file(FileHandler::getRealPath($attachment))) continue;
 					list($encoding, $type) = $this->getAttachmentOptions($filename);
 					parent::AddAttachment($attachment, $filename, $encoding, $type === '' ? 'application/octet-stream' : $type);
 				}

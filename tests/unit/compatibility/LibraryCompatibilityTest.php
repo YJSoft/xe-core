@@ -16,13 +16,28 @@ class LibraryCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame(-1, $ftp->ftp_file_exists('present.txt'));
 	}
 
+	public function testMailCanQueueAnAttachmentBeforeTheFileExists()
+	{
+		$mail = new Mail();
+		$method = new ReflectionMethod('Mail', 'addAttachment');
+		$params = $method->getParameters();
+		$this->assertSame('filename', $params[0]->getName());
+		$this->assertSame('orgfilename', $params[1]->getName());
+		$path = $this->fixtureDir . 'pending.txt';
+		$this->assertNull($mail->addAttachment($path, 'report.txt'));
+		$this->assertSame($path, $mail->attachments['report.txt']);
+		$this->fixture('pending.txt', 'late contents');
+		$mail->procAttachments();
+		$this->assertNotFalse(strpos($mail->body, base64_encode('late contents')));
+	}
+
 	public function testCoreMailAttachmentsKeepTheirNameAndEncoding()
 	{
 		$path = $this->fixture('report.txt', 'attachment data');
 		$mail = new Mail();
 		$mail->eol = "\r\n";
-		$this->assertTrue($mail->addAttachment($path));
-		$this->assertTrue($mail->addAttachment($path, 'custom.txt', '8bit', 'text/plain'));
+		$this->assertNull($mail->addAttachment($path));
+		$this->assertNull($mail->addAttachment($path, 'custom.txt', '8bit', 'text/plain'));
 		$mail->procAttachments();
 		$this->assertTrue(strpos($mail->body, 'filename="report.txt"') !== false);
 		$this->assertTrue(strpos($mail->body, base64_encode('attachment data')) !== false);
