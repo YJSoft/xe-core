@@ -484,7 +484,7 @@ class Mail extends PHPMailer
 				{
 					if(!is_file(FileHandler::getRealPath($attachment))) continue;
 					list($encoding, $type) = $this->getAttachmentOptions($filename);
-					if($type === '') $type = $this->returnMIMEType($filename);
+					if($type === '') $type = $this->getAttachmentMimeType($filename);
 					$file_str = (string) FileHandler::readFile($attachment);
 					$chunks = $encoding === 'base64' ? chunk_split(base64_encode($file_str)) : $this->EncodeString($file_str, $encoding);
 					$tempBody = sprintf(
@@ -516,6 +516,12 @@ class Mail extends PHPMailer
 		}
 	}
 
+	private function getAttachmentMimeType($filename)
+	{
+		$type = $this->returnMIMEType($filename);
+		return strpos($type, 'unknown/') === 0 ? 'application/octet-stream' : $type;
+	}
+
 	// Extensions can also populate the public attachment map directly.
 	private function getAttachmentOptions($filename)
 	{
@@ -540,7 +546,7 @@ class Mail extends PHPMailer
 			foreach($this->cidAttachments as $cid => $attachment)
 			{
 				$filename = basename($attachment);
-				$type = $this->returnMIMEType(FileHandler::getRealPath($attachment));
+				$type = $this->getAttachmentMimeType(FileHandler::getRealPath($attachment));
 				$file_str = FileHandler::readFile($attachment);
 				$chunks = chunk_split(base64_encode($file_str));
 				$tempBody = sprintf(
@@ -609,7 +615,7 @@ class Mail extends PHPMailer
 			foreach($this->cidAttachments as $cid => $attachment)
 			{
 				$path = FileHandler::getRealPath($attachment);
-				$this->AddEmbeddedImage($path, $cid, basename($path), 'base64', $this->returnMIMEType($path));
+				$this->AddEmbeddedImage($path, $cid, basename($path), 'base64', $this->getAttachmentMimeType($path));
 			}
 			$this->procAttachments();
 			try
@@ -679,7 +685,8 @@ class Mail extends PHPMailer
 	 */
 	public static function returnMIMEType($filename)
 	{
-		switch(strtolower(pathinfo($filename, PATHINFO_EXTENSION)))
+		$extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+		switch($extension)
 		{
 			case "js" :
 				return "application/x-javascript";
@@ -693,7 +700,7 @@ class Mail extends PHPMailer
 			case "gif" :
 			case "bmp" :
 			case "tiff" :
-				return "image/" . strtolower($fileSuffix[1]);
+				return "image/" . $extension;
 			case "css" :
 				return "text/css";
 			case "xml" :
@@ -747,7 +754,13 @@ class Mail extends PHPMailer
 			case "swf" :
 				return "application/x-shockwave-flash";
 			default :
-				return 'application/octet-stream';
+				// The legacy helper returned an unknown/ type for unrecognized files.
+				if(function_exists('mime_content_type'))
+				{
+					$mime = is_file($filename) ? mime_content_type($filename) : false;
+					return 'unknown/' . (isset($mime[0]) ? $mime[0] : '');
+				}
+				return 'unknown/' . (preg_match('/^[a-z0-9]{2,4}$/i', $extension) ? pathinfo($filename, PATHINFO_EXTENSION) : '');
 		}
 	}
 
