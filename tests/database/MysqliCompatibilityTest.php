@@ -126,6 +126,17 @@ class MysqliCompatibilityTest extends CompatibilityTestCase
 	}
 
 	/** @dataProvider drivers */
+	public function testPreparedResultKeepsRepeatedAndLiteralColumnNames($class)
+	{
+		$db = $this->connect($class);
+		$row = $db->_fetch($db->_query('SELECT 1 AS id, 2 AS id, 3 AS id, 4 AS repeat_id, 5 AS first_repeat_value'));
+		$this->assertSame(array(
+			'id' => '1', 'repeat_id' => '2', 'repeat_repeat_id' => '3',
+			'repeat_repeat_repeat_id' => '4', 'first_repeat_value' => '5',
+		), array_map('strval', get_object_vars($row)));
+	}
+
+	/** @dataProvider drivers */
 	public function testPreparedResultHandlesEmptyAndIndexedResults($class)
 	{
 		$db = $this->connect($class);
