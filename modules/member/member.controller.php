@@ -658,8 +658,12 @@ class memberController extends member
 	{
 		if(!Context::get('is_logged')) return $this->stop('msg_not_logged');
 		// Extract the necessary information in advance
-		$current_password = trim(Context::get('current_password'));
-		$password = trim(Context::get('password1'));
+		$current_password = Context::get('current_password');
+		$password = Context::get('password1');
+		if(!is_scalar($current_password)) return new BaseObject(-1, 'invalid_password');
+		if(!is_scalar($password)) return new BaseObject(-1, 'invalid_new_password');
+		$current_password = trim($current_password);
+		$password = trim($password);
 		// Get information of logged-in user
 		$logged_info = Context::get('logged_info');
 		$member_srl = $logged_info->member_srl;
@@ -698,7 +702,9 @@ class memberController extends member
 	{
 		if(!Context::get('is_logged')) return $this->stop('msg_not_logged');
 		// Extract the necessary information in advance
-		$password = trim(Context::get('password'));
+		$password = Context::get('password');
+		if(!is_scalar($password)) return new BaseObject(-1, 'invalid_password');
+		$password = trim($password);
 		// Get information of logged-in user
 		$logged_info = Context::get('logged_info');
 		$member_srl = $logged_info->member_srl;
@@ -1211,8 +1217,11 @@ class memberController extends member
 
 		$email_address = Context::get('email_address');
 		$user_id = Context::get('user_id');
-		$find_account_question = trim(Context::get('find_account_question'));
-		$find_account_answer = trim(Context::get('find_account_answer'));
+		$find_account_question = Context::get('find_account_question');
+		$find_account_answer = Context::get('find_account_answer');
+		if(!is_scalar($find_account_question) || !is_scalar($find_account_answer)) return new BaseObject(-1, 'msg_invalid_request');
+		$find_account_question = trim($find_account_question);
+		$find_account_answer = trim($find_account_answer);
 
 		if(($config->identifier == 'user_id' && !$user_id) || !$email_address || !$find_account_question || !$find_account_answer) return new BaseObject(-1, 'msg_invalid_request');
 
@@ -2924,7 +2933,7 @@ class memberController extends member
 	**/
 	private function _spammerMember($member_srl) {
 		$logged_info = Context::get('logged_info');
-		$spam_description = trim( Context::get('spam_description') );
+		$spam_description = trim((string)Context::get('spam_description'));
 
 		$oMemberModel = getModel('member');
 		$columnList = array('member_srl', 'email_address', 'user_id', 'nick_name', 'description');

@@ -704,8 +704,8 @@ class commentModel extends comment
 		}
 
 		// Search options
-		$search_target = $obj->search_target ? $obj->search_target : trim(Context::get('search_target'));
-		$search_keyword = $obj->search_keyword ? $obj->search_keyword : trim(Context::get('search_keyword'));
+		$search_target = $obj->search_target ? $obj->search_target : trim((string)Context::get('search_target'));
+		$search_keyword = $obj->search_keyword ? $obj->search_keyword : trim((string)Context::get('search_keyword'));
 		if($search_target && $search_keyword)
 		{
 			switch($search_target)
@@ -840,8 +840,8 @@ class commentModel extends comment
 		$args->exclude_module_srl = $obj->exclude_module_srl;
 
 		// Search options
-		$search_target = $obj->search_target ? $obj->search_target : trim(Context::get('search_target'));
-		$search_keyword = $obj->search_keyword ? $obj->search_keyword : trim(Context::get('search_keyword'));
+		$search_target = $obj->search_target ? $obj->search_target : trim((string)Context::get('search_target'));
+		$search_keyword = $obj->search_keyword ? $obj->search_keyword : trim((string)Context::get('search_keyword'));
 
 		if($search_target && $search_keyword)
 		{

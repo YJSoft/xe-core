@@ -503,7 +503,7 @@ class layoutAdminController extends layout
 		FileHandler::writeFile($file,$content);
 
 		// write faceoff.css
-		$css = stripslashes(Context::get('css'));
+		$css = stripslashes((string)Context::get('css'));
 
 		$css_file = $oLayoutModel->getUserLayoutFaceOffCss($layout_srl);
 		FileHandler::writeFile($css_file,$css);
