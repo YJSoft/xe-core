@@ -92,11 +92,12 @@ class TableTag
 	function isJoinTable()
 	{
 		$joinList = array('left join' => 1, 'left outer join' => 1, 'right join' => 1, 'right outer join' => 1);
-		if(isset($joinList[$this->join_type]) && !empty($this->conditions))
+		if(!isset($joinList[$this->join_type])) return false;
+		if(is_array($this->conditions) || $this->conditions instanceof Countable)
 		{
-			return true;
+			return count($this->conditions) > 0;
 		}
-		return false;
+		return is_object($this->conditions);
 	}
 
 	function getTableAlias()
