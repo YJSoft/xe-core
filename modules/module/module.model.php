@@ -1200,9 +1200,9 @@ class moduleModel extends module
 						$obj->title = isset($val->title->body) ? $val->title->body : null;
 						$obj->type = $val->attrs->type;
 						$obj->description = isset($val->description->body) ? $val->description->body : null;
-						$obj->value = isset($extra_vals->{$obj->name}) ? $extra_vals->{$obj->name} : '';
+						$obj->value = isset($extra_vals->{$obj->name}) ? $extra_vals->{$obj->name} : null;
 						$obj->default = $val->attrs->default;
-						if($obj->value !== '' && strpos($obj->value, '|@|') != false) { $obj->value = explode('|@|', $obj->value); }
+						if(is_string($obj->value) && strpos($obj->value, '|@|') != false) { $obj->value = explode('|@|', $obj->value); }
 						if($obj->type == 'mid_list' && !is_array($obj->value)) { $obj->value = array($obj->value); }
 						// Get an option list from 'select'type
 						if(is_array($val->options))
