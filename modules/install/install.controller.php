@@ -185,10 +185,7 @@ class installController extends install
 			$oDB->commit();
 		} catch(\Throwable $e) {
 			$oDB->rollback();
-			$msg = get_class($e) . ': ' . $e->getMessage()
-				. ' in ' . $e->getFile() . ':' . $e->getLine()
-				. "\n" . $e->getTraceAsString();
-			return new BaseObject(-1, nl2br(htmlspecialchars($msg)));
+			return new BaseObject(-1, $e->getMessage());
 		}
 
 		// Create a config file
