@@ -132,10 +132,10 @@ class CoreCompatibilityTest extends CompatibilityTestCase
 	public function testScriptPathWithoutDeprecatedStringFilter()
 	{
 		$source = 'define("__XE__", true); require ' . var_export(_XE_PATH_ . 'config/config.inc.php', true) . ';'
-			. '$_SERVER["SCRIPT_NAME"] = "/xe/tools/index.php<script></script>";'
+			. '$_SERVER["SCRIPT_NAME"] = "/xe/<b>site</b>" . chr(39) . chr(34) . "/tools/index.php";'
 			. 'set_error_handler(function($level, $message) { throw new Exception($message); });'
 			. 'echo getScriptPath();';
-		$this->assertSame('/xe/', $this->runPhp($source));
+		$this->assertSame('/xe/site&#39;&#34;/', $this->runPhp($source));
 	}
 
 	public function testLegacyObjectAliasIsOnlyRegisteredBeforePhp72()
