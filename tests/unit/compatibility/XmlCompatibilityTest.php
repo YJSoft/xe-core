@@ -4,6 +4,17 @@ require_once _XE_PATH_ . 'tests/_support/CompatibilityTestCase.php';
 /** @group compatibility */
 class XmlCompatibilityTest extends CompatibilityTestCase
 {
+	public function testEmptyXmlArrayRemainsNullWithoutCountingObjects()
+	{
+		require_once _XE_PATH_ . 'classes/display/XMLDisplayHandler.php';
+		$handler = new XMLDisplayHandler();
+		$this->assertNull($handler->_makeXmlDoc(array()));
+		$this->assertNull($handler->_makeXmlDoc(new ArrayObject()));
+		$this->assertNull($handler->_makeXmlDoc(null));
+		$this->assertSame('', $handler->_makeXmlDoc(new stdClass()));
+		$this->assertSame("<rows>\n</rows>\n", $handler->_makeXmlDoc(array('rows' => array())));
+	}
+
 	public function testXmlResponseSerializesObjectsNestedInLists()
 	{
 		require_once _XE_PATH_ . 'classes/display/XMLDisplayHandler.php';
