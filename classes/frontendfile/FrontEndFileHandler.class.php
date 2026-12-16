@@ -107,8 +107,6 @@ class FrontEndFileHandler extends Handler
 		{
 			$map = &$this->cssMap;
 			$mapIndex = &$this->cssMapIndex;
-
-			$this->_arrangeCssIndex($file->dirName, $file);
 		}
 		else if($file->fileExtension == 'js')
 		{
@@ -169,7 +167,6 @@ class FrontEndFileHandler extends Handler
 		$file->fileNameNoExt = preg_replace('/\.min$/', '', $pathInfo['filename']);
 		$file->query = $query;
 		$file->external = !empty($url_info['host']);
-		$file->dirName = $pathInfo['dirname'];
 		$file->keyName = $typedEndpoint ? $file->fileName . '?' . $query : implode('.', array($file->fileNameNoExt, $file->fileExtension));
 		$file->cdnPath = $this->_normalizeFilePath($pathInfo['dirname']);
 
@@ -461,7 +458,7 @@ class FrontEndFileHandler extends Handler
 		$tmp = explode('/', $dirName);
 
 		$cssSortList = array('common' => -100000, 'layouts' => -90000, 'modules' => -80000, 'widgets' => -70000, 'addons' => -60000);
-		$file->index = $cssSortList[$tmp[0]];
+		if(isset($cssSortList[$tmp[0]])) $file->index = $cssSortList[$tmp[0]];
 	}
 
 }
