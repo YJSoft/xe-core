@@ -1367,6 +1367,7 @@ function getScriptPath()
 	if($url == NULL)
 	{
 		$script_path = strip_tags((string)(isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : ''));
+		$script_path = str_replace(array("'", '"'), array('&#39;', '&#34;'), $script_path);
 		$url = str_ireplace('/tools/', '/', preg_replace('/index.php.*/i', '', str_replace('\\', '/', $script_path)));
 	}
 	return $url;
