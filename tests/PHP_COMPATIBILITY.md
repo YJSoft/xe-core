@@ -128,9 +128,8 @@ Schema tests for CUBRID/MSSQL test SQL generation, not server execution.
 
 - Template autoescape still expected a literal `(` before skin/layout paths after
   the earlier variable-name fix. Removed that literal from the regular expression.
-- FrontEndFileHandler's relative URL branch read `$file` instead of its `$path`
-  argument. Corrected the variable and made undefined-variable warnings fail the
-  corresponding regression test.
+- FrontEndFileHandler keeps parent-relative URLs relative and preserves
+  registration order for stylesheets with the same priority.
 
 ## Test review and validation (2026-10-26)
 
