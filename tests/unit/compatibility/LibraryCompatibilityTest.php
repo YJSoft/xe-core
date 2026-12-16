@@ -31,6 +31,17 @@ class LibraryCompatibilityTest extends CompatibilityTestCase
 		$this->assertNotFalse(strpos($mail->body, base64_encode('late contents')));
 	}
 
+	public function testMailMimeTypesRetainImageExtensionsAndLegacyFallback()
+	{
+		$this->assertSame('image/png', Mail::returnMIMEType('image.PNG'));
+		$this->assertSame('image/tiff', Mail::returnMIMEType('photo.tiff'));
+		$this->assertSame('unknown/', Mail::returnMIMEType('unrecognized.extension'));
+		$mail = new Mail();
+		$mail->addAttachment($this->fixture('sample.extension', 'sample'));
+		$mail->procAttachments();
+		$this->assertNotFalse(strpos($mail->body, 'Content-Type: application/octet-stream'));
+	}
+
 	public function testCoreMailAttachmentsKeepTheirNameAndEncoding()
 	{
 		$path = $this->fixture('report.txt', 'attachment data');
