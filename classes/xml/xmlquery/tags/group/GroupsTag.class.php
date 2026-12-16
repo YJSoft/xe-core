@@ -33,11 +33,11 @@ class GroupsTag
 				$xml_groups = array($xml_groups);
 			}
 
-			$dbParser = &DB::getParser();
+			$dbParser = DB::getParser();
 			for($i = 0; $i < count($xml_groups); $i++)
 			{
 				$group = $xml_groups[$i];
-				$column = trim($group->attrs->column);
+				$column = isset($group->attrs->column) ? trim($group->attrs->column) : '';
 				if(!$column)
 				{
 					continue;
