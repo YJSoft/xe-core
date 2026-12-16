@@ -446,6 +446,28 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame('<input type="text" name="custom_field" id="custom_field" value="Saved value" />', $tags[0]->inputTag);
 	}
 
+	public function testEditorFiltersComponentsWithoutChangingTheCachedList()
+	{
+		$cache = new CompatibilityComponentCache();
+		$GLOBALS['__XE_CACHE_HANDLER__']['object_file'] = $cache;
+		unset($cache->components->image_link->enabled);
+		$cache->components->image_gallery = (object)array('enabled' => 'N');
+		$cache->components->emoticon = (object)array('enabled' => 'Y', 'target_group' => array(3));
+		$cache->components->poll_maker = (object)array('enabled' => 'Y', 'mid_list' => array('polls'));
+		$editor = new editorModel();
+		Context::set('mid', 'board', false);
+		$this->assertSame(array('image_link'), array_keys((array)$editor->getComponentList()));
+		Context::set('logged_info', (object)array('group_list' => array(3 => 'Members')), false);
+		$this->assertSame(array('image_link', 'emoticon'), array_keys((array)$editor->getComponentList()));
+		Context::set('logged_info', (object)array('is_admin' => 'Y'), false);
+		$this->assertSame(array('image_link', 'emoticon', 'poll_maker'), array_keys((array)$editor->getComponentList()));
+		$this->assertCount(4, (array)$editor->getComponentList(false));
+		$cache->components = (array)$cache->components;
+		Context::set('logged_info', null, false);
+		Context::set('mid', 'polls', false);
+		$this->assertSame(array('image_link', 'poll_maker'), array_keys($editor->getComponentList()));
+	}
+
 	public function testEditorComponentListAcceptsObjectCacheEntries()
 	{
 		$cache = new CompatibilityComponentCache();
