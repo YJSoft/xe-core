@@ -210,6 +210,29 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		}
 	}
 
+	public function testAddonSettingsKeepOriginalModuleCategoryKeys()
+	{
+		$db = $this->useQueryFixture();
+		$this->useModuleFixture('addon', new CompatibilityAddonSettings(), 'model', 'admin');
+		Context::set('site_module_info', (object)array('site_srl' => 0), false);
+		Context::set('selected_addon', 'test', false);
+		Context::set('module', 'admin', false);
+		$db->responses['module.getModuleCategories'] = null;
+		$db->responses['module.getMidList'] = null;
+		$view = new addonAdminView();
+		$view->dispAddonAdminSetup();
+		$this->assertNull(Context::get('mid_list'));
+		$db->responses['module.getMidList'] = array(
+			(object)array('mid' => 'notice', 'module_category_srl' => 0),
+			(object)array('mid' => 'board', 'module_category_srl' => 7),
+		);
+		$view->dispAddonAdminSetup();
+		$categories = Context::get('mid_list');
+		$this->assertSame(array(0, 7), array_keys($categories));
+		$this->assertFalse(property_exists($categories[7], 'title'));
+		$this->assertSame('board', $categories[7]->list['board']->mid);
+	}
+
 	public function testModuleMidListDoesNotAddASiteFilterToTheCaller()
 	{
 		$db = $this->useQueryFixture();
@@ -593,6 +616,11 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 			$this->assertSame($tags ? $tags : array(), isset($meta['article:tag']) ? $meta['article:tag'] : array());
 		}
 	}
+}
+
+class CompatibilityAddonSettings
+{
+	public function getAddonInfoXml($addon, $site_srl, $gtype) { return new stdClass(); }
 }
 
 class CompatibilityFeedAddonController
