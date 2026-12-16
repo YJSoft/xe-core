@@ -24,6 +24,15 @@ class CoreCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame('Example', $_SESSION['INPUT_ERROR']['subject']);
 	}
 
+	public function testValidUtf8AliasesDoNotProbeOtherEncodings()
+	{
+		$this->failOnPhpWarnings(E_DEPRECATED);
+		$this->assertSame('article', Context::convertEncodingStr('article'));
+		$this->assertSame('게시글', Context::convertEncodingStr('게시글'));
+		$this->assertNull(Context::convertEncodingStr(''));
+		$this->assertNull(Context::convertEncodingStr('0'));
+	}
+
 	public function testEscapeHandlesNullAndMarkup()
 	{
 		$this->assertSame('', escape(null));
