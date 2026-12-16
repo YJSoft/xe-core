@@ -101,6 +101,20 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		}
 	}
 
+	public function testNewestCommentsReturnNullForEmptyListsAndPreserveErrors()
+	{
+		$db = $this->useQueryFixture();
+		$model = getModel('comment');
+		$args = (object)array('mid' => null, 'module_srl' => '1,2', 'document_srl' => null, 'list_count' => 5);
+		foreach(array(null, array(), (object)array('comment_srl' => 0)) as $data)
+		{
+			$db->responses['comment.getNewestCommentList'] = $data;
+			$this->assertNull($model->getNewestCommentList($args));
+		}
+		$db->responses['comment.getNewestCommentList'] = new BaseObject(-1, 'failed');
+		$this->assertSame(-1, $model->getNewestCommentList($args)->getError());
+	}
+
 	public function testCommentAttributesPopulateLegacySkinPropertiesFromAnObject()
 	{
 		$comment = new commentItem();
