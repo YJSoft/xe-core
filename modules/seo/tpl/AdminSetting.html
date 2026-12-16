@@ -50,14 +50,14 @@
 			<div class="x_control-group">
 				<label class="x_control-label" for="lang_site_name">사이트 이름</label>
 				<div class="x_controls">
-					<input type="text" name="site_name" id="site_name" value="<!--@if(strpos($config->site_name, '$user_lang->') === false)-->{$config->site_name}<!--@else-->{htmlspecialchars($config->site_name)}<!--@end-->" class="lang_code" />
+					<input type="text" name="site_name" id="site_name" value="<!--@if(!isset($config->site_name) || strpos($config->site_name, '$user_lang->') === false)-->{$config->site_name}<!--@else-->{htmlspecialchars($config->site_name)}<!--@end-->" class="lang_code" />
 					<p class="x_help-block">모든 페이지의 제목으로 사용되며 '모듈 브라우저 타이틀 - 사이트 이름' 또는 '글 제목 - 사이트 이름'과 같이 표시됩니다.</p>
 				</div>
 			</div>
 			<div class="x_control-group">
 				<label class="x_control-label" for="lang_site_slogan">사이트 부제</label>
 				<div class="x_controls">
-					<input type="text" name="site_slogan" id="site_slogan" value="<!--@if(strpos($config->site_slogan, '$user_lang->') === false)-->{$config->site_slogan}<!--@else-->{htmlspecialchars($config->site_slogan)}<!--@end-->" class="lang_code" />
+					<input type="text" name="site_slogan" id="site_slogan" value="<!--@if(!isset($config->site_slogan) || strpos($config->site_slogan, '$user_lang->') === false)-->{$config->site_slogan}<!--@else-->{htmlspecialchars($config->site_slogan)}<!--@end-->" class="lang_code" />
 					<p class="x_help-block">사이트의 부제, 슬로건, 캐치프레이즈. 시작 페이지에서만 표시되며 '사이트 이름 - 사이트 부제'와 같이 표시됩니다.</p>
 				</div>
 			</div>
@@ -69,14 +69,14 @@
 			<div class="x_control-group">
 				<label class="x_control-label" for="lang_site_keywords">사이트 키워드 (keywords)</label>
 				<div class="x_controls">
-					<input type="text" name="site_keywords" id="site_keywords" value="<!--@if(strpos($config->site_keywords, '$user_lang->') === false)-->{$config->site_keywords}<!--@else-->{htmlspecialchars($config->site_keywords)}<!--@end-->" class="lang_code x_input-xxlarge" />
+					<input type="text" name="site_keywords" id="site_keywords" value="<!--@if(!isset($config->site_keywords) || strpos($config->site_keywords, '$user_lang->') === false)-->{$config->site_keywords}<!--@else-->{htmlspecialchars($config->site_keywords)}<!--@end-->" class="lang_code x_input-xxlarge" />
 					<p class="x_help-block">여러 키워드는 콤마(,)로 구분하여 입력하세요.</p>
 				</div>
 			</div>
 			<div class="x_control-group">
 				<label class="x_control-label" for="lang_site_description">사이트 설명 (description)</label>
 				<div class="x_controls">
-					<input type="text" name="site_description" id="site_description" value="<!--@if(strpos($config->site_description, '$user_lang->') === false)-->{$config->site_description}<!--@else-->{htmlspecialchars($config->site_description)}<!--@end-->" class="lang_code x_input-xxlarge" />
+					<input type="text" name="site_description" id="site_description" value="<!--@if(!isset($config->site_description) || strpos($config->site_description, '$user_lang->') === false)-->{$config->site_description}<!--@else-->{htmlspecialchars($config->site_description)}<!--@end-->" class="lang_code x_input-xxlarge" />
 					<p class="x_help-block">사이트의 주제에 관한 설명. 200자 미만으로 너무 길지 않고 의도적으로 너무 많은 키워드를 반복하는 것은 좋지 않습니다.</p>
 				</div>
 			</div>
