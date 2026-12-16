@@ -409,12 +409,12 @@ class moduleModel extends module
 	 */
 	private function applyDefaultSkin(&$moduleInfo)
 	{
-		if($moduleInfo->is_skin_fix == 'N')
+		if(isset($moduleInfo->is_skin_fix) && $moduleInfo->is_skin_fix == 'N')
 		{
 			$moduleInfo->skin = '/USE_DEFAULT/';
 		}
 
-		if($moduleInfo->is_mskin_fix == 'N')
+		if(isset($moduleInfo->is_mskin_fix) && $moduleInfo->is_mskin_fix == 'N')
 		{
 			$moduleInfo->mskin = '/USE_DEFAULT/';
 		}
@@ -461,34 +461,23 @@ class moduleModel extends module
 		if(!is_array($module_info)) $target_module_info = array($module_info);
 		else $target_module_info = $module_info;
 
-		// Normalize nullable string columns to '' to prevent null-to-string deprecation in PHP 8.1+
-		static $str_fields = array('browser_title', 'header_text', 'footer_text', 'content', 'mcontent');
+		$module_srls = array();
 		foreach($target_module_info as $val)
 		{
-			if(!$val) continue;
-			foreach($str_fields as $field)
-			{
-				if($val->{$field} === null) $val->{$field} = '';
-			}
+			if(!empty($val->module_srl)) $module_srls[] = $val->module_srl;
 		}
-		// Get module_srl
-		$module_srls = array();
-		foreach($target_module_info as $key => $val)
-		{
-			$module_srl = $val->module_srl;
-			if(!$module_srl) continue;
-			$module_srls[] = $val->module_srl;
-		}
+		if(!$module_srls) return $module_info;
+
 		// Extract extra information of the module and skin
 		$extra_vars = $this->getModuleExtraVars($module_srls);
-		if(!count($module_srls) || !count($extra_vars)) return $module_info;
+		if(!$extra_vars) return $module_info;
 
 		foreach($target_module_info as $key => $val)
 		{
-			if(!$extra_vars[$val->module_srl] || !count((array)$extra_vars[$val->module_srl])) continue;
+			if(empty($val->module_srl) || empty($extra_vars[$val->module_srl])) continue;
 			foreach($extra_vars[$val->module_srl] as $k => $v)
 			{
-				if($target_module_info[$key]->{$k}) continue;
+				if(!empty($target_module_info[$key]->{$k})) continue;
 				$target_module_info[$key]->{$k} = $v;
 			}
 		}

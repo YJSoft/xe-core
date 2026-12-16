@@ -76,6 +76,30 @@ class MysqliCompatibilityTest extends CompatibilityTestCase
 		return $result;
 	}
 
+	public function testPartialModuleUpdateLeavesUnselectedPageContentIntact()
+	{
+		$this->dbSettings['db_type'] = 'mysqli';
+		Context::setDBInfo((object)array('master_db' => $this->dbSettings, 'slave_db' => array($this->dbSettings), 'use_prepared_statements' => 'N'));
+		$db = DB::getInstance();
+		$connection = $db->master_db['resource'];
+		$this->executeFixtureSql($connection, "CREATE TEMPORARY TABLE xe_modules (
+			module_srl int, site_srl int, mid varchar(40), module varchar(80), browser_title varchar(250),
+			content text, mcontent text, header_text text, footer_text text, is_skin_fix char(1),
+			is_mskin_fix char(1), is_default char(1), open_rss char(1), use_mobile char(1), description text)");
+		$this->executeFixtureSql($connection, "CREATE TEMPORARY TABLE xe_module_extra_vars (module_srl int, name varchar(64), value text)");
+		$this->executeFixtureSql($connection, "INSERT INTO xe_modules (module_srl,site_srl,mid,module,browser_title,content,mcontent)
+			VALUES (4356,0,'demo','page','Title','Desktop','Mobile')");
+		$columns = array('module_srl', 'module', 'mid', 'site_srl', 'browser_title');
+		$row = getModel('module')->getModuleInfoByModuleSrl(4356, $columns);
+		$this->assertFalse(property_exists($row, 'content'));
+		$this->assertFalse(property_exists($row, 'mcontent'));
+		$row->browser_title = 'Edited';
+		$result = executeQuery('module.updateModule', $row);
+		$this->assertTrue($result->toBool(), $result->getMessage());
+		$saved = $db->_fetch($db->_query('SELECT browser_title, content, mcontent FROM xe_modules'));
+		$this->assertSame(array('browser_title' => 'Edited', 'content' => 'Desktop', 'mcontent' => 'Mobile'), get_object_vars($saved));
+	}
+
 	/** @dataProvider drivers */
 	public function testPreparedResultBindsNamedColumnsAndCopiesEachRow($class)
 	{

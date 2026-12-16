@@ -445,7 +445,7 @@ class moduleController extends module
 
 		unset($output);
 
-		$args->browser_title = strip_tags($args->browser_title);
+		$args->browser_title = strip_tags((string)$args->browser_title);
 
 		if($isMenuCreate === TRUE)
 		{
@@ -543,7 +543,7 @@ class moduleController extends module
 			$oDB->rollback();
 			return new BaseObject(-1,'msg_module_name_exists');
 		}
-		$args->browser_title = strip_tags($args->browser_title);
+		$args->browser_title = strip_tags((string)$args->browser_title);
 
 		$output = executeQuery('module.isExistsModuleName', $args);
 		if(!$output->toBool() || $output->data->count)
@@ -1139,7 +1139,7 @@ class moduleController extends module
 	 */
 	function replaceDefinedLangCode(&$output, $isReplaceLangCode = true)
 	{
-		if($isReplaceLangCode)
+		if($isReplaceLangCode && $output !== null)
 		{
 			$output = preg_replace_callback('!\$user_lang->([a-z0-9\_]+)!is', array($this,'_replaceLangCode'), $output);
 		}

@@ -93,7 +93,7 @@ PHP 4/5.2 support are distinguished from application regression cases.
 | `eae7a589a`, `7fbe79099` | Both drivers: prepared fetches with named columns, duplicate names including NULL, independent multi-row values, empty/indexed results, LONGTEXT, and a following query after statement close. |
 | `a3eb762ba` | Parse real XML join conditions and construct TableTag/JoinConditionsTag; check joins with node/null conditions. Temporary installation tracing was subsequently removed. |
 | `ecfe108ee` | Static CacheFile factory and cache update/delete round trip; real module controller skin/extra/grant writes with stdClass settings and an empty mobile configuration. |
-| `e0530d640` | Module extra-variable merging with nonempty and empty stdClass values; normalization of nullable string columns and preservation of existing titles. |
+| `e0530d640` | Module extra-variable merging with nonempty and empty stdClass values; preservation of NULL values, omitted columns and existing titles. |
 | `43f4e7ff9` | Actual static ExtraVar factory call and module ID preservation. |
 | `6872222b0` | Guest and administrator grants without XML grant definitions, plus an existing guest grant. Existing security regressions cover failed permission queries. |
 | `93f56718d`, XmlGenerater part of `4a2bfa54d` | Static XML generation, Unicode/CDATA round trip and the required resourceapi module. Remote downloads are not represented by a callable-only assertion. |
