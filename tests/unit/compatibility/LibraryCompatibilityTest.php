@@ -42,6 +42,26 @@ class LibraryCompatibilityTest extends CompatibilityTestCase
 		$this->assertNotFalse(strpos($mail->body, 'Content-Type: application/octet-stream'));
 	}
 
+	public function testSmtpSettersAppendAddressesUntilTheCallerClearsThem()
+	{
+		$mail = new Mail();
+		$mail->IsSMTP();
+		foreach(array('one@example.org', 'two@example.org') as $address)
+		{
+			$mail->setReceiptor('Example', $address);
+			$mail->setReplyTo($address);
+		}
+		$to = new ReflectionProperty('PHPMailer', 'to');
+		$reply = new ReflectionProperty('PHPMailer', 'ReplyTo');
+		$to->setAccessible(true);
+		$reply->setAccessible(true);
+		$this->assertCount(2, $to->getValue($mail));
+		$this->assertCount(2, $reply->getValue($mail));
+		$mail->ClearAddresses();
+		$mail->setReceiptor('Next', 'next@example.org');
+		$this->assertSame(array(array('next@example.org', 'Next')), $to->getValue($mail));
+	}
+
 	public function testCoreMailAttachmentsKeepTheirNameAndEncoding()
 	{
 		$path = $this->fixture('report.txt', 'attachment data');
