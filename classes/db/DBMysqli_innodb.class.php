@@ -340,11 +340,8 @@ class DBMysqli_innodb extends DBMysql
 		foreach($fields as $field)
 		{
 			$name = $field->name;
-			if(isset($seenFields[$name])) // duplicate column name (e.g. joined tables)
-			{
-				$name = 'repeat_' . $name;
-			}
-			$seenFields[$field->name] = true;
+			while(isset($seenFields[$name])) $name = 'repeat_' . $name;
+			$seenFields[$name] = true;
 			$fieldNames[] = $name;
 
 			$row[$k] = "";
@@ -371,12 +368,7 @@ class DBMysqli_innodb extends DBMysql
 
 			foreach($fieldNames as $i => $name)
 			{
-				$key = $name;
-				if(strpos($key, 'repeat_'))
-				{
-					$key = substr($key, 6);
-				}
-				$resultObject->$key = $bindArgs[$i + 1]; // +1: $bindArgs[0] is $stmt
+				$resultObject->$name = $bindArgs[$i + 1]; // +1: $bindArgs[0] is $stmt
 			}
 
 			$rows[] = $resultObject;
