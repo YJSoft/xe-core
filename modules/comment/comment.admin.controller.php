@@ -157,6 +157,7 @@ class commentAdminController extends comment
 							}
 							if($author_email != $email_address)
 							{
+								$oMail->ClearAddresses();
 								$oMail->setReceiptor($email_address, $email_address);
 								$oMail->send();
 							}

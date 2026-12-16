@@ -295,7 +295,6 @@ class Mail extends PHPMailer
 		}
 		else
 		{
-			$this->ClearAddresses();
 			$this->AddAddress($email, $name);
 		}
 	}
@@ -396,7 +395,6 @@ class Mail extends PHPMailer
 		}
 		else
 		{
-			$this->ClearReplyTos();
 			$this->AddReplyTo($replyTo);
 		}
 	}
