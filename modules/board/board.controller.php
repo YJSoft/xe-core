@@ -155,6 +155,7 @@ class boardController extends board
 				{
 					$email_address = trim($target_mail[$i]);
 					if(!$email_address) continue;
+					$oMail->ClearAddresses();
 					$oMail->setReceiptor($email_address, $email_address);
 					$oMail->send();
 				}
