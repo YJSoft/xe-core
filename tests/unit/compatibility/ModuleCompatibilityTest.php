@@ -53,6 +53,15 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$this->assertNotFalse(strpos($html, 'name="skin_option"'));
 	}
 
+	public function testModuleInitializationAcceptsAbsentAndLocalReturnUrls()
+	{
+		Context::setDBInfo((object)array('default_url' => 'https://site.example/'));
+		$this->assertInstanceOf('ModuleHandler', new ModuleHandler());
+		Context::set('success_return_url', '/index.php', false);
+		Context::set('error_return_url', '', false);
+		$this->assertInstanceOf('ModuleHandler', new ModuleHandler());
+	}
+
 	public static function returnUrlParameters()
 	{
 		return array(
