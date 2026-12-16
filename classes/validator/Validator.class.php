@@ -635,13 +635,17 @@ class Validator
 	{
 		if(!isset($this->_rules[$name])) return TRUE;
 		$rule = $this->_rules[$name];
-		$value = $this->getFieldText($value);
-		if($value === NULL) return FALSE;
+		// validate() already combines form values. Direct rules receive the original type.
+		if(is_array($value) && isset($value['tmp_name']))
+		{
+			$value = isset($value['name']) ? $value['name'] : null;
+		}
 
 		switch($rule['type'])
 		{
 			case 'regex':
-				return (preg_match($rule['test'], $value) > 0);
+				if(is_array($value) || (is_object($value) && !method_exists($value, '__toString'))) return FALSE;
+				return (preg_match($rule['test'], (string)$value) > 0);
 			case 'enum':
 				return in_array($value, $rule['test']);
 			case 'expr':
