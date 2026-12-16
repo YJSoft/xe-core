@@ -210,6 +210,22 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		}
 	}
 
+	public function testModuleMidListDoesNotAddASiteFilterToTheCaller()
+	{
+		$db = $this->useQueryFixture();
+		$db->responses['module.getModuleMidList'] = array();
+		$model = new moduleAdminModel();
+		$args = (object)array('module' => 'board');
+		$model->getModuleMidList($args);
+		$this->assertFalse(property_exists($args, 'site_srl'));
+		$args->site_srl = null;
+		$model->getModuleMidList($args);
+		$this->assertNull($args->site_srl);
+		$args->site_srl = 7;
+		$model->getModuleMidList($args);
+		$this->assertSame(7, $db->queries[2][1]->site_srl);
+	}
+
 	public function testFriendPageHandlesEmptyListsAndResolvesGroupNames()
 	{
 		$db = $this->useQueryFixture();
