@@ -41,6 +41,14 @@ class CoreCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame(array('widgets.css', 'addons.css', 'layouts.css', 'common.css', 'modules.css'), $files);
 	}
 
+	public function testParentRelativeAssetPathsRemainRelative()
+	{
+		$handler = new FrontEndFileHandler();
+		$this->assertSame('../shared', $handler->_getAbsFileUrl('../shared'));
+		$this->assertSame('../../shared', $handler->_getAbsFileUrl('../../shared'));
+		$this->assertSame('/xe/common', $handler->_getAbsFileUrl('./common'));
+	}
+
 	public function testFrontendFileMetadataDoesNotReadUndefinedUrlKeys()
 	{
 		$handler = new FrontEndFileHandler();
