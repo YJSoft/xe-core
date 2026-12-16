@@ -15,6 +15,15 @@ class CoreCompatibilityTest extends CompatibilityTestCase
 		}
 	}
 
+	public function testInputErrorSessionUsesAStringUntilAFieldIsStored()
+	{
+		ModuleHandler::_clearErrorSession();
+		$this->assertSame('', $_SESSION['INPUT_ERROR']);
+		Context::set('subject', 'Example', true);
+		ModuleHandler::_setInputValueToSession();
+		$this->assertSame('Example', $_SESSION['INPUT_ERROR']['subject']);
+	}
+
 	public function testEscapeHandlesNullAndMarkup()
 	{
 		$this->assertSame('', escape(null));

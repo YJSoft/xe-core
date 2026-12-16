@@ -938,7 +938,7 @@ class ModuleHandler extends Handler
 		$_SESSION['XE_VALIDATOR_MESSAGE_TYPE'] = '';
 		$_SESSION['XE_VALIDATOR_RETURN_URL'] = '';
 		$_SESSION['XE_VALIDATOR_ID'] = '';
-		$_SESSION['INPUT_ERROR'] = array();
+		$_SESSION['INPUT_ERROR'] = '';
 	}
 
 	/**
@@ -951,6 +951,7 @@ class ModuleHandler extends Handler
 		unset($requestVars->act, $requestVars->mid, $requestVars->vid, $requestVars->success_return_url, $requestVars->error_return_url);
 		foreach($requestVars AS $key => $value)
 		{
+			if(!isset($_SESSION['INPUT_ERROR']) || !is_array($_SESSION['INPUT_ERROR'])) $_SESSION['INPUT_ERROR'] = array();
 			$_SESSION['INPUT_ERROR'][$key] = $value;
 		}
 	}
