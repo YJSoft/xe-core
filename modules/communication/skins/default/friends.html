@@ -41,7 +41,8 @@
 			</tr>
 		</thead>
 		<tbody>
-			<tr loop="$friend_list => $no,$val">
+			{@ $friends = is_object($friend_list) ? array($friend_list) : $friend_list; }
+			<tr loop="$friends => $no,$val">
 				<td>{$val->group_title?$val->group_title:"&nbsp;"}</td>
 				<td><a href="#popup_menu_area" class="member_{$val->target_srl}">{$val->nick_name}</a></td>
 				<td>{zdate($val->regdate,"Y-m-d")}</td>
