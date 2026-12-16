@@ -1132,7 +1132,8 @@ class Context
 	 */
 	public static function convertEncodingStr($str)
 	{
-        if(!$str) return null;
+		if(!$str) return null;
+		if(is_string($str) && preg_match('//u', $str)) return $str;
 		$obj = new stdClass();
 		$obj->str = $str;
 		$obj = self::convertEncoding($obj);
