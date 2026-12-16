@@ -650,62 +650,30 @@ class editorModel extends editor
 
 		}
 
-		if(!$component_list) return array();
+		if(!is_object($component_list) && !is_array($component_list)) return array();
+		if(!$filter_enabled) return $component_list;
 
+		// Filter a per-request copy without changing the shared cache or its entries.
+		if(is_object($component_list)) $component_list = clone $component_list;
 		$logged_info = Context::get('logged_info');
-		if($logged_info && is_array($logged_info->group_list))
-		{
-			$group_list = array_keys($logged_info->group_list);
-		}
-		else
-		{
-			$group_list = array();
-		}
+		$is_admin = (isset($logged_info->is_admin) && $logged_info->is_admin == 'Y')
+			|| (isset($logged_info->is_site_admin) && $logged_info->is_site_admin == 'Y');
+		$groups = isset($logged_info->group_list) && is_array($logged_info->group_list) ? array_keys($logged_info->group_list) : array();
+		$mid = Context::get('mid');
 
-		if(is_array($component_list) && count($component_list))
+		foreach($component_list as $key => $component)
 		{
-			foreach($component_list as $key => $val)
+			if(!trim($key)) continue;
+			$enabled = !isset($component->enabled) || $component->enabled != 'N';
+			$group_allowed = empty($component->target_group) || array_intersect($groups, (array)$component->target_group);
+			$mid_allowed = empty($component->mid_list) || in_array($mid, (array)$component->mid_list);
+			if($enabled && ($is_admin || ($group_allowed && $mid_allowed))
+				&& is_dir(_XE_PATH_ . 'modules/editor/components/' . $key))
 			{
-				if(!trim($key)) continue;
-				if(!is_dir(_XE_PATH_.'modules/editor/components/'.$key))
-				{
-					FileHandler::removeFile($cache_file);
-					return $this->getComponentList($filter_enabled, $site_srl);
-				}
-				if(!$filter_enabled) continue;
-				if($val->enabled == "N")
-				{
-					unset($component_list->{$key});
-					continue;
-				}
-				if($logged_info->is_admin == "Y" || $logged_info->is_site_admin == "Y") continue;
-				if($val->target_group)
-				{
-					if(!$logged_info)
-					{
-						$val->enabled = "N";
-					}
-					else
-					{
-						$is_granted = false;
-						foreach($group_list as $group_srl)
-						{
-							if(in_array($group_srl, $val->target_group)) $is_granted = true;
-						}
-						if(!$is_granted) $val->enabled = "N";
-					}
-				}
-				if($val->enabled != "N" && $val->mid_list)
-				{
-					$mid = Context::get('mid');
-					if(!in_array($mid, $val->mid_list)) $val->enabled = "N";
-				}
-				if($val->enabled == "N")
-				{
-					unset($component_list->{$key});
-					continue;
-				}
+				continue;
 			}
+			if(is_array($component_list)) unset($component_list[$key]);
+			else unset($component_list->{$key});
 		}
 		return $component_list;
 	}
