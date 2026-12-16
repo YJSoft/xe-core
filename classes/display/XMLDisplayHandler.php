@@ -27,10 +27,12 @@ class XMLDisplayHandler
 	/**
 	 * produce XML code given variable object\n
 	 * @param object $obj 
-	 * @return string
+	 * @return string|null
 	 */
 	function _makeXmlDoc($obj)
 	{
+		if(!is_object($obj) && !is_array($obj)) return null;
+		if((is_array($obj) || $obj instanceof Countable) && !count($obj)) return null;
 		$xmlDoc = '';
 
 		foreach($obj as $key => $val)
