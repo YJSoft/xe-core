@@ -100,7 +100,10 @@ class CoreCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame('updated', $cache->get($key));
 		$cache->delete($key);
 		$this->assertFalse($cache->get($key));
-		$extra = ExtraVar::getInstance(123);
+		$factory = new ReflectionMethod('ExtraVar', 'getInstance');
+		$this->assertTrue($factory->returnsReference());
+		$extra = &ExtraVar::getInstance(123);
+		$this->assertNotSame($extra, ExtraVar::getInstance(123));
 		$this->assertInstanceOf('ExtraVar', $extra);
 		$this->assertSame(123, $extra->module_srl);
 	}
