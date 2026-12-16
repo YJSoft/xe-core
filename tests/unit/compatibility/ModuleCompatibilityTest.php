@@ -514,6 +514,15 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame($cache->components, $editor->getComponentList(false));
 	}
 
+	public function testWidgetWithNoColorsetsReturnsNull()
+	{
+		Context::set('selected_widget', 'content', false);
+		Context::set('skin', 'missing_skin', false);
+		$controller = new widgetController();
+		$controller->procWidgetGetColorsetList();
+		$this->assertNull($controller->get('colorset_list'));
+	}
+
 	public function testImporterWithoutExtraVariableKeysReturnsEmptyArray()
 	{
 		$file = $this->fixture('extra.xml', '</extra_vars>');
