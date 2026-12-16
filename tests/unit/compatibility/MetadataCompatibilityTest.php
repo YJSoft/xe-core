@@ -99,10 +99,12 @@ class MetadataCompatibilityTest extends CompatibilityTestCase
 
 	public function testSkinMetadataWithoutOptionalFields()
 	{
-		$this->fixture('skins/fixture/skin.xml', $this->xml('skin', '<extra_vars><var name="color" type="text" /></extra_vars>'));
+		$this->fixture('skins/fixture/skin.xml', $this->xml('skin', '<extra_vars><var name="color" type="text" /><var name="sites" type="mid_list" /></extra_vars>'));
 		$model = new moduleModel();
 		$info = $model->loadSkinInfo($this->fixtureDir, 'fixture');
 		$this->assertOptionalMetadata($info);
+		$this->assertNull($info->extra_vars[0]->value);
+		$this->assertSame(array(null), $info->extra_vars[1]->value);
 		$this->assertSame('20260102', $info->date);
 	}
 
