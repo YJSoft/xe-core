@@ -30,6 +30,8 @@ class TemplateCompatibilityTest extends CompatibilityTestCase
 	public static function loopValues()
 	{
 		return array(
+			'iterator without properties' => array(new IteratorIterator(new ArrayIterator(array('A', 'B'))), 'AB'),
+			'scalar' => array(1, ''),
 			'empty object' => array(new stdClass(), ''),
 			'array' => array(array('one' => 'A', 'two' => 'B'), 'AB'),
 			'object' => array((object)array('one' => 'A', 'two' => 'B'), 'AB'),
