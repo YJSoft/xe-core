@@ -642,6 +642,7 @@ class commentController extends comment
 					continue;
 				}
 
+				$oMail->ClearAddresses();
 				$oMail->setReceiptor($email_address, $email_address);
 				$oMail->send();
 			}
