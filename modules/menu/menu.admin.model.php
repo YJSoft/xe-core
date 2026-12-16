@@ -488,15 +488,18 @@ class menuAdminModel extends menu
 				$oMenuAdminController->makeXmlFile($record->menu_srl);
 			}
 			// Older empty-menu caches only contain the Xnaru access guard.
-			$menu = new stdClass();
+			$menu = null;
 			if(!is_readable($phpFile)) return new BaseObject(-1, 'msg_error_occured');
 			include($phpFile);
-			$menu->list = isset($menu->list) ? (array)$menu->list : array();
 
 			$isMenuFixed = false;
-			foreach($menu->list as $key => $value)
+			if(!empty($menu->list))
 			{
-				$this->_menuInfoSetting($menu->list[$key], $start_module, $isMenuFixed, $record->menu_srl, $siteSrl);
+				foreach($menu->list as &$item)
+				{
+					$this->_menuInfoSetting($item, $start_module, $isMenuFixed, $record->menu_srl, $siteSrl);
+				}
+				unset($item);
 			}
 			if($isMenuFixed)
 			{
@@ -629,10 +632,13 @@ class menuAdminModel extends menu
 			$menu['layout_srl'] = $midInfo->layout_srl;
 			$menu['browser_title'] = $midInfo->browser_title;
 		}
-		$menu['list'] = isset($menu['list']) ? (array)$menu['list'] : array();
-		foreach($menu['list'] as $key => $value)
+		if(!empty($menu['list']))
 		{
-			$this->_menuInfoSetting($menu['list'][$key], $start_module, $isMenuFixed, $menuSrl, $siteSrl);
+			foreach($menu['list'] as &$child)
+			{
+				$this->_menuInfoSetting($child, $start_module, $isMenuFixed, $menuSrl, $siteSrl);
+			}
+			unset($child);
 		}
 	}
 }
