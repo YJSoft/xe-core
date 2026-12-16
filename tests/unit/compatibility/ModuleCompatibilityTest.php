@@ -200,12 +200,24 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$db->responses['communication.getFriends'] = $page;
 		$db->responses['communication.getFriendGroups'] = null;
 
+		$model = getModel('communication');
+		$this->assertNull($model->getFriendGroups());
+		$this->assertNull($model->getFriends()->data);
+		$single = (object)array('friend_group_srl' => 0);
+		$page->data = $single;
+		$this->assertSame($single, $model->getFriends()->data);
+		$page->data = null;
 		$view = new communicationView();
 		$view->dispCommunicationFriend();
-		$this->assertSame(array(), Context::get('friend_group_list'));
-		$this->assertSame(array(), Context::get('friend_list'));
+		$this->assertNull(Context::get('friend_group_list'));
+		$this->assertNull(Context::get('friend_list'));
 		$this->assertSame($page->page_navigation, Context::get('page_navigation'));
 		$this->assertSame('friends.html', $view->getTemplateFile());
+
+		$page->data = $single;
+		$view->dispCommunicationFriend();
+		$this->assertSame($single, Context::get('friend_list'));
+		$this->assertSame(Context::getLang('default_friend_group'), $single->group_title);
 
 		$group = (object)array('friend_group_srl' => 7, 'title' => 'Colleagues');
 		$db->responses['communication.getFriendGroups'] = $group;
