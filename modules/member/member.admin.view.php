@@ -396,7 +396,7 @@ class memberAdminView extends member
 		$logged_info = Context::get('logged_info');
 		$oMemberModel = getModel('member');
 		$extend_form_list = $oMemberModel->getCombineJoinForm($memberInfo);
-		$security = new Security($extend_form_list);
+		$security = new Security((array)$extend_form_list);
 		$security->encodeHTML('..column_title', '..description', '..default_value.');
 
 		if ($memberInfo)
@@ -544,6 +544,7 @@ class memberAdminView extends member
 				}//end isDefaultForm
 				else
 				{
+					if(!isset($extend_form_list[$formInfo->member_join_form_srl])) continue;
 					$extendForm = $extend_form_list[$formInfo->member_join_form_srl];
 					$replace = array('column_name' => $extendForm->column_name, 'value' => $extendForm->value);
 					$extentionReplace = array();

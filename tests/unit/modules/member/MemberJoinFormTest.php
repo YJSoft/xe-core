@@ -7,7 +7,7 @@ class MemberJoinFormTest extends \Codeception\TestCase\Test
 	public function testSignupWithoutAdditionalFields()
 	{
 		$model = new MemberModelWithoutJoinFields();
-		$this->assertSame(array(), $model->getCombineJoinForm(null));
+		$this->assertNull($model->getCombineJoinForm(null));
 	}
 }
 
