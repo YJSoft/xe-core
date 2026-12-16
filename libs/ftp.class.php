@@ -69,6 +69,12 @@
             $this->ftp_resp = "";
         }
 
+        // Legacy callers may explicitly reset an existing instance.
+        function ftp()
+        {
+            $this->__construct();
+        }
+
         /* Public functions */
         function ftp_connect($server, $port = 21)
         {

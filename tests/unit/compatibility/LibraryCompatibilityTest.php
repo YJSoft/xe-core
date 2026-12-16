@@ -5,6 +5,17 @@ require_once _XE_PATH_ . 'libs/ftp.class.php';
 /** @group compatibility */
 class LibraryCompatibilityTest extends CompatibilityTestCase
 {
+	public function testLegacyFtpAndTarInitializersRemainCallable()
+	{
+		require_once _XE_PATH_ . 'libs/tar.class.php';
+		$ftp = new ftp();
+		$ftp->timeout = 1;
+		$this->assertNull($ftp->ftp());
+		$this->assertSame(30, $ftp->timeout);
+		$tar = new tar();
+		$this->assertTrue($tar->tar());
+	}
+
 	public function testFtpConstructorAndRemoteListingWithoutEach()
 	{
 		$ftp = new CompatibilityFtp();
