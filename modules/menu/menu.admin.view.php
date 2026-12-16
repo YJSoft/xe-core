@@ -63,8 +63,7 @@ class menuAdminView extends menu
 				else
 				{
 					// A legacy cache for an empty sitemap does not assign $menu.
-					$menu = new stdClass();
-					$menu->list = array();
+					$menu = null;
 					//$value->xml_file = sprintf('./files/cache/menu/%s.xml.php',$value->menu_srl);
 					$value->php_file = sprintf(_XE_PATH_ . 'files/cache/menu/%s.php',$value->menu_srl);
 					if(!file_exists($value->php_file))
@@ -74,7 +73,7 @@ class menuAdminView extends menu
 					}
 					if(file_exists($value->php_file)) include($value->php_file);
 
-					if($menu && count((array)$menu->list)>0)
+					if(!empty($menu->list))
 					{
 						foreach($menu->list as $key2=>$value2)
 						{
@@ -166,7 +165,7 @@ class menuAdminView extends menu
 			// setting layout srl for layout management
 			$menu['layout_srl'] = $midInfo->layout_srl;
 		}
-		if(count($menu['list']) > 0)
+		if(!empty($menu['list']))
 		{
 			foreach($menu['list'] as $key=>$value)
 			{

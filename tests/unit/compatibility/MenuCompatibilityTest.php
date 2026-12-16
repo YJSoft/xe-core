@@ -42,14 +42,14 @@ class MenuCompatibilityTest extends CompatibilityTestCase
 		$list = $model->get('menuList');
 		$this->assertCount(1, $list);
 		$this->assertSame($id, $list[0]->menuSrl);
-		$this->assertSame(array(), $list[0]->menuItems->list);
+		$this->assertNull($list[0]->menuItems);
 
 		FileHandler::removeFile($file);
 		Context::set('menu_srl', $id, false);
 		$model->getMenuAdminSiteMap();
 		$this->assertTrue(is_file($file));
 		$this->assertEquals($list, $model->get('menuList'));
-		$this->assertSame(array(), Context::get('included_menu')->list);
+		$this->assertNull(Context::get('included_menu'));
 	}
 
 	public function testSitemapRegeneratesMissingMenuCacheAndAcceptsEmptyObjectLists()

@@ -1057,7 +1057,7 @@ function createTreeMarkup(aNode, sParentSrl, sMenuTree, sMenuTreeNode){
 			sText  = aNode[i].title;
 			sNodeSrl  = aNode[i].menuSrl;
 
-			aSubNode  = aNode[i].menuItems.list;
+			aSubNode  = (aNode[i].menuItems && aNode[i].menuItems.list) || [];
 
 			sTargetPanel = "#propertiesRoot";
 			break;
