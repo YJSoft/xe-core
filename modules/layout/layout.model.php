@@ -580,7 +580,7 @@ class layoutModel extends layout
 						$buff[] = sprintf('$layout_info->extra_var->%s->group = %s;', $name, var_export(isset($group->title->body) ? $group->title->body : null, true));
 						$buff[] = sprintf('$layout_info->extra_var->%s->title = %s;', $name, var_export(isset($var->title->body) ? $var->title->body : null, true));
 						$buff[] = sprintf('$layout_info->extra_var->%s->type = %s;', $name, var_export($var->attrs->type, true));
-						$buff[] = sprintf('$layout_info->extra_var->%s->value = isset($vars->%s) ? $vars->%s : \'\';', $name, $name, $name);
+						$buff[] = sprintf('$layout_info->extra_var->%s->value = isset($vars->%s) ? $vars->%s : null;', $name, $name, $name);
 						$buff[] = sprintf('$layout_info->extra_var->%s->description = %s;', $name, var_export(isset($var->description->body) ? $var->description->body : null, true));
 
 						$options = $var->options;
@@ -652,6 +652,7 @@ class layoutModel extends layout
 			$buff[] = sprintf('$layout_info->layout_srl = $layout_srl;');
 			$buff[] = sprintf('$layout_info->layout_title = $layout_title;');
 			// Author information
+			$buff[] = '$layout_info->author[0] = new stdClass();';
 			$buff[] = sprintf('$layout_info->author[0]->name = %s;', var_export($xml_obj->author->name->body, true));
 			$buff[] = sprintf('$layout_info->author[0]->email_address = %s;', var_export($xml_obj->author->attrs->email_address, true));
 			$buff[] = sprintf('$layout_info->author[0]->homepage = %s;', var_export($xml_obj->author->attrs->link, true));
@@ -668,17 +669,19 @@ class layoutModel extends layout
 
 					$extra_var_count = count($extra_vars);
 
+					$buff[] = 'if(!isset($layout_info->extra_var)) $layout_info->extra_var = new stdClass();';
 					$buff[] = sprintf('$layout_info->extra_var_count = %d;', $extra_var_count);
 					for($i=0;$i<$extra_var_count;$i++)
 					{
 						unset($var, $options);
 						$var = $extra_vars[$i];
 						$name = $var->attrs->name;
+						$buff[] = sprintf('$layout_info->extra_var->%s = new stdClass();', $name);
 
 						$buff[] = sprintf('$layout_info->extra_var->%s->group = %s;', $name, var_export(isset($group->title->body) ? $group->title->body : null, true));
 						$buff[] = sprintf('$layout_info->extra_var->%s->title = %s;', $name, var_export(isset($var->title->body) ? $var->title->body : null, true));
 						$buff[] = sprintf('$layout_info->extra_var->%s->type = %s;', $name, var_export($var->attrs->type, true));
-						$buff[] = sprintf('$layout_info->extra_var->%s->value = isset($vars->%s) ? $vars->%s : \'\';', $name, $name, $name);
+						$buff[] = sprintf('$layout_info->extra_var->%s->value = isset($vars->%s) ? $vars->%s : null;', $name, $name, $name);
 						$buff[] = sprintf('$layout_info->extra_var->%s->description = %s;', $name, var_export(isset($var->description->body) ? $var->description->body : null, true));
 
 						$options = $var->options;
