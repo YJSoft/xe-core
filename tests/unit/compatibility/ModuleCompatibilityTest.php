@@ -53,6 +53,15 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$this->assertNotFalse(strpos($html, 'name="skin_option"'));
 	}
 
+	public function testModuleHandlerEntryExistsOnlyForAnAlias()
+	{
+		$handler = new ModuleHandler();
+		$this->assertFalse(property_exists($handler, 'entry'));
+		$this->failOnPhpWarnings(E_DEPRECATED);
+		$handler->entry = 'article';
+		$this->assertSame('article', $handler->entry);
+	}
+
 	public function testModuleInitializationAcceptsAbsentAndLocalReturnUrls()
 	{
 		Context::setDBInfo((object)array('default_url' => 'https://site.example/'));

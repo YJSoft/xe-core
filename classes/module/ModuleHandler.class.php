@@ -10,6 +10,8 @@
  *          Constructing an instance without any parameterconstructor, it finds the target module based on Context.
  *          If there is no act on the found module, excute an action referencing action_forward.
  * */
+// The entry property exists only when the request contains an alias.
+#[\AllowDynamicProperties]
 class ModuleHandler extends Handler
 {
 
@@ -18,7 +20,6 @@ class ModuleHandler extends Handler
 	var $mid = NULL; ///< Module ID
 	var $document_srl = NULL; ///< Document Number
 	var $module_srl = NULL; ///< Module Number
-	var $entry = NULL; ///< Entry keyword
 	var $module_info = NULL; ///< Module Info. Object
 	var $error = NULL; ///< an error code.
 	var $httpStatusCode = NULL; ///< http status code.
@@ -231,7 +232,7 @@ class ModuleHandler extends Handler
 		$oModuleModel = getModel('module');
 		$site_module_info = Context::get('site_module_info');
 
-		if(!$this->document_srl && $this->mid && $this->entry)
+		if(!$this->document_srl && $this->mid && !empty($this->entry))
 		{
 			$oDocumentModel = getModel('document');
 			$this->document_srl = $oDocumentModel->getDocumentSrlByAlias($this->mid, $this->entry);
