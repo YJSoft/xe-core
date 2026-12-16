@@ -373,7 +373,10 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 			$this->assertTrue(strpos($html, 'id="' . $grant . '_default"') !== false, $grant);
 		}
 		$this->assertSame(array('view' => array(7)), Context::get('selected_group'));
-		$this->assertSame(array(), Context::get('admin_member'));
+		$db->responses['module.getModuleGrants'] = null;
+		$view->dispBoardAdminGrantInfo();
+		$this->assertNull(Context::get('selected_group'));
+		$this->assertNull(Context::get('admin_member'));
 	}
 
 	public function testBulkBoardGrantsIncludeXmlAndVirtualPermissions()

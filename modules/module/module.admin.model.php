@@ -167,7 +167,7 @@ class moduleAdminModel extends module
 		Context::set('grant_list', $grant_list);
 		// Get a permission group granted to the current module
 		$default_grant = array();
-		$selected_group = array();
+		$selected_group = null;
 		$args = new stdClass();
 		$args->module_srl = $module_srl;
 		$output = executeQueryArray('module.getModuleGrants', $args);
@@ -190,7 +190,7 @@ class moduleAdminModel extends module
 		Context::set('default_grant', $default_grant);
 		Context::set('module_srl', $module_srl);
 		// Extract admin ID set in the current module
-		$admin_member = (array)$oModuleModel->getAdminId($module_srl);
+		$admin_member = $oModuleModel->getAdminId($module_srl);
 		Context::set('admin_member', $admin_member);
 		// Get a list of groups
 		$oMemberModel = getModel('member');
