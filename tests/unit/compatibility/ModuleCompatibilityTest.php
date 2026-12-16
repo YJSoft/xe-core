@@ -156,11 +156,11 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$args = (object)array('module_srl' => 77, 'sort_index' => 'list_order');
 		$db->responses['document.getDocumentList'] = array(2 => $first, 1 => $second);
 		$model = getModel('document');
-		$this->assertSame(array(), $model->getDocumentList($args, true)->data);
+		$this->assertFalse(property_exists($model->getDocumentList($args, true), 'data'));
 
 		$db->responses['document.getNoticeList'] = null;
 		$view->dispBoardNoticeList();
-		$this->assertSame(array(), Context::get('notice_list'));
+		$this->assertNull(Context::get('notice_list'));
 	}
 
 	public function testFeedActionsProduceXmlWithoutAnApiModule()
