@@ -36,7 +36,7 @@ class addonAdminView extends addon
 
 		foreach($addon_list as $no => $addon_info)
 		{
-			$addon_list[$no]->description = nl2br(trim($addon_info->description));
+			$addon_list[$no]->description = nl2br(trim((string)$addon_info->description));
 		}
 
 		Context::set('addon_list', $addon_list);
