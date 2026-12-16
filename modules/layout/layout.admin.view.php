@@ -63,7 +63,7 @@ class layoutAdminView extends layout
 
 		foreach($layout_list as $no => $layout_info)
 		{
-			$layout_list[$no]->description = nl2br(trim($layout_info->description));
+			$layout_list[$no]->description = nl2br(trim((string)$layout_info->description));
 		}
 		Context::set('layout_list', $layout_list);
 	}
@@ -191,12 +191,12 @@ class layoutAdminView extends layout
 		$security = new Security($layout_info);
 		$layout_info = $security->encodeHTML('.', 'author..', 'extra_var..', 'extra_var....');
 
-		$layout_info->description = nl2br(trim($layout_info->description));
+		$layout_info->description = nl2br(trim((string)$layout_info->description));
 		if(!is_object($layout_info->extra_var)) $layout_info->extra_var = new StdClass();
 		foreach($layout_info->extra_var as $var_name => $val)
 		{
 			if(isset($layout_info->{$var_name}->description))
-				$layout_info->{$var_name}->description = nl2br(trim($val->description));
+				$layout_info->{$var_name}->description = nl2br(trim((string)$val->description));
 		}
 		Context::set('selected_layout', $layout_info);
 

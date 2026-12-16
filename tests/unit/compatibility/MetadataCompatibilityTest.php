@@ -9,11 +9,16 @@ class MetadataCompatibilityTest extends CompatibilityTestCase
 		return '<' . $tag . ' version="0.2"><title>Fixture</title><version>1.0</version><date>2026-01-02</date><author email_address="author@example.com" link="https://example.com"><name>Author</name></author>' . $extra . '</' . $tag . '>';
 	}
 
-	private function assertOptionalMetadata($info)
+	private function assertOptionalMetadata($info, $description = null)
 	{
 		$this->assertSame('Fixture', $info->title);
 		$this->assertSame('1.0', $info->version);
-		foreach(array('description', 'homepage', 'license', 'license_link') as $field) $this->assertSame('', $info->{$field}, $field);
+		$this->assertSame($description, $info->description);
+		foreach(array('homepage', 'license', 'license_link') as $field)
+		{
+			$this->assertTrue(property_exists($info, $field));
+			$this->assertNull($info->{$field}, $field);
+		}
 	}
 
 	public function testWidgetCacheInitializesExtraVariablesAndMissingMetadata()
@@ -60,7 +65,7 @@ class MetadataCompatibilityTest extends CompatibilityTestCase
 		$this->assertOptionalMetadata($info);
 		$this->assertSame('Author', $info->author[0]->name);
 		$this->assertSame('', $info->extra_var->color->value);
-		$this->assertSame('', $info->extra_var->color->title);
+		$this->assertNull($info->extra_var->color->title);
 		$this->assertSame('20260102', $info->date);
 	}
 
@@ -72,7 +77,7 @@ class MetadataCompatibilityTest extends CompatibilityTestCase
 		$model = new CompatibilityAddonMetadata();
 		$model->fixturePath = $this->fixtureDir;
 		$info = $model->getAddonInfoXml($this->fixtureName);
-		$this->assertOptionalMetadata($info);
+		$this->assertOptionalMetadata($info, '');
 		$this->assertSame('20260102', $info->date);
 		$this->assertSame(array(), $info->mid_list);
 	}
@@ -84,7 +89,7 @@ class MetadataCompatibilityTest extends CompatibilityTestCase
 		$model->module_path = $this->fixtureDir;
 		$cache = $this->trackGeneratedFile(_XE_PATH_ . 'files/cache/editor/' . $this->fixtureName . '.en.php');
 		$info = $model->getComponentXmlInfo($this->fixtureName);
-		$this->assertOptionalMetadata($info);
+		$this->assertOptionalMetadata($info, '');
 		$this->fixture('components/' . $this->fixtureName . '/info.xml', $this->xml('component', '<description>Changed source</description>'));
 		$this->assertFileExists($cache);
 		$this->assertTrue(touch($cache, time() + 10));
