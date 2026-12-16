@@ -164,6 +164,23 @@ class TemplateCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame(1, substr_count($html, '</script>'));
 	}
 
+	public function testBoardStatusesWithNoSelectionAndWithSavedValues()
+	{
+		foreach(array('board_insert', 'board_setup_basic') as $form)
+		{
+			$source = file_get_contents(_XE_PATH_ . 'modules/board/tpl/' . $form . '.html');
+			$this->assertSame(1, preg_match('~<input type="checkbox" name="use_status\[\]".*?/>~', $source, $match));
+			Context::set('module_info', new stdClass(), false);
+			Context::set('module_srl', null, false);
+			Context::set('key', 'PUBLIC', false);
+			$this->assertNotFalse(strpos($this->render($match[0]), 'checked="checked"'));
+			Context::set('module_srl', 3, false);
+			$this->assertFalse(strpos($this->render($match[0]), 'checked="checked"'));
+			Context::set('module_info', (object)array('use_status' => array('PUBLIC')), false);
+			$this->assertNotFalse(strpos($this->render($match[0]), 'checked="checked"'));
+		}
+	}
+
 	public function testLayoutCheckboxesDoNotRewriteTheStoredValue()
 	{
 		$source = file_get_contents(_XE_PATH_ . 'modules/layout/tpl/layout_info_view.html');

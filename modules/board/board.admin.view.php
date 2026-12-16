@@ -36,7 +36,10 @@ class boardAdminView extends board {
 			if(!empty($this->origin_module_info->module_srl) && (string)$this->origin_module_info->module_srl !== (string)$module_info->module_srl) return $this->stop('msg_invalid_request');
 			$oModuleModel->syncModuleToSite($module_info);
 			$this->module_info = $module_info;
-			$this->module_info->use_status = explode('|@|', $module_info->use_status);
+			if(isset($module_info->use_status) && !is_array($module_info->use_status))
+			{
+				$this->module_info->use_status = explode('|@|', $module_info->use_status);
+			}
 			Context::set('module_info',$module_info);
 		}
 
