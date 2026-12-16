@@ -90,13 +90,12 @@ class documentView extends document
 			}
 		}
 
-		$document_list = array();
 		if($document_srl_list)
 		{
 			$oDocumentModel = getModel('document');
 			$document_list = $oDocumentModel->getDocuments($document_srl_list, $this->grant->is_admin);
+			Context::set('document_list', $document_list);
 		}
-		Context::set('document_list', (array)$document_list);
 
 		$oModuleModel = getModel('module');
 
