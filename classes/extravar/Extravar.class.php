@@ -27,9 +27,10 @@ class ExtraVar
 	 * @param int $module_srl Sequence of module
 	 * @return ExtraVar
 	 */
-	static function getInstance($module_srl)
+	static function &getInstance($module_srl)
 	{
-		return new ExtraVar($module_srl);
+		$instance = new ExtraVar($module_srl);
+		return $instance;
 	}
 
 	/**
