@@ -65,7 +65,10 @@ class CoreCompatibilityTest extends CompatibilityTestCase
 		$method->setAccessible(true);
 		$this->failOnPhpWarnings();
 		$local = $method->invoke($handler, './common/css/xe.css', '', 'screen');
-		$this->assertSame('', $local->query);
+		$this->assertNull($local->query);
+		$local->index = 40;
+		$second = $method->invoke($handler, './common/css/xe.css', '', 'screen');
+		$this->assertFalse(property_exists($second, 'index'));
 		$this->assertFalse($local->external);
 		$external = $method->invoke($handler, 'https://example.com/style.css?v=1', '', 'print');
 		$this->assertTrue($external->external);
