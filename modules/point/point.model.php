@@ -153,8 +153,8 @@ class pointModel extends point
 		$args->is_denied = Context::get('is_denied')=='Y'?'Y':'';
 		$args->selected_group_srl = Context::get('selected_group_srl');
 
-		$search_target = trim(Context::get('search_target'));
-		$search_keyword = trim(Context::get('search_keyword'));
+		$search_target = trim((string)Context::get('search_target'));
+		$search_keyword = trim((string)Context::get('search_keyword'));
 
 		// if search keyword is emtpy, show all list
 		if(!$search_keyword)

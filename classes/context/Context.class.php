@@ -1719,7 +1719,7 @@ class Context
 		for($i = 0, $c = count($args_list); $i < $c; $i += 2)
 		{
 			$key = $args_list[$i];
-			$val = trim($args_list[$i + 1]);
+			$val = isset($args_list[$i + 1]) ? trim($args_list[$i + 1]) : null;
 
 			// If value is not set, remove the key
 			if(!isset($val) || !strlen($val))
@@ -2004,10 +2004,10 @@ class Context
 	}
 
 	/**
-	 * Return key's value
+	 * Get a context value.
 	 *
 	 * @param string $key Key
-	 * @return string Key
+	 * @return mixed The stored value, or null if the key is missing.
 	 */
 	public static function get($key)
 	{
@@ -2015,7 +2015,7 @@ class Context
 
 		if(!isset($self->context->{$key}))
 		{
-			return '';
+			return null;
 		}
 		return $self->context->{$key};
 	}

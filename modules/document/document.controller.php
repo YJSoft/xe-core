@@ -2230,7 +2230,7 @@ class documentController extends document
 		if(!Context::get('is_logged')) return new BaseObject(-1, 'msg_not_permitted');
 
 		// Get document_srl
-		$srls = explode(',',Context::get('srls'));
+		$srls = explode(',', (string)Context::get('srls'));
 		for($i = 0; $i < count($srls); $i++)
 		{
 			$srl = trim($srls[$i]);
@@ -2313,7 +2313,7 @@ class documentController extends document
 		$module_srl = Context::get('module_srl');
 		if($target_module && !$module_srl) $module_srl = $target_module;
 		$category_srl = Context::get('target_category_srl');
-		$message_content = strip_tags(Context::get('message_content'));
+		$message_content = strip_tags((string)Context::get('message_content'));
 		if($message_content) $message_content = nl2br($message_content);
 
 		// Copying or moving into a module requires management and posting

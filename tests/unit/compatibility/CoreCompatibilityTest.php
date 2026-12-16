@@ -4,16 +4,19 @@ require_once _XE_PATH_ . 'tests/_support/CompatibilityTestCase.php';
 /** @group compatibility */
 class CoreCompatibilityTest extends CompatibilityTestCase
 {
-	public function testMissingAndNullContextValuesAreStringsButFalseAndZeroSurvive()
+	public function testContextReturnsNullForMissingKeysAndPreservesStoredValues()
 	{
-		$this->assertSame('', Context::get('missing'));
-		Context::set('null_value', null, false);
-		Context::set('false_value', false, false);
-		Context::set('zero_value', 0, false);
-		$this->assertSame('', Context::get('null_value'));
-		$this->assertSame(false, Context::get('false_value'));
-		$this->assertSame(0, Context::get('zero_value'));
-		$this->assertSame('', trim(Context::get('missing')));
+		$this->assertNull(Context::get('missing'));
+
+		foreach(array(null, '', false, 0, '0') as $value)
+		{
+			Context::set('value', $value, false);
+			$this->assertSame($value, Context::get('value'));
+		}
+	}
+
+	public function testEscapeHandlesNullAndMarkup()
+	{
 		$this->assertSame('', escape(null));
 		$this->assertSame('&lt;test&gt;', escape('<test>'));
 	}

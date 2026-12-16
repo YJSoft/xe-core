@@ -516,7 +516,7 @@ class documentAdminController extends document
 	 */
 	function procDocumentAdminCancelDeclare()
 	{
-		$document_srl = trim(Context::get('document_srl'));
+		$document_srl = trim((string)Context::get('document_srl'));
 
 		if($document_srl)
 		{
@@ -781,7 +781,7 @@ class documentAdminController extends document
 		$returnUrl = Context::get('success_return_url');
 		if(!$returnUrl)	
 		{
-			$arrUrl = parse_url(Context::get('cur_url'));
+			$arrUrl = parse_url((string)Context::get('cur_url'));
 			$query = "";
 
 			if($arrUrl['query'])

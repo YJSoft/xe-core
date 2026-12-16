@@ -70,7 +70,7 @@ class boardAdminController extends board {
 		if(!$output->toBool()) return $output;
 
 		// setup list config
-		$list = explode(',',Context::get('list'));
+		$list = explode(',', (string)Context::get('list'));
 		if(count($list))
 		{
 			$list_arr = array();

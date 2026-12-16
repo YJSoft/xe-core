@@ -107,7 +107,7 @@ class seo extends ModuleObject
 			$gaq_push = array();
 			// $gaq_push[] = '_gaq.push([\'_setAccount\', \'' . $config->ga_id . '\']);';
 			$gaq_push[] = "ga('create', '{$config->ga_id}', 'auto');";
-			$canonical_url = str_replace(Context::get('request_uri'), '/', $this->canonical_url);
+			$canonical_url = str_replace((string)Context::get('request_uri'), '/', $this->canonical_url);
 			$gaq_push[] = "ga('send', 'pageview', '{$canonical_url}');";
 			$gaq_push = implode(PHP_EOL, $gaq_push);
 
