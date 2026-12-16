@@ -85,16 +85,15 @@ class addonAdminView extends addon
 			// Get a list of module categories
 			$module_categories = $oModuleModel->getModuleCategories();
 			if($module_categories instanceof BaseObject) return $module_categories;
-			if(!$module_categories) $module_categories = array();
 
 			if(is_array($mid_list))
 			{
 				foreach($mid_list as $mid => $module)
 				{
-					$category_srl = isset($module_categories[$module->module_category_srl]) ? $module->module_category_srl : 0;
+					$category_srl = isset($module->module_category_srl) ? $module->module_category_srl : '';
 					if(!isset($module_categories[$category_srl]))
 					{
-						$module_categories[$category_srl] = (object)array('title' => '', 'list' => array());
+						$module_categories[$category_srl] = new stdClass();
 					}
 					$module_categories[$category_srl]->list[$mid] = $module;
 				}
