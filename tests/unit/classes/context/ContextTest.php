@@ -26,7 +26,7 @@ class ContextTest extends \Codeception\TestCase\Test
 
     public function testSetGetVars()
     {
-        $this->assertEquals(Context::get('var1'), null);
+        $this->assertNull(Context::get('var1'));
         context::set('var1', 'val1');
         $this->assertEquals(Context::get('var1'), 'val1');
 

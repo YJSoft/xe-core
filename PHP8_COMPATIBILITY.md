@@ -289,15 +289,13 @@ PHP 8.1부터 `strpos(null, ...)`, `trim(null)`, `strtoupper(null)` 등이 `Depr
 
 ```php
 // 수정 전
-trim(Context::get('title'))
+trim(Context::get('search_keyword'))
 
-// 수정 후 (PHP 5.3 호환 — ??: PHP 5.3 미지원이므로 삼항 사용)
-trim(isset($_Context['title']) ? $_Context['title'] : '')
-// 또는 가장 효과적인 방법: Context::get() 자체를 수정
-// Context::get()에서 null 대신 ''을 반환하도록 변경
+// 수정 후 (#20)
+trim((string)Context::get('search_keyword'))
 ```
 
-가장 효율적인 수정: `Context::get()` 메서드에서 키가 없거나 null인 경우 빈 문자열 `''`을 반환하도록 변경. 단, `null` 여부를 체크하는 코드가 있다면 영향받을 수 있으므로 검토 필요.
+XML 쿼리는 `null`인 선택 조건을 생략하므로 `Context::get('category')`는 키가 없으면 `null`을 반환해야 한다. 문자열이 필요한 호출부에서만 값을 문자열로 변환하거나 값이 있을 때만 문자열 함수를 호출한다.
 
 ---
 
@@ -652,7 +650,7 @@ PHP 5.3 호환 수정: 대상 클래스에 `__set()` 매직 메서드 추가 (`#
 7. `classes/template/TemplateHandler.class.php:1080` — `$dirSkin` → `$dirSkins` 오타 수정
 8. `classes/module/ModuleHandler.class.php` — 프로퍼티 명시적 선언 추가 (PHP 8.2 Deprecated)
 9. `libs/ftp.class.php`, `libs/tar.class.php` — PHP4 스타일 생성자 `__construct()`로 변경
-10. `null` → string 함수 전달 패턴 — `Context::get()` 반환값 기본값 처리
+10. `null` → string 함수 전달 패턴 — 문자열 함수를 호출하는 곳에서 `null` 처리
 
 ---
 

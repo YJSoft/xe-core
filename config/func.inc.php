@@ -1652,7 +1652,7 @@ function changeValueInUrl($key, $requestKey, $dbKey, $urlName = 'success_return_
 {
 	if($requestKey != $dbKey)
 	{
-		$arrayUrl = parse_url(Context::get('success_return_url'));
+		$arrayUrl = parse_url((string)Context::get('success_return_url'));
 		if($arrayUrl['query'])
 		{
 			parse_str($arrayUrl['query'], $parsedStr);

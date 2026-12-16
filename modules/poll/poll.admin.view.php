@@ -20,8 +20,8 @@ class pollAdminView extends poll
 	function dispPollAdminList()
 	{
 		// Arrange the search options
-		$search_target = trim(Context::get('search_target'));
-		$search_keyword = trim(Context::get('search_keyword'));
+		$search_target = trim((string)Context::get('search_target'));
+		$search_keyword = trim((string)Context::get('search_keyword'));
 
 		$args = new stdClass();
 		if($search_target && $search_keyword)

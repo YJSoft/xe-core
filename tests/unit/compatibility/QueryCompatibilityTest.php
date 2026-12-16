@@ -8,6 +8,25 @@ require_once _XE_PATH_ . 'classes/db/DBMssql.class.php';
 /** @group compatibility */
 class QueryCompatibilityTest extends CompatibilityTestCase
 {
+	public function testDocumentCountOmitsMissingCategoryButFiltersByZero()
+	{
+		$this->useQueryFixture();
+		$cache = $this->fixtureDir . 'getDocumentCount.php';
+		$parser = new XmlQueryParser();
+		$parser->parse('document.getDocumentCount', _XE_PATH_ . 'modules/document/queries/getDocumentCount.xml', $cache);
+
+		$args = new stdClass();
+		$args->module_srl = 10;
+		$args->category_srl = Context::get('category');
+		$query = include $cache;
+		$this->assertSame('`module_srl` = 10', $query->getWhereString());
+
+		Context::set('category', 0, false);
+		$args->category_srl = Context::get('category');
+		$query = include $cache;
+		$this->assertSame('`module_srl` = 10 and `category_srl` = 0', $query->getWhereString());
+	}
+
 	public function testQueryWithNullableColumnOrderLimitAndArgumentLists()
 	{
 		$query = new Query();

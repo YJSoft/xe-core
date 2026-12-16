@@ -42,9 +42,9 @@ class layoutView extends layout
 	{
 		$content = '';
 		$layoutSrl = intval(Context::get('layout_srl'));
-		$module = preg_replace('/[^a-zA-Z0-9_]/', '', Context::get('module_name'));
-		$mid = preg_replace('/[^a-zA-Z0-9\/_-]/', '', Context::get('target_mid'));
-		$skin = preg_replace('/[^a-zA-Z0-9_-]/', '', Context::get('skin'));
+		$module = preg_replace('/[^a-zA-Z0-9_]/', '', (string)Context::get('module_name'));
+		$mid = preg_replace('/[^a-zA-Z0-9\/_-]/', '', (string)Context::get('target_mid'));
+		$skin = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)Context::get('skin'));
 		$skinType = Context::get('skin_type') === 'M' ? 'M' : 'P';
 
 		try

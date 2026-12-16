@@ -690,9 +690,9 @@ class memberAdminController extends member
 		$args->member_join_form_srl = Context::get('member_join_form_srl');
 
 		$args->column_type = Context::get('column_type');
-		$args->column_name = strtolower(Context::get('column_id'));
+		$args->column_name = strtolower((string)Context::get('column_id'));
 		$args->column_title = Context::get('column_title');
-		$args->default_value = explode("\n", str_replace("\r", '', Context::get('default_value')));
+		$args->default_value = explode("\n", str_replace("\r", '', (string)Context::get('default_value')));
 		$args->required = Context::get('required');
 		$args->is_active = (isset($args->required));
 		if(!in_array(strtoupper($args->required), array('Y','N')))$args->required = 'N';

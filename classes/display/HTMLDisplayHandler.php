@@ -30,7 +30,7 @@ class HTMLDisplayHandler
 				$skin = $oModule->module_config->skin;
 			}
 
-			if(Context::get('module') != 'admin' && strpos(Context::get('act'), 'Admin') === false)
+			if(Context::get('module') != 'admin' && strpos((string)Context::get('act'), 'Admin') === false)
 			{
 				if($skin && is_string($skin))
 				{
@@ -63,7 +63,7 @@ class HTMLDisplayHandler
 		// add .x div for adminitration pages
 		if(Context::getResponseMethod() == 'HTML')
 		{
-			if(Context::get('module') != 'admin' && strpos(Context::get('act'), 'Admin') > 0 && Context::get('act') != 'dispPageAdminContentModify' && Context::get('act') != 'dispPageAdminMobileContentModify')
+			if(Context::get('module') != 'admin' && strpos((string)Context::get('act'), 'Admin') > 0 && Context::get('act') != 'dispPageAdminContentModify' && Context::get('act') != 'dispPageAdminMobileContentModify')
 			{
 				$output = '<div class="x">' . $output . '</div>';
 			}
@@ -426,7 +426,7 @@ class HTMLDisplayHandler
 		}
 
 		// for admin page, add admin css
-		if(Context::get('module') == 'admin' || strpos(Context::get('act'), 'Admin') > 0)
+		if(Context::get('module') == 'admin' || strpos((string)Context::get('act'), 'Admin') > 0)
 		{
 			if(__DEBUG__ || !__XE_VERSION_STABLE__)
 			{
