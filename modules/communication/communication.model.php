@@ -292,10 +292,7 @@ class communicationModel extends communication
 		$args->list_count = 10;
 		$args->page_count = 10;
 
-		$output = executeQueryArray('communication.getFriends', $args, $columnList);
-		if(empty($output->data)) $output->data = array();
-
-		return $output;
+		return executeQuery('communication.getFriends', $args, $columnList);
 	}
 
 	/**
@@ -347,7 +344,7 @@ class communicationModel extends communication
 
 		$output = executeQueryArray('communication.getFriendGroups', $args);
 
-		return empty($output->data) ? array() : $output->data;
+		return empty($output->data) ? null : $output->data;
 	}
 
 	/**

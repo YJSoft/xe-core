@@ -236,8 +236,8 @@ class communicationView extends communication
 		$oCommunicationModel = getModel('communication');
 
 		// get a group list
-		$friend_group_list = array();
-		foreach($oCommunicationModel->getFriendGroups() as $group)
+		$friend_group_list = null;
+		foreach((array)$oCommunicationModel->getFriendGroups() as $group)
 		{
 			$friend_group_list[$group->friend_group_srl] = $group;
 		}
@@ -249,7 +249,9 @@ class communicationView extends communication
 		$columnList = array('friend_srl', 'friend_group_srl', 'target_srl', 'member.nick_name', 'friend.regdate');
 
 		$output = $oCommunicationModel->getFriends($friend_group_srl, $columnList);
-		foreach($output->data as $friend)
+		$friends = isset($output->data) ? $output->data : null;
+		$rows = is_object($friends) ? array($friends) : (array)$friends;
+		foreach($rows as $friend)
 		{
 			$group_srl = $friend->friend_group_srl;
 			$friend->group_title = !empty($friend_group_list[$group_srl]->title)
@@ -261,7 +263,7 @@ class communicationView extends communication
 		Context::set('total_count', $output->total_count);
 		Context::set('total_page', $output->total_page);
 		Context::set('page', $output->page);
-		Context::set('friend_list', $output->data);
+		Context::set('friend_list', $friends);
 		Context::set('page_navigation', $output->page_navigation);
 
 		$this->setTemplateFile('friends');
