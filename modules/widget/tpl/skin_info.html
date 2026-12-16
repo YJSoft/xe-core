@@ -29,7 +29,7 @@
 <tr>
 	<th scope="row">{$lang->skin_license}</th>
 	<td>
-		{nl2br(trim($skin_info->license))}
+		{nl2br(trim((string)$skin_info->license))}
 	<!--@if($skin_info->license_link)-->
 		<p><a href="{$skin_info->license_link}" onclick="window.close(); return false;">{$skin_info->license_link}</a></p>
 	<!--@end-->
@@ -39,7 +39,7 @@
 <!--@if($skin_info->description)-->
 <tr>
 	<th scope="row" class="borderBottomNone">{$lang->description}</th>
-	<td class="borderBottomNone">{nl2br(trim($skin_info->description))}</td>
+	<td class="borderBottomNone">{nl2br(trim((string)$skin_info->description))}</td>
 </tr>
 <!--@end-->
 </table>

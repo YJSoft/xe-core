@@ -31,7 +31,7 @@ class widgetAdminView extends widget
 		{
 			if($widget->widget)
 			{
-				$widget_list[$no]->description = nl2br(trim($widget->description));
+				$widget_list[$no]->description = nl2br(trim((string)$widget->description));
 			}
 			else
 			{

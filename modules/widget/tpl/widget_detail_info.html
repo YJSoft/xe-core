@@ -30,7 +30,7 @@
 <tr>
 	<th scope="row"><div>{$lang->widget_license}</div></th>
 	<td>
-		{nl2br(trim($widget_info->license))}
+		{nl2br(trim((string)$widget_info->license))}
 	<!--@if($widget_info->license_link)-->
 		<p><a href="{$widget_info->license_link}" onclick="window.close(); return false;">{$widget_info->license_link}</a></p>
 	<!--@end-->
@@ -39,6 +39,6 @@
 <!--@if($widget_info->description)-->
 <tr>
 	<th scope="row"><div>{$lang->description}</div></th>
-	<td>{nl2br(trim($widget_info->description))}</td>
+	<td>{nl2br(trim((string)$widget_info->description))}</td>
 </tr><!--@end-->
 </table>

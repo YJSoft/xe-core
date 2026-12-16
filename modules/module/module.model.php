@@ -756,17 +756,17 @@ class moduleModel extends module
 		if($xml_obj->version && $xml_obj->attrs->version == '0.2')
 		{
 			// module format 0.2
-			$module_info->title = isset($xml_obj->title->body) ? (string)$xml_obj->title->body : '';
-			$module_info->description = isset($xml_obj->description->body) ? (string)$xml_obj->description->body : '';
-			$module_info->version = isset($xml_obj->version->body) ? (string)$xml_obj->version->body : '';
-			$module_info->homepage = isset($xml_obj->link->body) ? (string)$xml_obj->link->body : '';
-			$module_info->category = isset($xml_obj->category->body) ? (string)$xml_obj->category->body : '';
+			$module_info->title = isset($xml_obj->title->body) ? $xml_obj->title->body : null;
+			$module_info->description = isset($xml_obj->description->body) ? $xml_obj->description->body : null;
+			$module_info->version = isset($xml_obj->version->body) ? $xml_obj->version->body : null;
+			$module_info->homepage = isset($xml_obj->link->body) ? $xml_obj->link->body : null;
+			$module_info->category = isset($xml_obj->category->body) ? $xml_obj->category->body : null;
 			if(!$module_info->category) $module_info->category = 'service';
 			$date_obj = new stdClass();
-			sscanf($xml_obj->date->body, '%d-%d-%d', $date_obj->y, $date_obj->m, $date_obj->d);
+			sscanf((string)$xml_obj->date->body, '%d-%d-%d', $date_obj->y, $date_obj->m, $date_obj->d);
 			$module_info->date = sprintf('%04d%02d%02d', $date_obj->y, $date_obj->m, $date_obj->d);
-			$module_info->license = isset($xml_obj->license->body) ? (string)$xml_obj->license->body : '';
-			$module_info->license_link = isset($xml_obj->license->attrs->link) ? (string)$xml_obj->license->attrs->link : '';
+			$module_info->license = isset($xml_obj->license->body) ? $xml_obj->license->body : null;
+			$module_info->license_link = isset($xml_obj->license->attrs->link) ? $xml_obj->license->attrs->link : null;
 
 			if(!is_array($xml_obj->author)) $author_list[] = $xml_obj->author;
 			else $author_list = $xml_obj->author;
@@ -783,13 +783,13 @@ class moduleModel extends module
 		else
 		{
 			// module format 0.1
-			$module_info->title = isset($xml_obj->title->body) ? (string)$xml_obj->title->body : '';
-			$module_info->description = isset($xml_obj->author->description->body) ? (string)$xml_obj->author->description->body : '';
+			$module_info->title = isset($xml_obj->title->body) ? $xml_obj->title->body : null;
+			$module_info->description = isset($xml_obj->author->description->body) ? $xml_obj->author->description->body : null;
 			$module_info->version = $xml_obj->attrs->version;
 			$module_info->category = $xml_obj->attrs->category;
 			if(!$module_info->category) $module_info->category = 'service';
 			$date_obj = new stdClass();
-			sscanf($xml_obj->author->attrs->date, '%d. %d. %d', $date_obj->y, $date_obj->m, $date_obj->d);
+			sscanf((string)$xml_obj->author->attrs->date, '%d. %d. %d', $date_obj->y, $date_obj->m, $date_obj->d);
 			$module_info->date = sprintf('%04d%02d%02d', $date_obj->y, $date_obj->m, $date_obj->d);
 			$author_obj = new stdClass();
 			$author_obj->name = $xml_obj->author->name->body;
@@ -1155,19 +1155,19 @@ class moduleModel extends module
 		$xml_obj = $_xml_obj->skin;
 		// Skin Name
 		$skin_info = new stdClass();
-		$skin_info->title = isset($xml_obj->title->body) ? (string)$xml_obj->title->body : '';
+		$skin_info->title = isset($xml_obj->title->body) ? $xml_obj->title->body : null;
 		// Author information
 		if($xml_obj->version && $xml_obj->attrs->version == '0.2')
 		{
 			// skin format v0.2
 			$date_obj = new stdClass();
-			sscanf($xml_obj->date->body, '%d-%d-%d', $date_obj->y, $date_obj->m, $date_obj->d);
-			$skin_info->version = isset($xml_obj->version->body) ? (string)$xml_obj->version->body : '';
+			sscanf((string)$xml_obj->date->body, '%d-%d-%d', $date_obj->y, $date_obj->m, $date_obj->d);
+			$skin_info->version = isset($xml_obj->version->body) ? $xml_obj->version->body : null;
 			$skin_info->date = sprintf('%04d%02d%02d', $date_obj->y, $date_obj->m, $date_obj->d);
-			$skin_info->homepage = isset($xml_obj->link->body) ? (string)$xml_obj->link->body : '';
-			$skin_info->license = isset($xml_obj->license->body) ? (string)$xml_obj->license->body : '';
-			$skin_info->license_link = isset($xml_obj->license->attrs->link) ? (string)$xml_obj->license->attrs->link : '';
-			$skin_info->description = isset($xml_obj->description->body) ? (string)$xml_obj->description->body : '';
+			$skin_info->homepage = isset($xml_obj->link->body) ? $xml_obj->link->body : null;
+			$skin_info->license = isset($xml_obj->license->body) ? $xml_obj->license->body : null;
+			$skin_info->license_link = isset($xml_obj->license->attrs->link) ? $xml_obj->license->attrs->link : null;
+			$skin_info->description = isset($xml_obj->description->body) ? $xml_obj->description->body : null;
 
 			if(!is_array($xml_obj->author)) $author_list[] = $xml_obj->author;
 			else $author_list = $xml_obj->author;
@@ -1201,11 +1201,11 @@ class moduleModel extends module
 						$obj = new stdClass();
 						if(!$val->attrs->type) { $val->attrs->type = 'text'; }
 
-						$obj->group = isset($group->title->body) ? (string)$group->title->body : '';
+						$obj->group = isset($group->title->body) ? $group->title->body : null;
 						$obj->name = $val->attrs->name;
-						$obj->title = isset($val->title->body) ? (string)$val->title->body : '';
+						$obj->title = isset($val->title->body) ? $val->title->body : null;
 						$obj->type = $val->attrs->type;
-						$obj->description = isset($val->description->body) ? (string)$val->description->body : '';
+						$obj->description = isset($val->description->body) ? $val->description->body : null;
 						$obj->value = isset($extra_vals->{$obj->name}) ? $extra_vals->{$obj->name} : '';
 						$obj->default = $val->attrs->default;
 						if($obj->value !== '' && strpos($obj->value, '|@|') != false) { $obj->value = explode('|@|', $obj->value); }
@@ -1238,7 +1238,7 @@ class moduleModel extends module
 		{
 			// skin format v0.1
 			$date_obj = new stdClass();
-			sscanf($xml_obj->maker->attrs->date, '%d-%d-%d', $date_obj->y, $date_obj->m, $date_obj->d);
+			sscanf((string)$xml_obj->maker->attrs->date, '%d-%d-%d', $date_obj->y, $date_obj->m, $date_obj->d);
 
 			$skin_info->version = $xml_obj->version->body;
 			$skin_info->date = sprintf('%04d%02d%02d', $date_obj->y, $date_obj->m, $date_obj->d);

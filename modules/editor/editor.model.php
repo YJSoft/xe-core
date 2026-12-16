@@ -122,7 +122,7 @@ class editorModel extends editor
 		$xml_file = sprintf('%sinfo.xml', $component_path);
 		$cache_file = sprintf('./files/cache/editor/dr_%s.%s.php', $drComponentName, $lang_type);
 		// Return information after including it after cached xml file exists
-		if(file_exists($cache_file) && file_exists($xml_file) && filemtime($cache_file) > filemtime($xml_file))
+		if(file_exists($cache_file) && file_exists($xml_file) && filemtime($cache_file) > max(filemtime($xml_file), filemtime(__FILE__)))
 		{
 			include($cache_file);
 			return $xml_info;
@@ -132,13 +132,13 @@ class editorModel extends editor
 		$xml_doc = $oParser->loadXmlFile($xml_file);
 
 		$component_info->component_name = $drComponentName;
-		$component_info->title = isset($xml_doc->component->title->body) ? (string)$xml_doc->component->title->body : '';
+		$component_info->title = isset($xml_doc->component->title->body) ? $xml_doc->component->title->body : null;
 		$component_info->description = str_replace('\n', "\n", isset($xml_doc->component->description->body) ? (string)$xml_doc->component->description->body : '');
-		$component_info->version = isset($xml_doc->component->version->body) ? (string)$xml_doc->component->version->body : '';
-		$component_info->date = isset($xml_doc->component->date->body) ? (string)$xml_doc->component->date->body : '';
-		$component_info->homepage = isset($xml_doc->component->link->body) ? (string)$xml_doc->component->link->body : '';
-		$component_info->license = isset($xml_doc->component->license->body) ? (string)$xml_doc->component->license->body : '';
-		$component_info->license_link = isset($xml_doc->component->license->attrs->link) ? (string)$xml_doc->component->license->attrs->link : '';
+		$component_info->version = isset($xml_doc->component->version->body) ? $xml_doc->component->version->body : null;
+		$component_info->date = isset($xml_doc->component->date->body) ? $xml_doc->component->date->body : null;
+		$component_info->homepage = isset($xml_doc->component->link->body) ? $xml_doc->component->link->body : null;
+		$component_info->license = isset($xml_doc->component->license->body) ? $xml_doc->component->license->body : null;
+		$component_info->license_link = isset($xml_doc->component->license->attrs->link) ? $xml_doc->component->license->attrs->link : null;
 
 		$buff = '<?php if(!defined("__XE__")) exit(); ';
 		$buff .= sprintf('$xml_info->component_name = %s;', var_export($component_info->component_name, true));
@@ -170,8 +170,8 @@ class editorModel extends editor
 			{
 				unset($obj);
 				$key = $val->attrs->name;
-				$title = isset($val->title->body) ? (string)$val->title->body : '';
-				$description = isset($val->description->body) ? (string)$val->description->body : '';
+				$title = isset($val->title->body) ? $val->title->body : null;
+				$description = isset($val->description->body) ? $val->description->body : null;
 				$xml_info->extra_vars->{$key}->title = $title;
 				$xml_info->extra_vars->{$key}->description = $description;
 
@@ -751,7 +751,7 @@ class editorModel extends editor
 		$cache_file = sprintf('./files/cache/editor/%s.%s.php', $component, $lang_type);
 
 		// Include and return xml file information if cached file exists
-		if(file_exists($cache_file) && file_exists($xml_file) && filemtime($cache_file) > filemtime($xml_file))
+		if(file_exists($cache_file) && file_exists($xml_file) && filemtime($cache_file) > max(filemtime($xml_file), filemtime(__FILE__)))
 		{
 			include($cache_file);
 
@@ -766,21 +766,21 @@ class editorModel extends editor
 		$component_info->author = array();
 		$component_info->extra_vars = new stdClass;
 		$component_info->component_name = $component;
-		$component_info->title = isset($xml_doc->component->title->body) ? (string)$xml_doc->component->title->body : '';
+		$component_info->title = isset($xml_doc->component->title->body) ? $xml_doc->component->title->body : null;
 
 		if($xml_doc->component->version)
 		{
 			$component_info->description = str_replace('\n', "\n", isset($xml_doc->component->description->body) ? (string)$xml_doc->component->description->body : '');
-			$component_info->version = isset($xml_doc->component->version->body) ? (string)$xml_doc->component->version->body : '';
-			$component_info->date = isset($xml_doc->component->date->body) ? (string)$xml_doc->component->date->body : '';
-			$component_info->homepage = isset($xml_doc->component->link->body) ? (string)$xml_doc->component->link->body : '';
-			$component_info->license = isset($xml_doc->component->license->body) ? (string)$xml_doc->component->license->body : '';
-			$component_info->license_link = isset($xml_doc->component->license->attrs->link) ? (string)$xml_doc->component->license->attrs->link : '';
+			$component_info->version = isset($xml_doc->component->version->body) ? $xml_doc->component->version->body : null;
+			$component_info->date = isset($xml_doc->component->date->body) ? $xml_doc->component->date->body : null;
+			$component_info->homepage = isset($xml_doc->component->link->body) ? $xml_doc->component->link->body : null;
+			$component_info->license = isset($xml_doc->component->license->body) ? $xml_doc->component->license->body : null;
+			$component_info->license_link = isset($xml_doc->component->license->attrs->link) ? $xml_doc->component->license->attrs->link : null;
 		}
 		else
 		{
 			$date_obj = new stdClass();
-			sscanf($xml_doc->component->author->attrs->date, '%d. %d. %d', $date_obj->y, $date_obj->m, $date_obj->d);
+			sscanf((string)$xml_doc->component->author->attrs->date, '%d. %d. %d', $date_obj->y, $date_obj->m, $date_obj->d);
 			$date = sprintf('%04d%02d%02d', $date_obj->y, $date_obj->m, $date_obj->d);
 
 			$component_info->description = str_replace('\n', "\n", isset($xml_doc->component->author->description->body) ? (string)$xml_doc->component->author->description->body : '');
@@ -855,7 +855,7 @@ class editorModel extends editor
 					{
 						$obj->value = $extra_vals->{$obj->name};
 					}
-					if(strpos($obj->value, '|@|') != FALSE)
+					if(is_string($obj->value) && strpos($obj->value, '|@|') != FALSE)
 					{
 						$obj->value = explode('|@|', $obj->value);
 					}

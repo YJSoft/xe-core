@@ -25,7 +25,7 @@
 	<tr>
 		<th scope="row"><div>{$lang->component_license}</div></th>
 		<td>
-			{nl2br(trim($component->license))}
+			{nl2br(trim((string)$component->license))}
 		<!--@if($component->license_link)-->
 			<p><a href="{$component->license_link}" onclick="window.close(); return false;">{$component->license_link}</a></p>
 		<!--@end-->
@@ -34,7 +34,7 @@
 	<!--@if($component->description)-->
 	<tr>
 		<th scope="row"><div>{$lang->component_description}</div></th>
-		<td>{nl2br(trim($component->description))}</td>
+		<td>{nl2br(trim((string)$component->description))}</td>
 	</tr><!--@end-->
 	</table>
 
