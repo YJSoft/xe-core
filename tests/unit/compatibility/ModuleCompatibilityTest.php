@@ -280,7 +280,7 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$this->assertCount(3, $db->queries);
 	}
 
-	public function testModuleExtraVariablesAcceptStdClassAndNormalizeNullableColumns()
+	public function testModuleExtraVariablesPreserveNullableAndUnselectedColumns()
 	{
 		$model = new CompatibilityModuleModel();
 		$model->extra = array(1 => (object)array('custom' => 'value', 'browser_title' => 'must not replace'));
@@ -288,7 +288,14 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$output = $model->addModuleExtraVars($info);
 		$this->assertSame('value', $output->custom);
 		$this->assertSame('Title', $output->browser_title);
-		foreach(array('header_text', 'footer_text', 'content', 'mcontent') as $field) $this->assertSame('', $output->{$field});
+		foreach(array('header_text', 'footer_text', 'content', 'mcontent') as $field)
+		{
+			$this->assertTrue(property_exists($output, $field));
+			$this->assertNull($output->{$field});
+		}
+		$partial = (object)array('mid' => 'board');
+		$this->failOnPhpWarnings();
+		$this->assertSame(array('mid' => 'board'), get_object_vars($model->addModuleExtraVars($partial)));
 		$model->extra = array(1 => new stdClass());
 		$this->assertSame(array($info), $model->addModuleExtraVars(array($info)));
 	}

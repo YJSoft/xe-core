@@ -288,7 +288,7 @@ class widgetController extends widget
 		// Check whether to include information about editing
 		$this->javascript_mode = $javascript_mode;
 		// Widget code box change
-		$content = preg_replace_callback('!<div([^\>]*)widget=([^\>]*?)\><div><div>((<img.*?>)*)!is', array($this,'transWidgetBox'), $content);
+		$content = preg_replace_callback('!<div([^\>]*)widget=([^\>]*?)\><div><div>((<img.*?>)*)!is', array($this,'transWidgetBox'), (string)$content);
 		// Widget code information byeogyeong
 		$content = preg_replace_callback('!<img([^\>]*)widget=([^\>]*?)\>!is', array($this,'transWidget'), $content);
 
@@ -342,7 +342,7 @@ class widgetController extends widget
 		// Language in bringing
 		$lang_list = Context::get('lang_supported');
 		// Bringing widget cache sequence
-		preg_match_all('!<img([^\>]*)widget=([^\>]*?)\>!is', $content, $matches);
+		preg_match_all('!<img([^\>]*)widget=([^\>]*?)\>!is', (string)$content, $matches);
 
 		$oXmlParser = new XeXmlParser();
 
