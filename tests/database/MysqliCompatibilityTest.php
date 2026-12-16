@@ -171,6 +171,22 @@ class MysqliCompatibilityTest extends CompatibilityTestCase
 	}
 
 	/** @dataProvider drivers */
+	public function testDriverDoesNotChangeMysqliReporting($class)
+	{
+		$db = $this->connect($class);
+		$driver = new mysqli_driver();
+		$strict = MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT;
+		$this->assertSame($strict, $driver->report_mode);
+		$this->assertFalse($db->_query('SELECT missing_column FROM ' . $this->fixtureName));
+		$this->assertTrue($db->isError());
+		$this->assertSame($strict, $driver->report_mode);
+		mysqli_report(MYSQLI_REPORT_OFF);
+		$this->assertFalse($db->_query('SELECT missing_column FROM ' . $this->fixtureName));
+		$this->assertTrue($db->isError());
+		$this->assertSame(MYSQLI_REPORT_OFF, $driver->report_mode);
+	}
+
+	/** @dataProvider drivers */
 	public function testInvalidSqlReturnsAnErrorInsteadOfThrowingMysqliException($class)
 	{
 		$db = $this->connect($class, false);

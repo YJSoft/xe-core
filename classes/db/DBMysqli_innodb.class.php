@@ -43,33 +43,23 @@ class DBMysqli_innodb extends DBMysql
 	 */
 	function __connect($connection)
 	{
-		// PHP 8.1+ changed the default mysqli report mode to MYSQLI_REPORT_ERROR|MYSQLI_REPORT_STRICT,
-		// which throws mysqli_sql_exception on any MySQL error instead of returning false.
-		// XE1 relies on checking return values and errno, so disable exception throwing.
-		mysqli_report(MYSQLI_REPORT_OFF);
-		// Attempt to connect
-		if($connection["db_port"])
+		try
 		{
-			$result = @mysqli_connect($connection["db_hostname"]
-							, $connection["db_userid"]
-							, $connection["db_password"]
-							, $connection["db_database"]
-							, $connection["db_port"]);
+			$port = !empty($connection['db_port']) ? $connection['db_port'] : ini_get('mysqli.default_port');
+			$result = @mysqli_connect($connection['db_hostname'], $connection['db_userid'],
+				$connection['db_password'], $connection['db_database'], (int)$port);
+			if(!$result)
+			{
+				$this->setError(mysqli_connect_errno(), mysqli_connect_error());
+				return;
+			}
+			mysqli_set_charset($result, 'utf8');
 		}
-		else
+		catch(mysqli_sql_exception $e)
 		{
-			$result = @mysqli_connect($connection["db_hostname"]
-							, $connection["db_userid"]
-							, $connection["db_password"]
-							, $connection["db_database"]);
-		}
-		$error = mysqli_connect_errno();
-		if($error)
-		{
-			$this->setError($error, mysqli_connect_error());
+			$this->setError($e->getCode(), $e->getMessage());
 			return;
 		}
-		mysqli_set_charset($result, 'utf8');
 		return $result;
 	}
 
@@ -121,7 +111,15 @@ class DBMysqli_innodb extends DBMysql
 		}
 		else
 		{
-			mysqli_rollback($connection);
+			try
+			{
+				mysqli_rollback($connection);
+			}
+			catch(mysqli_sql_exception $e)
+			{
+				$this->setError($e->getCode(), $e->getMessage());
+				return false;
+			}
 			$this->setQueryLog( array("query"=>"rollback") );
 		}
 		return true;
@@ -135,7 +133,15 @@ class DBMysqli_innodb extends DBMysql
 	function _commit()
 	{
 		$connection = $this->_getConnection('master');
-		mysqli_commit($connection);
+		try
+		{
+			mysqli_commit($connection);
+		}
+		catch(mysqli_sql_exception $e)
+		{
+			$this->setError($e->getCode(), $e->getMessage());
+			return false;
+		}
 		$this->setQueryLog( array("query"=>"commit") );
 		return true;
 	}
@@ -170,10 +176,24 @@ class DBMysqli_innodb extends DBMysql
 	 */
 	function __query($query, $connection)
 	{
+		// PHP 8.1 defaults to strict reporting. Leave the caller's mode intact.
+		try
+		{
+			return $this->executeMysqliQuery($query, $connection);
+		}
+		catch(mysqli_sql_exception $e)
+		{
+			$this->setError($e->getCode(), $e->getMessage());
+			return false;
+		}
+	}
+
+	private function executeMysqliQuery($query, $connection)
+	{
 		if($this->use_prepared_statements == 'Y')
 		{
 			// 1. Prepare query
-			$stmt = mysqli_prepare($connection, $query);
+			$stmt = @mysqli_prepare($connection, $query);
 			if($stmt)
 			{
 				$types = '';
@@ -214,7 +234,7 @@ class DBMysqli_innodb extends DBMysql
 			}
 		}
 		// Run the query statement
-		$result = mysqli_query($connection, $query);
+		$result = @mysqli_query($connection, $query);
 		// Error Check
 		$error = mysqli_error($connection);
 		if($error)
