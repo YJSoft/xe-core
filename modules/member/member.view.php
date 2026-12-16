@@ -153,6 +153,7 @@ class memberView extends member
 			}
 			else
 			{
+				if(!isset($extendFormInfo[$formInfo->member_join_form_srl])) continue;
 				$item->title = $extendFormInfo[$formInfo->member_join_form_srl]->column_title;
 				$orgValue = $extendFormInfo[$formInfo->member_join_form_srl]->value;
 				if($formInfo->type=='tel' && is_array($orgValue))
