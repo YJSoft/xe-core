@@ -152,15 +152,22 @@ class MysqliCompatibilityTest extends CompatibilityTestCase
 	}
 
 	/** @dataProvider drivers */
-	public function testFailedSchemaLookupsClearErrorBeforeNextQuery($class)
+	public function testSchemaLookupsDistinguishMissingFieldsFromFailedQueries($class)
 	{
 		$db = $this->connect($class, false);
-		$this->assertFalse($db->isColumnExists($this->fixtureName, 'id'));
+		$this->assertNull($db->isColumnExists($this->fixtureName, 'id'));
+		$this->assertTrue($db->isError());
+		$this->assertNull($db->isIndexExists($this->fixtureName, 'PRIMARY'));
+		$this->assertTrue($db->isError());
+		$this->executeFixtureSql($db->master_db['resource'], 'CREATE TEMPORARY TABLE xe_' . $this->fixtureName . ' (id INT PRIMARY KEY)');
+		$this->assertTrue($db->isColumnExists($this->fixtureName, 'id'));
 		$this->assertFalse($db->isError());
-		$this->assertFalse($db->isIndexExists($this->fixtureName, 'PRIMARY'));
+		$this->assertFalse($db->isColumnExists($this->fixtureName, 'absent'));
+		$this->assertTrue($db->isIndexExists($this->fixtureName, 'PRIMARY'));
+		$this->assertFalse($db->isIndexExists($this->fixtureName, 'absent'));
+		$this->executeFixtureSql($db->master_db['resource'], 'ALTER TABLE xe_' . $this->fixtureName . ' DROP PRIMARY KEY');
+		$this->assertNull($db->isIndexExists($this->fixtureName, 'PRIMARY'));
 		$this->assertFalse($db->isError());
-		$row = $db->_fetch($db->_query('SELECT 7 AS id'));
-		$this->assertSame('7', (string)$row->id);
 	}
 
 	/** @dataProvider drivers */
