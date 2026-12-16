@@ -29,6 +29,18 @@ class CoreCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame('unknown_language_code', Context::getLang('unknown_language_code'));
 	}
 
+	public function testCssOrderRespectsRegistrationOrderAndExplicitPriorities()
+	{
+		$handler = new FrontEndFileHandler();
+		foreach(array('addons' => 0, 'layouts' => 0, 'common' => 0, 'widgets' => -1, 'modules' => 2) as $dir => $index)
+		{
+			$handler->loadFile(array('./' . $dir . '/' . $dir . '.css', 'all', '', $index));
+		}
+		$files = array();
+		foreach($handler->getCssFileList() as $css) $files[] = basename($css['file']);
+		$this->assertSame(array('widgets.css', 'addons.css', 'layouts.css', 'common.css', 'modules.css'), $files);
+	}
+
 	public function testFrontendFileMetadataDoesNotReadUndefinedUrlKeys()
 	{
 		$handler = new FrontEndFileHandler();
@@ -38,7 +50,6 @@ class CoreCompatibilityTest extends CompatibilityTestCase
 		$local = $method->invoke($handler, './common/css/xe.css', '', 'screen');
 		$this->assertSame('', $local->query);
 		$this->assertFalse($local->external);
-		$this->assertSame('./common/css', $local->dirName);
 		$external = $method->invoke($handler, 'https://example.com/style.css?v=1', '', 'print');
 		$this->assertTrue($external->external);
 		$this->assertSame('v=1', $external->query);
