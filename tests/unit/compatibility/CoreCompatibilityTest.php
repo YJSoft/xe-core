@@ -100,11 +100,11 @@ class CoreCompatibilityTest extends CompatibilityTestCase
 	{
 		$db = $this->useQueryFixture();
 		$row = (object)array('id' => 42);
-		foreach(array(null, array(), $row, array($row)) as $data)
+		foreach(array(null, array(), $row, array($row), false, 0, '0', '', 1) as $data)
 		{
 			$db->responses['fixture.rows'] = $data;
 			$output = executeQueryArray('fixture.rows');
-			$this->assertSame(is_object($data) ? array($data) : $data, $output->data);
+			$this->assertSame(is_array($data) || $data === null ? $data : array($data), $output->data);
 		}
 	}
 
