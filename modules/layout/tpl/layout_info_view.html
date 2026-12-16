@@ -110,8 +110,9 @@
 					</select>
 
 					<block cond="$var->type == 'checkbox'">
+						{@ $checked_values = is_array($var->value) ? $var->value : (is_scalar($var->value) && (string)$var->value !== '' ? explode('|@|', (string)$var->value) : array()) }
 						<block loop="$var->options => $key, $val">
-							<label class="x_inline"><input type="checkbox" name="{$name}[]" value="{$key}" checked="checked"|cond="in_array((string)$key, $var->value, true)" /> {$val->val}</label>
+							<label class="x_inline"><input type="checkbox" name="{$name}[]" value="{$key}" checked="checked"|cond="in_array($key, $checked_values)" /> {$val->val}</label>
 						</block>
 					</block>
 
