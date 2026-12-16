@@ -37,6 +37,16 @@ class ValidatorTest extends \Codeception\TestCase\Test
         $this->assertTrue( $vd->validate() );
     }
 
+    public function testDirectRulesPreserveValueTypes()
+    {
+        $vd = new Validator();
+        $this->assertFalse($vd->applyRule('number', array('1', '2')));
+        $this->assertTrue($vd->applyRule('number', array('tmp_name' => '/tmp/example', 'name' => '12')));
+        $vd->addRule(array('integer_value' => array('type' => 'expr', 'test' => 'is_int($$)')));
+        $this->assertTrue($vd->applyRule('integer_value', 12));
+        $this->assertFalse($vd->applyRule('integer_value', '12'));
+    }
+
     public function testArrayAndFileFields()
     {
         $vd = new Validator();
