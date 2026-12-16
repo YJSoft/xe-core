@@ -13,14 +13,14 @@ class seoController extends seo
 		$is_index = ($current_module_info->module_srl == $site_module_info->module_srl) ? true : false;
 
 		$piece = array();
-		$piece['[:site_name:]'] = $config->site_name;
-		$piece['[:site_slogan:]'] = $config->site_slogan;
+		$piece['[:site_name:]'] = isset($config->site_name) ? $config->site_name : null;
+		$piece['[:site_slogan:]'] = isset($config->site_slogan) ? $config->site_slogan : null;
 		$piece['[:module_title:]'] = $current_module_info->browser_title;
 		if ($document_title) $piece['[:document_title:]'] = $document_title;
 
 		if ($config->use_optimize_title == 'Y') {
 			$title = array();
-			if ($piece['[:document_title:]']) {
+			if (!empty($piece['[:document_title:]'])) {
 				$title[] = $piece['[:document_title:]'];
 				$title[] = $piece['[:module_title:]'];
 				$title[] = $piece['[:site_name:]'];
@@ -82,8 +82,8 @@ class seoController extends seo
 		$piece->type = 'website';
 		$piece->url = getFullUrl('');
 		$piece->title = Context::getBrowserTitle();
-		$piece->description = $config->site_description;
-		$piece->keywords = $config->site_keywords;
+		$piece->description = isset($config->site_description) ? $config->site_description : null;
+		$piece->keywords = isset($config->site_keywords) ? $config->site_keywords : null;
 		$piece->tags = array();
 		$piece->image = array();
 		$piece->author = null;
@@ -190,7 +190,7 @@ class seoController extends seo
 		$this->addMeta('og:locale', $locales[Context::getLangType()]);
 		$this->addMeta('og:type', $piece->type);
 		$this->addMeta('og:url', $piece->url);
-		$this->addMeta('og:site_name', $config->site_name);
+		if (isset($config->site_name)) $this->addMeta('og:site_name', $config->site_name);
 		$this->addMeta('og:title', $piece->title);
 		$this->addMeta('og:description', $piece->description);
 		if($is_article) {

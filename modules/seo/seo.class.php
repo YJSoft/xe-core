@@ -25,20 +25,12 @@ class seo extends ModuleObject
 		$IDN = new idna_convert(array('idn_version' => 2008));
 		$request_uri = $IDN->encode(Context::get('request_uri'));
 
-		if (!$config) $config = new stdClass;
-		if (!$config->enable) $config->enable = 'Y';
-		if (!$config->use_optimize_title) $config->use_optimize_title = 'N';
-		if (!$config->ga_except_admin) $config->ga_except_admin = 'N';
-		if (!$config->ga_track_subdomain) $config->ga_track_subdomain = 'N';
-		if (!isset($config->site_name)) $config->site_name = '';
-		if (!isset($config->site_slogan)) $config->site_slogan = '';
-		if (!isset($config->site_keywords)) $config->site_keywords = '';
-		if (!isset($config->site_description)) $config->site_description = '';
-		if (!isset($config->fb_app_id)) $config->fb_app_id = '';
-		if (!isset($config->fb_admins)) $config->fb_admins = '';
-		if (!isset($config->ga_id)) $config->ga_id = '';
-		if (!isset($config->na_id)) $config->na_id = '';
-		if ($config->site_image) 
+		$config = $config ? clone $config : new stdClass();
+		if (empty($config->enable)) $config->enable = 'Y';
+		if (empty($config->use_optimize_title)) $config->use_optimize_title = 'N';
+		if (empty($config->ga_except_admin)) $config->ga_except_admin = 'N';
+		if (empty($config->ga_track_subdomain)) $config->ga_track_subdomain = 'N';
+		if (!empty($config->site_image))
 		{
 			$config->site_image_url = $request_uri . 'files/attach/site_image/' . $config->site_image;
 
@@ -103,7 +95,7 @@ class seo extends ModuleObject
 		}
 
 		// Google Analytics
-		if ($config->ga_id && !($config->ga_except_admin == 'Y' && $logged_info->is_admin == 'Y')) {
+		if (!empty($config->ga_id) && !($config->ga_except_admin == 'Y' && $logged_info->is_admin == 'Y')) {
 			$gaq_push = array();
 			// $gaq_push[] = '_gaq.push([\'_setAccount\', \'' . $config->ga_id . '\']);';
 			$gaq_push[] = "ga('create', '{$config->ga_id}', 'auto');";
@@ -127,7 +119,7 @@ GASCRIPT;
 		}
 
 		// Naver Analytics
-		if ($config->na_id && !($config->na_except_admin == 'Y' && $logged_info->is_admin == 'Y')) {
+		if (!empty($config->na_id) && !($config->na_except_admin == 'Y' && $logged_info->is_admin == 'Y')) {
 			$na_script = <<< NASCRIPT
 <!-- XEHub Analytics -->
 <script src="//wcs.naver.net/wcslog.js"></script>

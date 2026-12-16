@@ -525,6 +525,24 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame(array(), $result);
 	}
 
+	public function testSeoDefaultsDoNotPopulateMissingSettingsOrChangeCachedValues()
+	{
+		$module = new CompatibilityModuleModel();
+		$module->config = (object)array('site_name' => null, 'site_keywords' => '0');
+		$this->useModuleFixture('module', $module);
+		Context::set('request_uri', 'http://localhost/', false);
+		$seo = new seoController();
+		$config = $seo->getConfig();
+		$this->assertNull($config->site_name);
+		$this->assertSame('0', $config->site_keywords);
+		$this->assertSame('Y', $config->enable);
+		foreach(array('site_slogan', 'site_description', 'ga_id', 'na_id', 'fb_admins', 'fb_app_id') as $name)
+		{
+			$this->assertFalse(property_exists($config, $name));
+		}
+		$this->assertSame(array('site_name' => null, 'site_keywords' => '0'), get_object_vars($module->config));
+	}
+
 	public function testSeoHandlesArticleWithoutTagsAndPreservesExistingTags()
 	{
 		$this->useModuleFixture('module', new CompatibilityModuleModel());
