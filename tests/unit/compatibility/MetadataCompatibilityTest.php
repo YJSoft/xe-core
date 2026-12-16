@@ -31,7 +31,7 @@ class MetadataCompatibilityTest extends CompatibilityTestCase
 		$this->assertOptionalMetadata($info);
 		$this->assertInstanceOf('stdClass', $info->extra_var);
 		$this->assertSame('Color', $info->extra_var->color->name);
-		$this->assertSame('', $info->extra_var->color->value);
+		$this->assertNull($info->extra_var->color->value);
 		$this->assertSame('20260102', $info->date);
 		// Change the source: equal output now proves the PHP cache was reused.
 		$this->fixture('conf/info.xml', $this->xml('widget', '<description>Changed source</description>'));
@@ -39,6 +39,20 @@ class MetadataCompatibilityTest extends CompatibilityTestCase
 		$this->assertTrue(touch($cache, time() + 10));
 		clearstatcache();
 		$this->assertEquals($info, $model->getWidgetInfo($this->fixtureName));
+	}
+
+	public function testWidgetsWithoutSettingsOmitExtraVariableObjects()
+	{
+		$this->fixture('conf/info.xml', $this->xml('widget'));
+		$this->fixture('skin.xml', $this->xml('widgetstyle'));
+		$model = new CompatibilityWidgetMetadata();
+		$model->fixturePath = $this->fixtureDir;
+		foreach(array('widget', 'widgetstyles') as $dir)
+		{
+			$this->trackGeneratedFile(_XE_PATH_ . 'files/cache/' . $dir . '/' . $this->fixtureName . '.en.cache.php');
+		}
+		$this->assertFalse(property_exists($model->getWidgetInfo($this->fixtureName), 'extra_var'));
+		$this->assertFalse(property_exists($model->getWidgetStyleInfo($this->fixtureName), 'extra_var'));
 	}
 
 	public function testWidgetStyleWithoutPreviewCreatesDefaultPreviewAndExtraVariableObject()
