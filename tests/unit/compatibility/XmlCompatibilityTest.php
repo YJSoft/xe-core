@@ -57,6 +57,14 @@ class XmlCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame('callback', $this->runPhp($source));
 	}
 
+	public function testGroupTagReadsTheParserByValueAndSkipsMissingColumns()
+	{
+		$this->useQueryFixture();
+		$this->failOnPhpWarnings(E_NOTICE | E_WARNING | E_DEPRECATED);
+		$groups = new GroupsTag(array(new stdClass(), (object)array('attrs' => (object)array('column' => 'id'))));
+		$this->assertSame(array('`id`'), $groups->groups);
+	}
+
 	public function testJoinConditionsAreXmlNodesRatherThanCountableObjects()
 	{
 		$this->useQueryFixture();
@@ -67,6 +75,10 @@ class XmlCompatibilityTest extends CompatibilityTestCase
 		$this->assertTrue(strpos($table->getTableString(), 'new JoinTable(') !== false);
 		$table->conditions = null;
 		$this->assertFalse($table->isJoinTable());
+		$table->conditions = new ArrayObject();
+		$this->assertFalse($table->isJoinTable());
+		$table->conditions->append(new Xml_Node_());
+		$this->assertTrue($table->isJoinTable());
 		$table->conditions = new Xml_Node_();
 		$table->join_type = '';
 		$this->assertFalse($table->isJoinTable());
