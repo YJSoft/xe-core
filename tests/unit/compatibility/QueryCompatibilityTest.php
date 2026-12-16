@@ -38,6 +38,25 @@ class QueryCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame('', $query->getSelectString());
 	}
 
+	public function testQuerySettersAcceptSinglePartsAndEmptyCollections()
+	{
+		$query = new Query();
+		$query->setColumns(new SelectExpression('id'));
+		$query->setColumnList(new ArrayObject());
+		$this->assertSame('id', $query->getSelectString());
+		$query->setOrder(new OrderByColumn('id', 'asc'));
+		$this->assertSame('id asc', $query->getOrderByString());
+		$query->setGroups('id');
+		$this->assertSame('id', $query->getGroupByString());
+		$query->setTables(new Table('documents'));
+		$this->assertSame('documents', $query->getFirstTableName());
+		$condition = new ConditionWithoutArgument('id', 42, 'equal');
+		$query->setConditions($condition);
+		$this->assertSame(array($condition), $query->conditions);
+		$query->setLimit(new ArrayObject());
+		$this->assertSame('', $query->getLimitString());
+	}
+
 	public function testSelectAndUpdateExpressionsUseSupportedImplodeArgumentOrder()
 	{
 		$query = new Query();
