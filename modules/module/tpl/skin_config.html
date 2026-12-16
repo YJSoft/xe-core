@@ -46,13 +46,13 @@
 		<div class="x_control-group" cond="$skin_info->license || $skin_info->license_link">
 			<label class="x_control-label">{$lang->skin_license}</label>
 			<div class="x_controls" style="padding-top:3px">
-				{nl2br(trim($skin_info->license))}
+				{nl2br(trim((string)$skin_info->license))}
 				<p cond="$skin_info->license_link"><a href="{$skin_info->license_link}" target="_blank">{$skin_info->license_link}</a></p>
 			</div>
 		</div>
 		<div class="x_control-group" cond="$skin_info->description">
 			<label class="x_control-label">{$lang->description}</label>
-			<div class="x_controls" style="padding-top:3px">{nl2br(trim($skin_info->description))}</div>
+			<div class="x_controls" style="padding-top:3px">{nl2br(trim((string)$skin_info->description))}</div>
 		</div>
 	</section>
 
@@ -90,10 +90,10 @@
 				<label class="x_control-label" for="{$val->name}"|cond="$val->type!='text'&&$val->type!='textarea'" for="lang_{$val->name}"|cond="$val->type=='text'||$val->type=='textarea'">{$val->title}</label>
 				<div class="x_controls">
 					<!--// text -->
-					<input cond="$val->type == 'text'" type="text" name="{$val->name}" id="{$val->name}" value="<!--@if(strpos($val->value, '$user_lang->') === false)-->{$val->value}<!--@else-->{htmlspecialchars($val->value, ENT_COMPAT | ENT_HTML401, 'UTF-8', false)}<!--@end-->" class="lang_code" />
+					<input cond="$val->type == 'text'" type="text" name="{$val->name}" id="{$val->name}" value="<!--@if(strpos((string)$val->value, '$user_lang->') === false)-->{$val->value}<!--@else-->{htmlspecialchars((string)$val->value, ENT_COMPAT | ENT_HTML401, 'UTF-8', false)}<!--@end-->" class="lang_code" />
 
 					<!--// textarea -->
-					<textarea cond="$val->type == 'textarea'" rows="8" cols="42" name="{$val->name}" id="{$val->name}" class="lang_code"><!--@if(strpos($val->value, '$user_lang->') === false)-->{$val->value}<!--@else-->{htmlspecialchars($val->value, ENT_COMPAT | ENT_HTML401, 'UTF-8', false)}<!--@end--></textarea>
+					<textarea cond="$val->type == 'textarea'" rows="8" cols="42" name="{$val->name}" id="{$val->name}" class="lang_code"><!--@if(strpos((string)$val->value, '$user_lang->') === false)-->{$val->value}<!--@else-->{htmlspecialchars((string)$val->value, ENT_COMPAT | ENT_HTML401, 'UTF-8', false)}<!--@end--></textarea>
 
 					<!--// select -->
 					<select cond="$val->type == 'select'" name="{$val->name}" id="{$val->name}">
@@ -121,7 +121,7 @@
 						<p id="categoy_color_help" hidden style="margin:8px 0 0 0">{$lang->about_category_color}</p>
 					</div>
 					<a href="#about_{$val->name}" data-toggle class="x_icon-question-sign" cond="$val->description" style="vertical-align:top;margin-top:5px"|cond="$val->type == 'textarea'">{$lang->help}</a>
-					<p class="x_help-block" id="about_{$val->name}" hidden cond="$val->description">{nl2br(trim($val->description))}</p>
+					<p class="x_help-block" id="about_{$val->name}" hidden cond="$val->description">{nl2br(trim((string)$val->description))}</p>
 				</div>
 			</div>
 		</block>

@@ -25,7 +25,7 @@
 	<tr>
 		<th scope="row">{$lang->addon_license}</th>
 		<td>
-			{nl2br(trim($addon_info->license))}
+			{nl2br(trim((string)$addon_info->license))}
 		<!--@if($addon_info->license_link)-->
 			<p><a href="{$addon_info->license_link}" onclick="window.close(); return false;">{$addon_info->license_link}</a></p>
 		<!--@end-->
@@ -34,6 +34,6 @@
 	<!--@if($addon_info->description)-->
 	<tr>
 		<th scope="row">{$lang->description}</th>
-		<td>{nl2br(trim($addon_info->description))}</td>
+		<td>{nl2br(trim((string)$addon_info->description))}</td>
 	</tr><!--@end-->
 </table>
