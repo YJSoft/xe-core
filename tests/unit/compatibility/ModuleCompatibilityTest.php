@@ -38,6 +38,21 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$this->assertSame('7,9', $db->queries[0][1]->member_srls);
 	}
 
+	public function testSkinSettingsRenderWithAndWithoutOptionalFields()
+	{
+		$skin = (object)array('title' => 'Mobile test skin', 'date' => '20261130');
+		Context::set('skin_info', $skin, false);
+		Context::set('mode', 'M', false);
+		Context::set('module_info', (object)array('module_srl' => 42), false);
+		$template = TemplateHandler::getInstance();
+		$html = $template->compile('modules/module/tpl', 'skin_config');
+		$this->assertNotFalse(strpos($html, 'Mobile test skin'));
+		$this->assertFalse(strpos($html, 'name="skin_option"'));
+		$skin->extra_vars = array((object)array('name' => 'skin_option', 'type' => 'text', 'value' => 'Sample', 'title' => 'Optional field'));
+		$html = $template->compile('modules/module/tpl', 'skin_config');
+		$this->assertNotFalse(strpos($html, 'name="skin_option"'));
+	}
+
 	public static function returnUrlParameters()
 	{
 		return array(
