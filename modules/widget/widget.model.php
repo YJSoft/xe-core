@@ -180,14 +180,15 @@ class widgetModel extends widget
 		$extra_var_groups = $xml_obj->extra_vars->group;
 		if(!$extra_var_groups) $extra_var_groups = $xml_obj->extra_vars;
 		if(!is_array($extra_var_groups)) $extra_var_groups = array($extra_var_groups);
-		$buff .= '$widget_info->extra_var = new stdClass;';
 		foreach($extra_var_groups as $group)
 		{
+			if(empty($group->var)) continue;
 			$extra_vars = $group->var;
 			if(!is_array($group->var)) $extra_vars = array($group->var);
 
 			if($extra_vars[0]->attrs->id || $extra_vars[0]->attrs->name)
 			{
+				$buff .= 'if(!isset($widget_info->extra_var)) $widget_info->extra_var = new stdClass();';
 				$extra_var_count = count($extra_vars);
 
 				$buff .= sprintf('$widget_info->extra_var_count = %s;', var_export($extra_var_count, true));
@@ -210,7 +211,7 @@ class widgetModel extends widget
 					$buff .= sprintf('$widget_info->extra_var->%s->group = %s;', $id, var_export(isset($group->title->body) ? $group->title->body : null, true));
 					$buff .= sprintf('$widget_info->extra_var->%s->name = %s;', $id, var_export($name, true));
 					$buff .= sprintf('$widget_info->extra_var->%s->type = %s;', $id, var_export($type, true));
-					$buff .= sprintf('$widget_info->extra_var->%s->value = isset($vars->%s) ? $vars->%s : \'\';', $id, $id, $id);
+					$buff .= sprintf('$widget_info->extra_var->%s->value = isset($vars->%s) ? $vars->%s : null;', $id, $id, $id);
 					$buff .= sprintf('$widget_info->extra_var->%s->description = %s;', $id, var_export(isset($var->description->body) ? $var->description->body : null, true));
 
 					$options = $var->options;
@@ -310,13 +311,14 @@ class widgetModel extends widget
 		if(!is_array($extra_var_groups)) $extra_var_groups = array($extra_var_groups);
 
 		$extra_var_count = 0;
-		$buff[] = '$widgetStyle_info->extra_var = isset($widgetStyle_info->extra_var) ? $widgetStyle_info->extra_var : new stdClass();';
 		foreach($extra_var_groups as $group)
 		{
+			if(empty($group->var)) continue;
 			$extra_vars = (!is_array($group->var)) ? array($group->var) : $group->var;
 
 			if($extra_vars[0]->attrs->id || $extra_vars[0]->attrs->name)
 			{
+				$buff[] = 'if(!isset($widgetStyle_info->extra_var)) $widgetStyle_info->extra_var = new stdClass();';
 				foreach($extra_vars as $var)
 				{
 					$extra_var_count++;
@@ -333,7 +335,7 @@ class widgetModel extends widget
 						$buff[] = sprintf('$widgetStyle_info->extra_var->%s->filter = %s;', $id, var_export($var->attrs->filter, true));
 						$buff[] = sprintf('$widgetStyle_info->extra_var->%s->allow_multiple = %s;', $id, var_export($var->attrs->allow_multiple, true));
 					}
-					$buff[] = sprintf('$widgetStyle_info->extra_var->%s->value = $vars->%s;', $id, $id);
+					$buff[] = sprintf('$widgetStyle_info->extra_var->%s->value = isset($vars->%s) ? $vars->%s : null;', $id, $id, $id);
 					$buff[] = sprintf('$widgetStyle_info->extra_var->%s->description = %s;', $id, var_export($var->description->body, true));
 
 					if($var->options)
