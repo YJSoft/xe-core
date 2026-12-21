@@ -38,6 +38,8 @@ class Context
     public static function loadLangSupported() { return array('ko' => 'Korean', 'en' => 'English'); }
     public static function getLangType() { return 'ko'; }
     public static function getRequestMethod() { return 'HTML'; }
+    public static function setResponseMethod($method) { self::set('response_method', $method); }
+    public static function getBrowserTitle() { return 'Fixture board'; }
     public static function getDBInfo() { return (object)array('lang_type' => 'ko'); }
     public static function getDefaultUrl() { return self::get('default_url'); }
     public static function getRequestUri() { return self::get('request_url'); }
@@ -628,5 +630,6 @@ check($unconfirmed_status['patch_confirmed'] === false, 'Deleting the record res
 }
 require dirname(__FILE__) . '/advisories-2026.php';
 require dirname(__FILE__) . '/advisories-2026-november.php';
+foreach(glob(dirname(__FILE__) . '/rve-2026-*.php') as $regression) require $regression;
 require dirname(__FILE__) . '/anonymous-board.php';
 echo 'OK: ', $GLOBALS['checks'], ' security checks on PHP ', PHP_VERSION, "\n";

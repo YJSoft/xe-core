@@ -17,6 +17,42 @@ class integration_searchModel extends module
 	}
 
 	/**
+	 * An empty IN condition means all modules in XE. Stop the search instead
+	 * if all explicitly selected modules have been excluded.
+	 */
+	private function getSearchScope($target, $module_srls_list)
+	{
+		$consultation = getModel('module')->getConsultationModules();
+		if($consultation === false) return null;
+
+		if(!is_array($module_srls_list)) $module_srls_list = explode(',', (string)$module_srls_list);
+		$modules = array_filter(array_map('intval', $module_srls_list));
+		$args = new stdClass();
+		if($target == 'exclude')
+		{
+			$modules = array_unique(array_merge($modules, $consultation, array(0)));
+			$args->exclude_module_srl = implode(',', $modules);
+		}
+		else
+		{
+			$modules = array_diff($modules, $consultation);
+			if(!$modules) return null;
+			$args->module_srl = implode(',', $modules);
+			$args->exclude_module_srl = '0';
+		}
+		return $args;
+	}
+
+	private function emptySearchResult()
+	{
+		$output = new BaseObject();
+		$output->data = array();
+		$output->total_count = 0;
+		$output->page_navigation = null;
+		return $output;
+	}
+
+	/**
 	 * Search documents
 	 *
 	 * @param string $target choose target. exclude or include for $module_srls_list
@@ -30,20 +66,8 @@ class integration_searchModel extends module
 	 */
 	function getDocuments($target, $module_srls_list, $search_target, $search_keyword, $page=1, $list_count = 20)
 	{
-		if(is_array($module_srls_list)) $module_srls_list = implode(',',$module_srls_list);
-
-		$args = new stdClass();
-		if($target == 'exclude')
-		{
-			$module_srls_list .= ',0'; // exclude 'trash'
-			if ($module_srls_list[0] == ',') $module_srls_list = substr($module_srls_list, 1);
-			$args->exclude_module_srl = $module_srls_list;
-		}
-		else
-		{
-			$args->module_srl = $module_srls_list;
-			$args->exclude_module_srl = '0'; // exclude 'trash'
-		}
+		$args = $this->getSearchScope($target, $module_srls_list);
+		if(!$args) return $this->emptySearchResult();
 
 		$args->page = $page;
 		$args->list_count = $list_count;
@@ -53,7 +77,6 @@ class integration_searchModel extends module
 		$args->sort_index = 'list_order';
 		$args->order_type = 'asc';
 		$args->statusList = array('PUBLIC');
-		if(!$args->module_srl) unset($args->module_srl);
 		// Get a list of documents
 		$oDocumentModel = getModel('document');
 
@@ -73,21 +96,8 @@ class integration_searchModel extends module
 	 */
 	function getComments($target, $module_srls_list, $search_keyword, $page=1, $list_count = 20)
 	{
-		$args = new stdClass();
-
-		if(is_array($module_srls_list))
-		{
-			if (count($module_srls_list) > 0) $module_srls = implode(',',$module_srls_list);
-		}
-		else
-		{
-			if($module_srls_list)
-			{
-				$module_srls = $module_srls_list;
-			}
-		}
-		if($target == 'exclude') $args->exclude_module_srl = $module_srls;
-		else $args->module_srl = $module_srls;
+		$args = $this->getSearchScope($target, $module_srls_list);
+		if(!$args) return $this->emptySearchResult();
 
 		$args->page = $page;
 		$args->list_count = $list_count;
@@ -119,12 +129,8 @@ class integration_searchModel extends module
 	{
 		$oTrackbackModel = getAdminModel('trackback');
 		if(!$oTrackbackModel) return new BaseObject();
-		$args = new stdClass();
-
-		if(is_array($module_srls_list)) $module_srls = implode(',',$module_srls_list);
-		else $module_srls = $module_srls_list;
-		if($target == 'exclude') $args->exclude_module_srl = $module_srls;
-		else $args->module_srl = $module_srls;
+		$args = $this->getSearchScope($target, $module_srls_list);
+		if(!$args) return $this->emptySearchResult();
 		$args->page = $page;
 		$args->list_count = $list_count;
 		$args->page_count = 10;
@@ -152,12 +158,8 @@ class integration_searchModel extends module
 	 */
 	function _getFiles($target, $module_srls_list, $search_keyword, $page, $list_count, $direct_download = 'Y')
 	{
-		$args = new stdClass();
-
-		if(is_array($module_srls_list)) $module_srls = implode(',',$module_srls_list);
-		else $module_srls = $module_srls_list;
-		if($target == 'exclude') $args->exclude_module_srl = $module_srls;
-		else $args->module_srl = $module_srls;
+		$args = $this->getSearchScope($target, $module_srls_list);
+		if(!$args) return $this->emptySearchResult();
 		$args->page = $page;
 		$args->list_count = $list_count;
 		$args->page_count = 10;

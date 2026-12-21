@@ -1,0 +1,12 @@
+<query id="getConsultationModules" action="select">
+    <tables>
+        <table name="module_extra_vars" />
+    </tables>
+    <columns>
+        <column name="module_srl" />
+    </columns>
+    <conditions>
+        <condition operation="equal" column="name" default="consultation" />
+        <condition operation="equal" column="value" default="Y" pipe="and" />
+    </conditions>
+</query>
