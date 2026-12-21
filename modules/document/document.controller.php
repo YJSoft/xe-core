@@ -1423,6 +1423,24 @@ class documentController extends document
 		return executeQuery('document.updateTrackbackCount', $args);
 	}
 
+	/** Zero or an omitted ID denotes the root or a new category. */
+	private function isCategoryId($srl, $optional = false)
+	{
+		if($optional && in_array($srl, array(null, '', 0, '0'), true)) return true;
+		return (is_int($srl) || is_string($srl)) && preg_match('/^[1-9][0-9]*$/D', (string)$srl);
+	}
+
+	private function getCategoryInModule($category_srl, $module_srl)
+	{
+		$category = getModel('document')->getCategory($category_srl);
+		if(!$category || (string)$category->category_srl !== (string)$category_srl ||
+			(string)$category->module_srl !== (string)$module_srl)
+		{
+			return null;
+		}
+		return $category;
+	}
+
 	/**
 	 * Add a category
 	 * @param object $obj
@@ -1718,28 +1736,35 @@ class documentController extends document
 			unset($args->mid);
 			$args->module_srl = $this->module_srl;
 		}
+		if(!$this->isCategoryId($args->module_srl) || !$this->isCategoryId($args->category_srl, true) ||
+			!$this->isCategoryId($args->parent_srl, true))
+		{
+			return new BaseObject(-1, 'msg_invalid_request');
+		}
 		// Check permissions
 		$oModuleModel = getModel('module');
 		$columnList = array('module_srl', 'module');
 		$module_info = $oModuleModel->getModuleInfoByModuleSrl($args->module_srl, $columnList);
+		if(!$module_info || (string)$module_info->module_srl !== (string)$args->module_srl) return new BaseObject(-1, 'msg_not_founded');
 		$grant = $oModuleModel->getGrant($module_info, Context::get('logged_info'));
 		if(!$grant->manager) return new BaseObject(-1,'msg_not_permitted');
+
+		if($args->category_srl && !$this->getCategoryInModule($args->category_srl, $module_info->module_srl))
+		{
+			return new BaseObject(-1, 'msg_not_founded');
+		}
+		if($args->parent_srl && ($args->parent_srl == $args->category_srl || !$this->getCategoryInModule($args->parent_srl, $module_info->module_srl)))
+		{
+			return new BaseObject(-1, 'msg_not_permitted');
+		}
 
 		if($args->expand !="Y") $args->expand = "N";
 		if(!is_array($args->group_srls)) $args->group_srls = str_replace('|@|',',',$args->group_srls);
 		else $args->group_srls = implode(',', $args->group_srls);
 		$args->parent_srl = (int)$args->parent_srl;
 
-		$oDocumentModel = getModel('document');
-
 		$oDB = &DB::getInstance();
 		$oDB->begin();
-		// Check if already exists
-		if($args->category_srl)
-		{
-			$category_info = $oDocumentModel->getCategory($args->category_srl);
-			if($category_info->category_srl != $args->category_srl) $args->category_srl = null;
-		}
 		// Update if exists
 		if($args->category_srl)
 		{
@@ -1785,10 +1810,18 @@ class documentController extends document
 		$parent_category_srl = Context::get('parent_srl');
 		// If target_srl exists, be a sibling
 		$target_category_srl = Context::get('target_srl');
+		$module_srl = Context::get('module_srl');
+		if(!$this->isCategoryId($source_category_srl) || !$this->isCategoryId($parent_category_srl, true) ||
+			!$this->isCategoryId($target_category_srl, true) || !$this->isCategoryId($module_srl, true) ||
+			($parent_category_srl && $target_category_srl))
+		{
+			return new BaseObject(-1, 'msg_invalid_request');
+		}
 
 		$oDocumentModel = getModel('document');
 		$source_category = $oDocumentModel->getCategory($source_category_srl);
-		if(!$source_category)
+		if(!$source_category || (string)$source_category->category_srl !== (string)$source_category_srl ||
+			($module_srl && (string)$module_srl !== (string)$source_category->module_srl))
 		{
 			return new BaseObject(-1, 'msg_not_founded');
 		}
@@ -1796,18 +1829,32 @@ class documentController extends document
 		$oModuleModel = getModel('module');
 		$columnList = array('module_srl', 'module');
 		$module_info = $oModuleModel->getModuleInfoByModuleSrl($source_category->module_srl, $columnList);
+		if(!$module_info || (string)$module_info->module_srl !== (string)$source_category->module_srl) return new BaseObject(-1, 'msg_not_founded');
 		$grant = $oModuleModel->getGrant($module_info, Context::get('logged_info'));
 		if(!$grant->manager) return new BaseObject(-1,'msg_not_permitted');
 
+		// A sibling move also inherits the target's parent.
+		if($target_category_srl)
+		{
+			$target_category = $this->getCategoryInModule($target_category_srl, $module_info->module_srl);
+			if(!$target_category || $target_category_srl == $source_category_srl) return new BaseObject(-1, 'msg_not_permitted');
+			$parent_category_srl = $target_category->parent_srl;
+		}
+		if($parent_category_srl && ($parent_category_srl == $source_category_srl || !$this->getCategoryInModule($parent_category_srl, $module_info->module_srl)))
+		{
+			return new BaseObject(-1, 'msg_not_permitted');
+		}
+
 		// First child of the parent_category_srl
 		$source_args = new stdClass;
-		if($parent_category_srl > 0 || ($parent_category_srl == 0 && $target_category_srl == 0))
+		$source_args->module_srl = $module_info->module_srl;
+		$source_args->category_srl = $source_category_srl;
+		$source_args->parent_srl = $parent_category_srl ?: 0;
+		if(!$target_category_srl)
 		{
-			$parent_category = $oDocumentModel->getCategory($parent_category_srl);
-
 			$args = new stdClass;
 			$args->module_srl = $source_category->module_srl;
-			$args->parent_srl = $parent_category_srl;
+			$args->parent_srl = $source_args->parent_srl;
 			$output = executeQuery('document.getChildCategoryMinListOrder', $args);
 
 			if(!$output->toBool()) return $output;
@@ -1815,26 +1862,18 @@ class documentController extends document
 			if(!$args->list_order) $args->list_order = 0;
 			$args->list_order--;
 
-			$source_args->category_srl = $source_category_srl;
-			$source_args->parent_srl = $parent_category_srl;
 			$source_args->list_order = $args->list_order;
-			$output = $this->updateCategory($source_args);
-			if(!$output->toBool()) return $output;
-			// Sibling of the $target_category_srl
 		}
-		else if($target_category_srl > 0)
+		else
 		{
-			$target_category = $oDocumentModel->getCategory($target_category_srl);
 			// Move all siblings of the $target_category down
 			$output = $this->updateCategoryListOrder($target_category->module_srl, $target_category->list_order+1);
 			if(!$output->toBool()) return $output;
 
-			$source_args->category_srl = $source_category_srl;
-			$source_args->parent_srl = $target_category->parent_srl;
 			$source_args->list_order = $target_category->list_order+1;
-			$output = $this->updateCategory($source_args);
-			if(!$output->toBool()) return $output;
 		}
+		$output = $this->updateCategory($source_args);
+		if(!$output->toBool()) return $output;
 		// Re-generate the xml file
 		$xml_file = $this->makeCategoryFile($source_category->module_srl);
 		// Variable settings
