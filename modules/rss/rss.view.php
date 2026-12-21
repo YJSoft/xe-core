@@ -29,6 +29,9 @@ class rssView extends rss
 		$oDocumentModel = getModel('document');
 		$oModuleModel = getModel('module');
 		$oModuleController = getController('module');
+		$consultation = $oModuleModel->getConsultationModules();
+		$open_rss_config = array();
+		$info = new stdClass;
 		// Get the content and information for the current requested module if the method is not called from another module
 		if(!$document_list)
 		{
@@ -47,7 +50,7 @@ class rssView extends rss
 			{
 				$module_srl = $this->module_info->module_srl;
 				$config = $oModuleModel->getModulePartConfig('rss', $module_srl);
-				if($config->open_rss && $config->open_rss != 'N')
+				if($consultation !== false && !isset($consultation[$module_srl]) && $config->open_rss && $config->open_rss != 'N')
 				{
 					$module_srls[] = $module_srl; 
 					$open_rss_config[$module_srl] = $config->open_rss;
@@ -63,6 +66,7 @@ class rssView extends rss
 					{
 						foreach($rss_config as $module_srl => $config)
 						{
+							if($consultation === false || isset($consultation[$module_srl])) continue;
 							if($config && $config->open_rss != 'N' && $config->open_total_feed != 'T_N')
 							{
 								$module_srls[] = $module_srl;
@@ -75,7 +79,6 @@ class rssView extends rss
 
 			if(!count($module_srls) && !$add_description) return $this->dispError();
 
-			$info = new stdClass;
 			$args = new stdClass;
 
 			if($module_srls)
@@ -119,6 +122,18 @@ class rssView extends rss
 					{
 						$info->feed_copyright = str_replace('\'', '&apos;', htmlspecialchars($total_config->feed_copyright, ENT_COMPAT | ENT_HTML401, 'UTF-8', false));
 					}
+				}
+			}
+		}
+
+		// Callers can also supply documents directly, without a feed query.
+		if($document_list)
+		{
+			foreach($document_list as $key => $document)
+			{
+				if($consultation === false || isset($consultation[$document->get('module_srl')]))
+				{
+					unset($document_list[$key]);
 				}
 			}
 		}

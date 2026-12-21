@@ -193,9 +193,12 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 	{
 		$db = $this->useQueryFixture();
 		$db->responses['module.getTriggers'] = array();
-		$db->responses['module.getModulePartConfigs'] = array((object)array(
-			'module_srl' => 7, 'config' => serialize((object)array('open_rss' => 'Y', 'open_total_feed' => 'Y')),
-		));
+		$db->responses['module.getConsultationModules'] = array((object)array('module_srl' => 8));
+		$open = serialize((object)array('open_rss' => 'Y', 'open_total_feed' => 'Y'));
+		$db->responses['module.getModulePartConfigs'] = array(
+			(object)array('module_srl' => 7, 'config' => $open),
+			(object)array('module_srl' => 8, 'config' => $open),
+		);
 		$db->responses['document.getDocumentList'] = array();
 		$module = new CompatibilityModuleModel();
 		$module->config = (object)array('feed_title' => 'Test feed', 'use_total_feed' => 'Y');
@@ -211,6 +214,7 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 			$view->act = $action;
 			$this->assertTrue($view->proc());
 			$this->assertSame('XMLRPC', Context::getResponseMethod());
+			$this->assertSame(array(7 => 'Y'), Context::get('open_rss_config'));
 			$xml = new DOMDocument();
 			$this->assertTrue($xml->loadXML(Context::get('content')));
 			$this->assertSame($root, $xml->documentElement->localName);
