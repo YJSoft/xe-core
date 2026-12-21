@@ -1288,6 +1288,23 @@ class memberController extends member
 		$this->setRedirectUrl($returnUrl.'&user_id='.$user_id);
 	}
 
+	/** Both mail verification actions require exactly one member and one key. */
+	private function getAuthMailArguments()
+	{
+		$member_srl = Context::get('member_srl');
+		$auth_key = Context::get('auth_key');
+		if(!$this->isValidMemberSrl($member_srl) || !is_string($auth_key) || trim($auth_key) === '')
+		{
+			return null;
+		}
+		return (object)array('member_srl' => $member_srl, 'auth_key' => $auth_key);
+	}
+
+	private function isValidMemberSrl($srl)
+	{
+		return (is_int($srl) || is_string($srl)) && preg_match('/^[1-9][0-9]*$/D', (string)$srl);
+	}
+
 	/**
 	 * Execute finding ID/Passoword
 	 * When clicking the link in the verification email, a method is called to change the old password and to authenticate it
@@ -1298,28 +1315,16 @@ class memberController extends member
 	{
 		$oMemberModel = getModel('member');
 
-		// Test user_id and authkey
-		$member_srl = Context::get('member_srl');
-		$auth_key = Context::get('auth_key');
-
-		if(!$member_srl || !$auth_key)
+		$args = $this->getAuthMailArguments();
+		if(!$args)
 		{
 			return $this->stop('msg_invalid_request');
 		}
 
-		// Test logs for finding password by user_id and authkey
-		$args = new stdClass;
-		$args->member_srl = $member_srl;
-		$args->auth_key = $auth_key;
+		$member_srl = $args->member_srl;
 		$output = executeQuery('member.getAuthMail', $args);
-
-		if(!$output->toBool() || $output->data->auth_key != $auth_key)
+		if(!$output->toBool() || !isset($output->data->auth_key) || $output->data->auth_key !== $args->auth_key)
 		{
-			if(strlen($output->data->auth_key) !== strlen($auth_key))
-			{
-				executeQuery('member.deleteAuthMail', $args);
-			}
-
 			return $this->stop('msg_invalid_auth_key');
 		}
 
@@ -1780,7 +1785,12 @@ class memberController extends member
 	{
 		// Get a key value of auto log-in
 		$args = new stdClass;
-		$args->autologin_key = $_COOKIE['xeak'];
+		$args->autologin_key = $this->getAutologinCookie();
+		if(!$args->autologin_key)
+		{
+			setcookie('xeak', '', $_SERVER['REQUEST_TIME'] - 42000);
+			return;
+		}
 		// Get information of the key
 		$output = executeQuery('member.getAutologin', $args);
 		// If no information exists, delete a cookie
@@ -2641,6 +2651,16 @@ class memberController extends member
 		return $output;
 	}
 
+	/** Only pass the 64 hex characters issued by doLogin() to token queries. */
+	private function getAutologinCookie()
+	{
+		if(isset($_COOKIE['xeak']) && is_string($_COOKIE['xeak']) && preg_match('/^[a-f0-9]{64}$/D', $_COOKIE['xeak']))
+		{
+			return $_COOKIE['xeak'];
+		}
+		return null;
+	}
+
 	/**
 	 * Destroy all session information
 	 */
@@ -2649,7 +2669,8 @@ class memberController extends member
 		if(!$_SESSION || !is_array($_SESSION)) return;
 
 		$memberInfo = Context::get('logged_info');
-		$memberSrl = $memberInfo->member_srl;
+		$memberSrl = isset($memberInfo->member_srl) && $this->isValidMemberSrl($memberInfo->member_srl) ? $memberInfo->member_srl : null;
+		$autologin_key = $this->getAutologinCookie();
 
 		foreach($_SESSION as $key => $val)
 		{
@@ -2662,12 +2683,12 @@ class memberController extends member
 		setcookie('xeak','',$_SERVER['REQUEST_TIME']-42000);
 		setcookie('xe_logged', 'false', $_SERVER['REQUEST_TIME'] - 42000);
 
-		if($memberSrl || $_COOKIE['xeak'])
+		if($memberSrl || $autologin_key)
 		{
 			$args = new stdClass();
 			$args->member_srl = $memberSrl;
-			$args->autologin_key = $_COOKIE['xeak'];
-			$output = executeQuery('member.deleteAutologin', $args);
+			$args->autologin_key = $autologin_key;
+			executeQuery('member.deleteAutologin', $args);
 		}
 	}
 
@@ -2774,18 +2795,12 @@ class memberController extends member
 
 	function procMemberAuthEmailAddress()
 	{
-		$member_srl = Context::get('member_srl');
-		$auth_key = Context::get('auth_key');
-		if(!$member_srl || !$auth_key) return $this->stop('msg_invalid_request');
+		$args = $this->getAuthMailArguments();
+		if(!$args) return $this->stop('msg_invalid_request');
 
-		// Test logs for finding password by user_id and authkey
-		$args = new stdClass;
-		$args->member_srl = $member_srl;
-		$args->auth_key = $auth_key;
 		$output = executeQuery('member.getAuthMail', $args);
-		if(!$output->toBool() || $output->data->auth_key != $auth_key)
+		if(!$output->toBool() || !isset($output->data->auth_key) || $output->data->auth_key !== $args->auth_key)
 		{
-			if(strlen($output->data->auth_key) !== strlen($auth_key)) executeQuery('member.deleteAuthChangeEmailAddress', $args);
 			return $this->stop('msg_invalid_modify_email_auth_key');
 		}
 
