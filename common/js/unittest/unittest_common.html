@@ -7,14 +7,42 @@
 <script type="text/javascript" src="JSSpec/JSSpec.js"></script>
 <script type="text/javascript" src="JSSpec/diff_match_patch.js"></script>
 <script type="text/javascript" src="../jquery.js"></script>
+<script type="text/javascript" src="../URI.js"></script>
 <script type="text/javascript" src="../common.js"></script>
 <script>
 var current_url = 'http://xpressengine.com/';
+var request_uri = current_url;
 var http_port = 80;
 var https_port = 443;
 var enforce_ssl = false;
 </script>
 <script type="text/javascript">// <![CDATA[
+describe('displayPopupMenu', {
+    'before' : function() {
+        jQuery('<div id="popup_menu_area"></div>').appendTo(document.body);
+    },
+    'after' : function() {
+        jQuery('#popup_menu_area').remove();
+        delete XE.loaded_popup_menus.member_42;
+    },
+    'should preserve admin parameters in an HTML-escaped member URL' : function() {
+        var url = '/index.php?module=admin&amp;act=dispMemberAdminInsert&amp;member_srl=42';
+        var item = {url: url, str: 'Edit', target: 'MemberModifyInfo'};
+        XE.displayPopupMenu({menus: {item: item}}, [], {menu_id: 'member_42', page_x: 0, page_y: 0});
+
+        var href = jQuery('#popup_menu_area a').attr('href');
+        value_of(href.getQuery('act')).should_be('dispMemberAdminInsert');
+        value_of(href.getQuery('member_srl')).should_be('42');
+    },
+    'should keep a plain URL with quotes in a single href attribute' : function() {
+        var url = '/index.php?mid=board&search_keyword="A%26B"';
+        var item = {url: url, str: 'Search', target: 'self'};
+        XE.displayPopupMenu({menus: {item: item}}, [], {menu_id: 'member_42', page_x: 0, page_y: 0});
+
+        value_of(jQuery('#popup_menu_area a').attr('href')).should_be(url);
+    }
+});
+
 describe('SetQuery', {
     'should satisfy basic uri condition' : function() {
         target = "http://xpressengine.com/";

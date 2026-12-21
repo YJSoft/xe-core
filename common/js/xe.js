@@ -3332,7 +3332,8 @@ if(typeof window.XE == "undefined") {
 										break;
 								}
 
-								var escapedUrl = $('<div/>').text(normalizedUrl).html();
+								// getUrl()이 만든 &amp;는 유지하고 href 속성용으로 이스케이프한다.
+								var escapedUrl = normalizedUrl.escape();
 								var escapedStr = $('<div/>').text(str || '').html();
 								html += '<li '+styleText+'><a href="'+escapedUrl+'" '+click_str+'>'+escapedStr+'</a></li> ';
 							}
