@@ -24,6 +24,23 @@ class ContextTest extends \Codeception\TestCase\Test
         $this->assertSame(Context::getInstance(), Context::getInstance());
     }
 
+    public function testRequestArraysPreserveIndexesAndZeroButRejectBlankInput()
+    {
+        foreach(array(false, true) as $get)
+        {
+            foreach(array(array(), array(''), array('key' => array('  ')), array('', array(''))) as $blank)
+            {
+                $this->assertNull(Context::_filterRequestVar('member_srl', $blank, false, $get));
+                $this->assertNull(Context::_filterRequestVar('auth_key', $blank, false, $get));
+            }
+            $this->assertNull(Context::_filterRequestVar('member_srl', array(array('12')), false, $get));
+            $this->assertSame(array('0'), Context::_filterRequestVar('member_srl', array('0'), false, $get));
+            $fields = array(3 => '', 9 => 'value');
+            $this->assertSame($fields, Context::_filterRequestVar('fields', $fields, false, $get));
+            $this->assertSame(array(array($get ? '&amp;' : '&')), Context::_filterRequestVar('fields', array(array(' & ')), false, $get));
+        }
+    }
+
     public function testSetGetVars()
     {
         $this->assertNull(Context::get('var1'));

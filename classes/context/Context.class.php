@@ -1400,6 +1400,23 @@ class Context
 		return $stack;
 	}
 
+	/** Preserve array indexes and zeroes, but treat wholly blank input as absent. */
+	private static function hasRequestValue($values)
+	{
+		foreach($values as $value)
+		{
+			if(is_array($value))
+			{
+				if(self::hasRequestValue($value)) return true;
+			}
+			elseif(is_scalar($value) && trim((string)$value) !== '')
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/**
 	 * Filter request variable
 	 *
@@ -1422,6 +1439,10 @@ class Context
 		{
 			$val = array($val);
 		}
+		elseif(!self::hasRequestValue($val))
+		{
+			return null;
+		}
 
 		$result = array();
 		foreach($val as $k => $v)
@@ -1438,6 +1459,7 @@ class Context
 
 			if($key === 'page' || $key === 'cpage' || substr_compare($key, 'srl', -3) === 0)
 			{
+				if(!is_scalar($result[$k])) return null;
 				$result[$k] = !preg_match('/^[0-9,]+$/', $result[$k]) ? (int) $result[$k] : $result[$k];
 			}
 			elseif(in_array($key, array('mid','search_keyword','search_target','xe_validator_id'))) {
@@ -1488,16 +1510,15 @@ class Context
 
 				if(is_array($result[$k]))
 				{
-					array_walk_recursive($result[$k], function(&$val) { $val = trim($val); });
+					array_walk_recursive($result[$k], function(&$val) use ($remove_hack) {
+						$val = trim($val);
+						if($remove_hack) $val = escape($val, false);
+					});
 				}
 				else
 				{
 					$result[$k] = trim($result[$k]);
-				}
-
-				if($remove_hack)
-				{
-					$result[$k] = escape($result[$k], false);
+					if($remove_hack) $result[$k] = escape($result[$k], false);
 				}
 			}
 		}
