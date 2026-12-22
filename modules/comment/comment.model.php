@@ -353,7 +353,7 @@ class commentModel extends comment
 	}
 
 	/**
-	 * Get the comment in corresponding with mid.
+	 * Get the newest comments. Set public_only for shared widget output.
 	 * @todo add commentItems to cache too
 	 * @param object $obj
 	 * @param array $columnList
@@ -388,7 +388,13 @@ class commentModel extends comment
 		$args->document_srl = $obj->document_srl;
 		$args->list_count = $obj->list_count;
 
-		if(strpos((string)$args->module_srl, ",") === false)
+		$query_id = 'comment.getNewestCommentList';
+		if(isset($obj->public_only) && $obj->public_only === true)
+		{
+			// Filter the comment and its parent before applying the list limit.
+			$query_id = 'comment.getNewestPublicCommentList';
+		}
+		elseif(strpos((string)$args->module_srl, ",") === false)
 		{
 			if($args->module_srl)
 			{
@@ -402,7 +408,7 @@ class commentModel extends comment
 			}
 		}
 
-		$output = executeQuery('comment.getNewestCommentList', $args, $columnList);
+		$output = executeQuery($query_id, $args, $columnList);
 
 		if(!$output->toBool())
 		{
