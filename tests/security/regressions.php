@@ -38,6 +38,8 @@ class Context
     public static function loadLangSupported() { return array('ko' => 'Korean', 'en' => 'English'); }
     public static function getLangType() { return 'ko'; }
     public static function getRequestMethod() { return 'HTML'; }
+    public static function setResponseMethod($method) { self::set('response_method', $method); }
+    public static function getBrowserTitle() { return 'Fixture board'; }
     public static function getDBInfo() { return (object)array('lang_type' => 'ko'); }
     public static function getDefaultUrl() { return self::get('default_url'); }
     public static function getRequestUri() { return self::get('request_url'); }

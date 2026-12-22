@@ -7,6 +7,28 @@
  */
 class moduleModel extends module
 {
+	private $consultation_modules;
+
+	/**
+	 * Look up consultation boards once per request for searches and feeds.
+	 * @return array|false Module IDs keyed by ID, or false on query failure.
+	 */
+	function getConsultationModules()
+	{
+		if(!isset($this->consultation_modules))
+		{
+			$output = executeQueryArray('module.getConsultationModules');
+			if(!$output->toBool()) return false;
+
+			$this->consultation_modules = array();
+			foreach((array)$output->data as $row)
+			{
+				$this->consultation_modules[$row->module_srl] = $row->module_srl;
+			}
+		}
+		return $this->consultation_modules;
+	}
+
 	/**
 	 * @brief Initialization
 	 */
