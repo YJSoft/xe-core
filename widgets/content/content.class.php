@@ -191,7 +191,7 @@ class content extends WidgetHandler
 		$obj->module_srl = $args->module_srl;
 		$obj->sort_index = $args->order_target;
 		$obj->list_count = $args->list_count * $args->page_count;
-		// Get model object of the comment module and execute getCommentList() method
+		$obj->public_only = true;
 		$oCommentModel = getModel('comment');
 		$output = $oCommentModel->getNewestCommentList($obj);
 
@@ -213,6 +213,7 @@ class content extends WidgetHandler
 			$content_item = new contentItem($browser_title);
 			$content_item->adds($attribute);
 			$content_item->setTitle($title);
+			$content_item->setContent($title);
 			$content_item->setThumbnail($thumbnail);
 			$content_item->setLink($url);
 			$content_item->setDomain($domain);
@@ -301,11 +302,13 @@ class content extends WidgetHandler
 
 	function _getImageItems($args)
 	{
+		$obj = new stdClass();
 		$oDocumentModel = getModel('document');
 
 		$obj->module_srls = $obj->module_srl = $args->module_srl;
 		$obj->direct_download = 'Y';
 		$obj->isvalid = 'Y';
+		$obj->statusList = array('PUBLIC');
 		// Get categories
 		$output = executeQueryArray('widgets.content.getCategories',$obj);
 		if($output->toBool() && $output->data)
@@ -318,7 +321,7 @@ class content extends WidgetHandler
 		// Get a file list in each document on the module
 		$obj->list_count = $args->list_count * $args->page_count;
 		$files_output = executeQueryArray("file.getOneFileInDocument", $obj);
-		$files_count = count($files_output->data);
+		$files_count = count((array)$files_output->data);
 		if(!$files_count) return;
 
 		$content_items = array();
@@ -327,10 +330,11 @@ class content extends WidgetHandler
 
 		$tmp_document_list = $oDocumentModel->getDocuments($document_srl_list);
 
-		if(!count($tmp_document_list)) return;
+		if(!$tmp_document_list) return array();
 
 		foreach($tmp_document_list as $oDocument)
 		{
+			if($oDocument->get('status') !== 'PUBLIC') continue;
 			$attribute = $oDocument->getObjectVars();
 			$browser_title = $args->module_srls_info[$attribute->module_srl]->browser_title;
 			$domain = $args->module_srls_info[$attribute->module_srl]->domain;

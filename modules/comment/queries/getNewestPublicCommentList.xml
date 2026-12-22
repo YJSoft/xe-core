@@ -1,0 +1,22 @@
+<query id="getNewestPublicCommentList" action="select">
+    <tables>
+        <table name="comments" alias="comments" />
+        <table name="documents" alias="documents" />
+    </tables>
+    <columns>
+        <column name="comments.*" />
+    </columns>
+    <conditions>
+        <condition operation="equal" column="documents.document_srl" default="comments.document_srl" />
+        <condition operation="equal" column="documents.module_srl" default="comments.module_srl" pipe="and" />
+        <condition operation="equal" column="documents.status" default="PUBLIC" pipe="and" />
+        <condition operation="equal" column="comments.status" default="1" pipe="and" />
+        <condition operation="equal" column="comments.is_secret" default="N" pipe="and" />
+        <condition operation="in" column="comments.module_srl" var="module_srl" filter="number" pipe="and" />
+        <condition operation="equal" column="comments.document_srl" var="document_srl" filter="number" pipe="and" />
+    </conditions>
+    <navigation>
+        <index var="sort_index" default="comments.list_order" order="asc" />
+        <list_count var="list_count" default="20" />
+    </navigation>
+</query>
