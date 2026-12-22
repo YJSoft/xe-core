@@ -25,6 +25,7 @@ class file extends ModuleObject
 		// Generate a directory for the file module
 		FileHandler::makeDir('./files/attach/images');
 		FileHandler::makeDir('./files/attach/binaries');
+		if(!$this->_writeUploadGuardFiles()) return new BaseObject(-1, 'msg_not_permitted_create');
 		// 2007. 10. 17 Create a trigger to insert, update, delete documents and comments
 		$oModuleController->insertTrigger('document.insertDocument', 'file', 'controller', 'triggerCheckAttached', 'before');
 		$oModuleController->insertTrigger('document.insertDocument', 'file', 'controller', 'triggerAttachFiles', 'after');
@@ -87,6 +88,7 @@ class file extends ModuleObject
 
 			$oModuleController->insertUpdatedLog($version_update_id);
 		}
+		if(!$this->_uploadGuardFilesExist()) return true;
 
 		return false;
 	}
@@ -162,8 +164,60 @@ class file extends ModuleObject
 
 			$oModuleController->insertUpdatedLog($version_update_id);
 		}
+		if(!$this->_writeUploadGuardFiles()) return new BaseObject(-1, 'msg_not_permitted_create');
 
 		return new BaseObject(0, 'success_updated');
+	}
+
+	/**
+	 * Return Apache guard files for public upload directories.
+	 *
+	 * @return array
+	 */
+	function _getUploadGuardFiles()
+	{
+		return array(
+			'./files/attach/binaries/.htaccess' => implode("\n", array(
+				'<IfModule mod_headers.c>',
+				'  Header always set Content-Type "application/octet-stream"',
+				'  Header always set Content-Disposition "attachment"',
+				'  Header always set X-Content-Type-Options "nosniff"',
+				'</IfModule>',
+			)) . "\n",
+			'./files/attach/images/.htaccess' => implode("\n", array(
+				'<IfModule mod_headers.c>',
+				'  Header always set X-Content-Type-Options "nosniff"',
+				'</IfModule>',
+			)) . "\n",
+		);
+	}
+
+	/**
+	 * Check whether all upload guard files exist.
+	 *
+	 * @return bool
+	 */
+	function _uploadGuardFilesExist()
+	{
+		foreach($this->_getUploadGuardFiles() as $filename => $contents)
+		{
+			if(!is_file(FileHandler::getRealPath($filename))) return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Create missing upload guard files without overwriting custom rules.
+	 *
+	 * @return bool
+	 */
+	function _writeUploadGuardFiles()
+	{
+		foreach($this->_getUploadGuardFiles() as $filename => $contents)
+		{
+			if(!is_file(FileHandler::getRealPath($filename))) FileHandler::writeFile($filename, $contents);
+		}
+		return $this->_uploadGuardFilesExist();
 	}
 
 	/**
