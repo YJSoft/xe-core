@@ -56,6 +56,7 @@ class FileHandler
     public static function makeDir($path) { return is_dir($path) || mkdir($path, 0777, true); }
     public static function readFile($path) { return is_file($path) ? file_get_contents($path) : null; }
     public static function writeFile($path, $contents) { if (empty($GLOBALS['fixture_write_failure'])) file_put_contents($path, $contents, LOCK_EX); }
+    public static function rename($source, $target) { return rename($source, $target); }
 }
 function checkCSRF() { return empty($GLOBALS['board_csrf_denied']); }
 function checkUserSequence($srl) { return in_array($srl, isset($_SESSION['seq']) ? $_SESSION['seq'] : array()); }
@@ -183,6 +184,7 @@ class FixtureDocument
     public $document_srl = 200;
     public $module_srl = 100;
     public function isExists() { return true; }
+    public function isGranted() { return true; }
     public function get($key) { return $this->$key; }
 }
 class FixtureDocumentModel
@@ -300,6 +302,14 @@ class DB
     public function commit() { $this->commits++; }
     public function rollback() { $this->rollbacks++; }
     public function isColumnExists($table, $column) { return empty($GLOBALS['fixture_old_autosave_schema']) && $table === 'files' && $column === 'guest_upload_key'; }
+    public function executeQuery($query, $args = null, $columns = null, $source = null) {
+        $output = executeQuery($query, $args);
+        if ($query === 'document.getDocument' && $output->toBool() && !$output->data && isset($GLOBALS['models']['document'])) {
+            $document = $GLOBALS['models']['document']->getDocument($args->document_srl);
+            if ($document && $document->isExists()) $output->data = $document;
+        }
+        return $output;
+    }
 }
 require _XE_PATH_ . 'modules/module/module.admin.controller.php';
 class FixtureLangController extends moduleAdminController

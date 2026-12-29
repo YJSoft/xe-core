@@ -623,7 +623,7 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 
 	public function testSeoHandlesArticleWithoutTagsAndPreservesExistingTags()
 	{
-		$this->useModuleFixture('module', new CompatibilityModuleModel());
+		$this->useModuleFixture('module', new CompatibilitySeoModuleModel());
 		Context::set('request_uri', 'http://localhost/', false);
 		Context::set('site_module_info', (object)array('module_srl' => 1, 'site_srl' => 0, 'domain' => ''), false);
 		Context::set('current_module_info', (object)array('module_srl' => 1, 'mid' => 'board'), false);
@@ -670,6 +670,13 @@ class CompatibilityModuleModel extends moduleModel
 	public function getModuleExtraVars($list_module_srl) { return $this->extra; }
 	public function isSiteAdmin($member_info, $site_srl = null) { return false; }
 	public function getModuleConfig($module, $site_srl = 0) { return $this->config; }
+}
+
+class CompatibilitySeoModuleModel extends CompatibilityModuleModel
+{
+	public function getModuleInfoByModuleSrl($module_srl, $columnList = array()) { return (object)array('module_srl' => $module_srl, 'module' => 'board', 'site_srl' => 0); }
+	public function getModuleActionXml($module) { return (object)array('grant' => (object)array('list' => true, 'view' => true)); }
+	public function getGrant($module_info, $member_info, $xml_info = '') { return (object)array('access' => true, 'list' => true, 'view' => true, 'manager' => false); }
 }
 
 class CompatibilityModuleConfigController

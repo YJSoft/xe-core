@@ -192,6 +192,8 @@ class pollController extends poll
 		// If there is no response item, display an error
 		if(!count($item_srls)) return new BaseObject(-1, 'msg_check_poll_item');
 		// Make sure is the poll has already been taken
+		$skin = $oPollModel->getPollSkin(Context::get('skin'));
+		if($skin === false) return new BaseObject(-1, 'msg_invalid_request');
 		if($oPollModel->isPolled($poll_srl)) return new BaseObject(-1, 'msg_already_poll');
 
 		$oDB = &DB::getInstance();
@@ -233,16 +235,6 @@ class pollController extends poll
 
 		$oDB->commit();
 
-		$skin = Context::get('skin') ?: 'default';
-		if(!preg_match('/^[a-zA-Z0-9_-]+$/', $skin))
-		{
-			return $this->stop('msg_invalid_request');
-		}
-		if(!is_dir(_XE_PATH_ . 'modules/poll/skins/' . $skin))
-		{
-			$skin = 'default';
-		}
-
 		// Get tpl
 		$tpl = $oPollModel->getPollHtml($poll_srl, '', $skin);
 
@@ -269,15 +261,8 @@ class pollController extends poll
 		if(!$output->data) return new BaseObject(-1, 'poll_no_poll_or_deleted_poll');
 		if(!$oPollModel->isPollAccessible($output->data->upload_target_srl)) return new BaseObject(-1, 'msg_not_permitted');
 
-		$skin = Context::get('skin') ?: 'default';
-		if(!preg_match('/^[a-zA-Z0-9_-]+$/', $skin))
-		{
-			return $this->stop('msg_invalid_request');
-		}
-		if(!is_dir(_XE_PATH_ . 'modules/poll/skins/' . $skin))
-		{
-			$skin = 'default';
-		}
+		$skin = $oPollModel->getPollSkin(Context::get('skin'));
+		if($skin === false) return new BaseObject(-1, 'msg_invalid_request');
 
 		$tpl = $oPollModel->getPollResultHtml($poll_srl, $skin);
 

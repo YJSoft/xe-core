@@ -6,6 +6,28 @@
  */
 class fileController extends file
 {
+	/** @var stdClass Local deletes waiting for the outer transaction. */
+	private $pendingDeletes;
+
+	// The original is still needed if a later document trigger rejects the move.
+	private $transferDeletes = array();
+
+	/** @var array Targets to flush after a non-transactional deleteFiles() loop. */
+	private $batchDeletes = array();
+
+	/**
+	 * @param int[]|string[] $srls Original file IDs.
+	 * @param XEAttachmentTransfer $transfer Tracks files that must survive until the transaction ends.
+	 * @return BaseObject
+	 */
+	function deleteTransferredFiles($srls, $transfer)
+	{
+		foreach($srls as $srl) $this->transferDeletes[$srl] = $transfer;
+		$result = $this->deleteFile($srls);
+		foreach($srls as $srl) unset($this->transferDeletes[$srl]);
+		return $result;
+	}
+
 	/**
 	 * Initialization
 	 * @return void
@@ -17,11 +39,11 @@ class fileController extends file
 	/**
 	 * Upload attachments in the editor
 	 *
-	 * Determine the upload target srl from editor_sequence and uploadTargetSrl variables.
+	 * Attach the file to the upload target srl held in the session of editor_sequence.
 	 * Create and return the UploadTargetSrl if not exists so that UI can use the value
-	 * for sync.
+	 * for sync. A request that names a different target is rejected.
 	 *
-	 * @return void
+	 * @return BaseObject|void Error if the requested target is not the one being edited
 	 */
 	function procFileUpload()
 	{
@@ -847,7 +869,12 @@ class fileController extends file
 		// Move the file
 		if($manual_insert)
 		{
-			if(!@copy($file_info['tmp_name'], $filename)) return new BaseObject(-1,'msg_file_upload_error');
+			require_once _XE_PATH_ . 'modules/file/file.transfer.php';
+			if(!XEAttachmentTransfer::copyAttachment($file_info['tmp_name'], $filename))
+			{
+				$filename = $path . $random->createSecureSalt(32, 'hex') . ($direct_download === 'Y' ? '.' . $ext : '');
+				if(!XEAttachmentTransfer::copyAttachment($file_info['tmp_name'], $filename)) return new BaseObject(-1, 'msg_file_upload_error');
+			}
 		}
 		else
 		{
@@ -877,8 +904,12 @@ class fileController extends file
 			$oEditorModel = getModel('editor');
 			$args->guest_upload_key = $oEditorModel->getGuestUploadKey($module_srl, $args->file_srl, true);
 		}
+		$transfer = $manual_insert && isset($file_info['transfer']) && $file_info['transfer'] instanceof XEAttachmentTransfer
+			? $file_info['transfer'] : NULL;
+		if($transfer) $transfer->created($args->file_srl, $filename);
 		$output = executeQuery('file.insertFile', $args);
 		if(!$output->toBool()) return $output;
+		if($transfer) $transfer->remember('file.deleteFile', $args);
 
 		// Call a trigger (after)
 		$trigger_output = ModuleHandler::triggerCall('file.insertFile', 'after', $args);
@@ -894,6 +925,70 @@ class fileController extends file
 		$output->add('upload_target_srl', $upload_target_srl);
 		$output->add('uploaded_filename', $args->uploaded_filename);
 		return $output;
+	}
+
+	/**
+	 * Remove originals only after commit. A rolled-back savepoint contributes no paths.
+	 *
+	 * @param DB $db
+	 * @param int $target Upload target ID.
+	 * @param string $path Filename stored in the attachment row.
+	 * @param array|null $identity File metadata captured before the delete hooks.
+	 * @param callable|null $recheck Check for references outside the original target after a hook failure.
+	 * @return void
+	 */
+	private function deferFileRemoval($db, $target, $path, $identity, $recheck = NULL)
+	{
+		if(!$identity) return;
+		if(!isset($this->pendingDeletes))
+		{
+			$this->pendingDeletes = (object)array('count' => 0, 'paths' => array(), 'recheck' => array());
+		}
+		$pending = $this->pendingDeletes;
+		$pending->count++;
+		$db->onTransactionEnd(function($committed) use ($db, $pending, $target, $path, $identity, $recheck)
+		{
+			if($committed)
+			{
+				$pending->paths[$target][$path] = $identity;
+				if($recheck) $pending->recheck[$path] = $recheck;
+			}
+			if(--$pending->count) return;
+
+			$targets = $pending->paths;
+			$checks = $pending->recheck;
+			$pending->paths = $pending->recheck = array();
+			// XE stores each attachment in a target-specific directory. Use the indexed target
+			// to check for a replacement row, even when its file_srl has changed.
+			foreach($targets as $id => $paths)
+			{
+				$args = new stdClass;
+				$args->upload_target_srl = $id;
+				$args->sort_index = "file_srl";
+				$result = $db->executeQuery('file.getFiles', $args, array('uploaded_filename'), 'master');
+				if(!$result || !$result->toBool()) continue;
+				$rows = is_object($result->data) ? array($result->data) : $result->data;
+				foreach((array)$rows as $row) unset($paths[$row->uploaded_filename]);
+
+				$directories = array();
+				foreach($paths as $filename => $original)
+				{
+					if(isset($checks[$filename]) && !call_user_func($checks[$filename], $filename)) continue;
+					$filename = FileHandler::getRealPath($filename);
+					clearstatcache(TRUE, $filename);
+					$now = @stat($filename);
+					if($now && $original === array($now['dev'], $now['ino'], $now['size'], $now['mtime'], $now['ctime']))
+					{
+						if(FileHandler::removeFile($filename) && strpos($filename, _XE_PATH_ . 'files/attach/') === 0)
+						{
+							$directories[dirname($filename)] = TRUE;
+						}
+					}
+				}
+				// deleteFiles() tried to remove these directories while the originals still existed.
+				foreach(array_keys($directories) as $directory) @rmdir($directory);
+			}
+		});
 	}
 
 	/**
@@ -930,8 +1025,58 @@ class fileController extends file
 		$srls = (is_array($file_srl)) ? $file_srl : explode(',', $file_srl);
 		if(!count($srls)) return;
 
+		$immediate = array();
+		try
+		{
+			$result = $this->deleteAttachmentRows($srls, $immediate);
+		}
+		catch(Exception $e)
+		{
+			// PHP 5.3 has no finally. An extension can throw after a row was removed.
+			$this->finishImmediateDeletes($immediate);
+			throw $e;
+		}
+		catch(Throwable $e)
+		{
+			$this->finishImmediateDeletes($immediate);
+			throw $e;
+		}
+		$this->finishImmediateDeletes($immediate);
+
+		return $result;
+	}
+
+	/**
+	 * @param array $immediate Targets whose rows were deleted outside a transaction.
+	 * @return void
+	 */
+	private function finishImmediateDeletes($immediate)
+	{
+		foreach($immediate as $target)
+		{
+			if(isset($this->batchDeletes[$target]))
+			{
+				$this->batchDeletes[$target] = TRUE;
+			}
+			else
+			{
+				documentItem::invalidateAttachmentCache($target);
+			}
+		}
+	}
+
+	/**
+	 * Keep the legacy trigger and recount order. Even a partial failure may have removed rows.
+	 *
+	 * @param array $srls Attachment IDs.
+	 * @param array $immediate Deleted targets outside a transaction, keyed by target ID.
+	 * @return BaseObject|null
+	 */
+	private function deleteAttachmentRows($srls, &$immediate)
+	{
 		$oDocumentController = getController('document');
 		$documentSrlList = array();
+		$scheduled = array();
 
 		foreach($srls as $srl)
 		{
@@ -943,15 +1088,19 @@ class fileController extends file
 
 			$args = new stdClass();
 			$args->file_srl = $srl;
-			$output = executeQuery('file.getFile', $args);
-
-			if(!$output->toBool() || !$output->data) 
+			$transfer = isset($this->transferDeletes[$srl]) ? $this->transferDeletes[$srl] : NULL;
+			$db = DB::getInstance();
+			$defer = !$transfer && $db->transaction_started && ($db instanceof DBMysqli_innodb || $db instanceof DBMysql_innodb);
+			$output = $db->executeQuery('file.getFile', $args, NULL, ($transfer || $defer) ? 'master' : NULL);
+			if(!$output->toBool() || !$output->data)
 			{
+				if($transfer) return new BaseObject(-1, 'msg_file_not_found');
 				continue;
 			}
 
 			$file_info = $output->data;
 
+			$target = (int)$file_info->upload_target_srl;
 			if($file_info->upload_target_srl)
 			{
 				$documentSrlList[] = $file_info->upload_target_srl;
@@ -959,22 +1108,49 @@ class fileController extends file
 
 			$source_filename = $output->data->source_filename;
 			$uploaded_filename = $output->data->uploaded_filename;
+			if(strpos($uploaded_filename, "://") !== FALSE) $defer = FALSE;
+			if($defer)
+			{
+				$identity = self::fileIdentity($uploaded_filename);
+			}
 
 			// Call a trigger (before)
-			$trigger_obj = $output->data;
+			$trigger_obj = $transfer ? clone $file_info : $file_info;
 			$output = ModuleHandler::triggerCall('file.deleteFile', 'before', $trigger_obj);
 			if(!$output->toBool()) return $output;
 
 			// Remove from the DB
 			$output = executeQuery('file.deleteFile', $args);
 			if(!$output->toBool()) return $output;
+			if($transfer)
+			{
+				$file_info->is_cover = $file_info->cover_image;
+				$transfer->remember('file.insertFile', $file_info);
+				$transfer->retired($srl, $uploaded_filename);
+			}
+
+			if($target > 0 && !isset($scheduled[$target]))
+			{
+				if($db->transaction_started)
+				{
+					// Plain MySQL deletes persist unless a transfer compensates them.
+					$permanent = !$transfer && $db instanceof DBMysql
+						&& !($db instanceof DBMysql_innodb) && !($db instanceof DBMysqli_innodb);
+					documentItem::invalidateAttachmentCache($target, $permanent);
+					$scheduled[$target] = TRUE;
+				}
+				else
+				{
+					$immediate[$target] = $target;
+				}
+			}
 
 			// Call a trigger (after)
 			$trigger_output = ModuleHandler::triggerCall('file.deleteFile', 'after', $trigger_obj);
 			if(!$trigger_output->toBool()) return $trigger_output;
 
-			// If successfully deleted, remove the file
-			FileHandler::removeFile($uploaded_filename);
+			if($defer) $this->deferFileRemoval($db, $target, $uploaded_filename, $identity);
+			elseif(!$transfer) FileHandler::removeFile($uploaded_filename);
 		}
 
 		$oDocumentController->updateUploaedCount($documentSrlList);
@@ -1000,19 +1176,50 @@ class fileController extends file
 		// Delete the file
 		$path = array();
 		$file_count = count($file_list);
-		for($i=0;$i<$file_count;$i++)
+		$owner = !isset($this->batchDeletes[$upload_target_srl]);
+		if($owner)
 		{
-			$this->deleteFile($file_list[$i]->file_srl);
-
-			$uploaded_filename = $file_list[$i]->uploaded_filename;
-			$path_info = pathinfo($uploaded_filename);
-			if(!in_array($path_info['dirname'], $path)) $path[] = $path_info['dirname'];
+			$this->batchDeletes[$upload_target_srl] = FALSE;
 		}
+		try
+		{
+			for($i=0;$i<$file_count;$i++)
+			{
+				$this->deleteFile($file_list[$i]->file_srl);
 
-		// Remove from the DB
-		$args = new stdClass();
-		$args->upload_target_srl = $upload_target_srl;
-		$output = executeQuery('file.deleteFiles', $args);
+				$uploaded_filename = $file_list[$i]->uploaded_filename;
+				$path_info = pathinfo($uploaded_filename);
+				if(!in_array($path_info['dirname'], $path))
+				{
+					$path[] = $path_info['dirname'];
+				}
+			}
+
+			// Remove from the DB
+			$args = new stdClass();
+			$args->upload_target_srl = $upload_target_srl;
+			$output = executeQuery('file.deleteFiles', $args);
+		}
+		catch(Exception $e)
+		{
+			if($owner)
+			{
+				$this->finishBatchDelete($upload_target_srl);
+			}
+			throw $e;
+		}
+		catch(Throwable $e)
+		{
+			if($owner)
+			{
+				$this->finishBatchDelete($upload_target_srl);
+			}
+			throw $e;
+		}
+		if($owner)
+		{
+			$this->finishBatchDelete($upload_target_srl);
+		}
 		if(!$output->toBool()) return $output;
 		
 		// Remove a file directory of the document
@@ -1022,6 +1229,20 @@ class fileController extends file
 		}
 
 		return $output;
+	}
+
+	/**
+	 * @param int|string $target Upload target of the completed batch.
+	 * @return void
+	 */
+	private function finishBatchDelete($target)
+	{
+		$changed = $this->batchDeletes[$target];
+		unset($this->batchDeletes[$target]);
+		if($changed)
+		{
+			documentItem::invalidateAttachmentCache($target);
+		}
 	}
 
 	/**
@@ -1109,7 +1330,7 @@ class fileController extends file
 		}
 
 		$args =  new stdClass();
-		$args->file_srl = $vars->file_srl;
+		$args->file_srl = $file_info->file_srl;
 		$args->upload_target_srl = $upload_target_srl;
 
 		$oDB = &DB::getInstance();

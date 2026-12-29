@@ -434,9 +434,22 @@ class memberView extends member
 			Context::set('XE_VALIDATOR_MESSAGE', $XE_VALIDATOR_MESSAGE . $config->limit_day_description);
 
 		if($XE_VALIDATOR_ERROR < -10 && $XE_VALIDATOR_ERROR > -21)
-			Context::set('referer_url', getUrl('')); 
+		{
+			Context::set('referer_url', getUrl(''));
+		}
 		else
-			Context::set('referer_url', htmlspecialchars(Security::getSafeRedirectURL(isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : ''), ENT_QUOTES, 'UTF-8', true));
+			$referer_url = isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : '';
+			$site = Context::get('site_module_info');
+			if($referer_url && !empty($site->site_srl) && !isSiteID($site->domain))
+			{
+				$site_url = Context::getRequestUri(FOLLOW_REQUEST_SSL, $site->domain);
+				if($site_url === Context::getRequestUri() &&
+					(strpos($referer_url, $site_url . '?') === 0 || strpos($referer_url, $site_url . 'index.php?') === 0))
+				{
+					$referer_url = getScriptPath() . substr($referer_url, strlen($site_url));
+				}
+			}
+			Context::set('referer_url', htmlspecialchars(Security::getSafeRedirectURL($referer_url), ENT_QUOTES, 'UTF-8', true));
 
 		// Set a template file
 		$this->setTemplateFile('login_form');

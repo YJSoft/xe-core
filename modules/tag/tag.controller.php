@@ -20,15 +20,11 @@ class tagController extends tag
 	function triggerArrangeTag(&$obj)
 	{
 		if(!$obj->tags) return new BaseObject();
-		// tags by variable
-		$tag_list = explode(',', $obj->tags);
-		$tag_list = array_unique($tag_list);
 		$arranged_tag_list = array();
-
-		foreach($tag_list as $tag)
+		foreach(explode(',', $obj->tags) as $tag)
 		{
-			if(!trim($tag)) continue;
-			$arranged_tag_list[] = trim($tag); 
+			$tag = trim($tag);
+			if($tag !== '' && !in_array($tag, $arranged_tag_list, true)) $arranged_tag_list[] = $tag;
 		}
 		$obj->tags = $arranged_tag_list ? implode(',', $arranged_tag_list) : null;
 		return new BaseObject();

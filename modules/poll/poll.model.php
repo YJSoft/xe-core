@@ -36,6 +36,14 @@ class pollModel extends poll
 		return false;
 	}
 
+	/** Resolve the omitted skin only. An explicit choice must match its installed name. */
+	public function getPollSkin($skin)
+	{
+		if($skin === NULL || $skin === '') $skin = 'default';
+		$oModuleModel = getModel('module');
+		return $oModuleModel->isInstalledSkin($this->module_path, $skin) ? (string)$skin : false;
+	}
+
 	/**
 	 * Check access to the document or comment containing a poll.
 	 *
@@ -65,6 +73,9 @@ class pollModel extends poll
 	 */
 	function getPollHtml($poll_srl, $style = '', $skin = 'default')
 	{
+		$skin = $this->getPollSkin($skin);
+		if($skin === false) return '';
+
 		$args = new stdClass;
 		$args->poll_srl = $poll_srl;
 		// Get the information related to the survey
@@ -124,6 +135,9 @@ class pollModel extends poll
 	 */
 	function getPollResultHtml($poll_srl, $skin = 'default')
 	{
+		$skin = $this->getPollSkin($skin);
+		if($skin === false) return '';
+
 		$args = new stdClass;
 		$args->poll_srl = $poll_srl;
 		// Get the information related to the survey
@@ -183,15 +197,15 @@ class pollModel extends poll
 
 		$oModuleModel = getModel('module');
 		$skin_info = $oModuleModel->loadSkinInfo($this->module_path, $skin);
-
-		for($i=0;$i<count($skin_info->colorset);$i++)
+		$colorset_list = array();
+		if(isset($skin_info->colorset))
 		{
-			$colorset = sprintf('%s|@|%s', $skin_info->colorset[$i]->name, $skin_info->colorset[$i]->title);
-			$colorset_list[] = $colorset;
+			foreach($skin_info->colorset as $colorset)
+			{
+				$colorset_list[] = sprintf('%s|@|%s', $colorset->name, $colorset->title);
+			}
 		}
-
-		if(count($colorset_list)) $colorsets = implode("\n", $colorset_list);
-		$this->add('colorset_list', $colorsets);
+		$this->add('colorset_list', implode("\n", $colorset_list));
 	}
 }
 /* End of file poll.model.php */

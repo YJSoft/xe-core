@@ -315,7 +315,8 @@ class ModuleHandler extends Handler
 		}
 
 		// redirect, if site_srl of module_info is different from one of site's module_info
-		if($module_info && $module_info->site_srl != $site_module_info->site_srl && !isCrawler())
+		// Grants depend on the current site, so only a crawler that is not logged in may stay
+		if($module_info && $module_info->site_srl != $site_module_info->site_srl && (!isCrawler() || Context::get('is_logged')))
 		{
 			// If the module is of virtual site
 			if($module_info->site_srl)
@@ -329,7 +330,8 @@ class ModuleHandler extends Handler
 				$db_info = Context::getDBInfo();
 				if(!$db_info->default_url)
 				{
-					return Context::getLang('msg_default_url_is_not_defined');
+					$this->error = 'msg_default_url_is_not_defined';
+					return TRUE;
 				}
 				else
 				{
@@ -927,9 +929,14 @@ class ModuleHandler extends Handler
 		{
 			Context::set('XE_VALIDATOR_ID', $_SESSION['XE_VALIDATOR_ID']);
 		}
-		if(!empty($_SESSION['INPUT_ERROR']))
+		if(!empty($_SESSION['INPUT_ERROR']) && is_array($_SESSION['INPUT_ERROR']))
 		{
-			Context::set('INPUT_ERROR', $_SESSION['INPUT_ERROR']);
+			// A previous request may have saved values before this fix was installed.
+			$fields = self::_filterInputError($_SESSION['INPUT_ERROR']);
+			if($fields)
+			{
+				Context::set('INPUT_ERROR', $fields);
+			}
 		}
 
 		$this->_clearErrorSession();
@@ -958,11 +965,37 @@ class ModuleHandler extends Handler
 		$requestVars = Context::getRequestVars();
 		unset($requestVars->{'cf-turnstile-response'}, $requestVars->{'g-recaptcha-response'}, $requestVars->captcha_secret_key);
 		unset($requestVars->act, $requestVars->mid, $requestVars->vid, $requestVars->success_return_url, $requestVars->error_return_url);
-		foreach($requestVars AS $key => $value)
+		// _clearErrorSession() uses an empty string between submissions.
+		$previous = isset($_SESSION['INPUT_ERROR']) && is_array($_SESSION['INPUT_ERROR']) ? $_SESSION['INPUT_ERROR'] : array();
+		$fields = self::_filterInputError(array_replace($previous, (array) $requestVars));
+		$_SESSION['INPUT_ERROR'] = $fields ? $fields : '';
+	}
+
+	/**
+	 * Keep form metadata out of the values to restore and remove nested passwords.
+	 *
+	 * @param array $fields Submitted or previously stored form fields.
+	 * @param bool $nested Whether these are fields inside an array.
+	 * @return array Fields that can be restored after a validation error.
+	 */
+	private static function _filterInputError($fields, $nested = FALSE)
+	{
+		if(!$nested)
 		{
-			if(!isset($_SESSION['INPUT_ERROR']) || !is_array($_SESSION['INPUT_ERROR'])) $_SESSION['INPUT_ERROR'] = array();
-			$_SESSION['INPUT_ERROR'][$key] = $value;
+			unset($fields['xe_validator_id'], $fields['ruleset']);
 		}
+		foreach($fields as $key => $value)
+		{
+			if(preg_match('/(?:^|_)(?:password|passwd|pwd)(?:[0-9]+|_(?:confirm|check|again))?$/iD', $key))
+			{
+				unset($fields[$key]);
+			}
+			elseif(is_array($value))
+			{
+				$fields[$key] = self::_filterInputError($value, TRUE);
+			}
+		}
+		return $fields;
 	}
 
 	/**

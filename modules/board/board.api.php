@@ -18,7 +18,7 @@ class boardAPI extends board {
 	 * @brief notice list
 	 **/
 	function dispBoardNoticeList(&$oModule) {
-		 $oModule->add('notice_list',$this->arrangeContentList(Context::get('notice_list')));
+		 $oModule->add('notice_list',$this->arrangeContentList(Context::get('notice_list'), $oModule->grant));
 	}
 
 
@@ -27,7 +27,7 @@ class boardAPI extends board {
 	 **/
 	function dispBoardContentList(&$oModule) {
 		$api_type = Context::get('api_type');
-		$document_list = $this->arrangeContentList(Context::get('document_list'));
+		$document_list = $this->arrangeContentList(Context::get('document_list'), $oModule->grant);
 
 		if($api_type =='summary')
 		{
@@ -37,6 +37,8 @@ class boardAPI extends board {
 			{
 				$oDocument = new documentItem();
 				$oDocument->setAttribute($v, false);
+				// Making a summary marks a public document as accessible in the session.
+				if($v->content === '' && !$oDocument->isSecret()) continue;
 				$document_list[$k]->content = $oDocument->getSummary($content_cut_size);
 				unset($oDocument);
 			}
@@ -118,16 +120,28 @@ class boardAPI extends board {
 		}
 	}
 
-	function arrangeContentList($content_list) {
+	/**
+	 * @param object $grant Grants of the user on the board. If given, only the documents the user can view get their content.
+	 **/
+	function arrangeContentList($content_list, $grant = null) {
 		$output = array();
 		if(count($content_list)) {
-			foreach($content_list as $key => $val) $output[] = $this->arrangeContent($val);
+			foreach($content_list as $key => $val) $output[] = $this->arrangeContent($val, !$grant || $this->isReadableDocument($val, $grant));
 		}
 		return $output;
 	}
 
 
-	function arrangeContent($content) {
+	/**
+	 * @brief Use the same conditions as boardView::dispBoardContentView(). The list query applies the consultation function.
+	 **/
+	function isReadableDocument($oDocument, $grant) {
+		if($grant->view && !$oDocument->isSecret() && $oDocument->getStatus() != 'TEMP') return true;
+		return $oDocument->isGranted();
+	}
+
+
+	function arrangeContent($content, $is_readable = true) {
 		$oBoardView = getView('board');
 		$output = new stdClass;
 		if($content){
@@ -137,7 +151,20 @@ class boardAPI extends board {
 				$output->member_srl = 0;
 			}
 
-			$output->content = $content->getContent(false, false, true, false, true);
+			// Match the anonymous author representation used by documentItem.
+			if($output->member_srl < 0)
+			{
+				$output->member_srl = 0;
+			}
+
+			if($is_readable)
+			{
+				$output->content = $content->getContent(false, false, true, false, true);
+			}
+			else
+			{
+				$output->content = $content->isSecret() ? Context::getLang('msg_is_secret') : '';
+			}
 
 			$t_width  = Context::get('thumbnail_width');
 			$t_height = Context::get('thumbnail_height');
