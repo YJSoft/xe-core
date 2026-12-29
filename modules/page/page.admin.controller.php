@@ -40,7 +40,15 @@ class pageAdminController extends page
 			if(!empty($this->origin_module_info->module_srl) && (string)$this->origin_module_info->module_srl !== (string)$module_info->module_srl) return new BaseObject(-1, 'msg_invalid_request');
 			$grant = $oModuleModel->getGrant($module_info, $logged_info);
 			if(empty($grant->access) || empty($grant->manager)) return new BaseObject(-1, 'msg_not_permitted');
+			if($logged_info->is_admin !== 'Y' && !$this->_isPageSourceKept($args, $module_info)) return new BaseObject(-1, 'msg_not_permitted');
 			$args->page_type = $module_info->page_type;
+			if($logged_info->is_admin !== 'Y')
+			{
+				foreach(array('path', 'mpath', 'opage_proc_php', 'opage_proc_tpl') as $field)
+				{
+					$args->{$field} = isset($module_info->{$field}) ? $module_info->{$field} : '';
+				}
+			}
 		}
 		else
 		{
@@ -51,6 +59,7 @@ class pageAdminController extends page
 			{
 				if(!$oModuleModel->isSiteAdmin($logged_info, $site_srl)) return new BaseObject(-1, 'msg_not_permitted');
 				$args->site_srl = $site_srl;
+				if(!$this->_isPageSourceKept($args, new stdClass())) return new BaseObject(-1, 'msg_not_permitted');
 			}
 			unset($args->module_srl);
 		}
@@ -83,6 +92,8 @@ class pageAdminController extends page
 			$args = $module_info;
 		}
 
+		if(empty($args->page_type)) $args->page_type = 'WIDGET';
+		if(!in_array($args->page_type, array('WIDGET', 'ARTICLE', 'OUTSIDE'), true)) return new BaseObject(-1, 'msg_invalid_request');
 		switch ($args->page_type)
 		{
 			case 'WIDGET' :
@@ -149,6 +160,26 @@ class pageAdminController extends page
 
 		$returnUrl = Context::get('success_return_url') ? Context::get('success_return_url') : getNotEncodedUrl('', 'module', 'admin', 'module_srl', $output->get('module_srl'), 'act', 'dispPageAdminInfo');
 		$this->setRedirectUrl($returnUrl);
+	}
+
+	/**
+	 * @brief Check that the request keeps the type and the paths of the page. A new page has no path
+	 */
+	private function _isPageSourceKept($args, $module_info)
+	{
+		foreach($args as $key => $val)
+		{
+			// Names are trimmed when they are saved, and some databases cut them at a character they do not know
+			if(preg_match('/[^\x21-\x7e]/', $key)) return FALSE;
+
+			$name = strtolower($key);
+			if(!in_array($name, array('path', 'mpath', 'opage_proc_php', 'opage_proc_tpl'), true)
+				&& ($name != 'page_type' || empty($module_info->module_srl))) continue;
+			$stored = isset($module_info->{$name}) ? (string)$module_info->{$name} : '';
+			if(in_array($name, array('opage_proc_php', 'opage_proc_tpl'), true) && $stored === '') $stored = 'N';
+			if($key !== $name || !is_scalar($val) || trim($val) !== $stored) return FALSE;
+		}
+		return TRUE;
 	}
 
 	/**
@@ -318,22 +349,25 @@ class pageAdminController extends page
 		$oWidgetController = getController('widget');
 		$oWidgetController->recompileWidget($content);
 
-		if($module_info->page_type == 'WIDGET')
+		$expiry_failed = FALSE;
+		if($module_info->page_type == 'WIDGET' || $module_info->page_type == 'OUTSIDE')
 		{
-			$path = _XE_PATH_ . 'files/cache/page/';
-			$cache_files = FileHandler::readDir($path, '/^' . $module_info->module_srl . '\./');
-			foreach($cache_files as $file_name)
+			$path = _XE_PATH_ . 'files/cache/' . ($module_info->page_type == 'OUTSIDE' ? 'opage/' : 'page/');
+			$prefix = (int)$module_info->module_srl . '.';
+			foreach(FileHandler::readDir($path, '/^' . preg_quote($prefix, '/') . '/') as $suffix)
 			{
-				FileHandler::removeFile($path . $module_info->module_srl . '.' . $file_name);
-			}
-		}
-		else if($module_info->page_type == 'OUTSIDE')
-		{
-			$path = _XE_PATH_ . 'files/cache/page/';
-			$cache_files = FileHandler::readDir($path, '/^' . $module_info->module_srl . './');
-			foreach($cache_files as $file_name)
-			{
-				FileHandler::removeFile($path . $module_info->module_srl . '.' . $file_name);
+				// Force a refresh but retain the last successful remote response on failure.
+				if($module_info->page_type == 'OUTSIDE'
+					&& preg_match('/\.remote\.[a-f0-9]{64}\.cache\.php$/', $suffix))
+				{
+					$file = $path . $prefix . $suffix;
+					if(is_file($file) && !@touch($file, 1))
+					{
+						$expiry_failed = TRUE;
+					}
+					continue;
+				}
+				FileHandler::removeFile($path . $prefix . $suffix);
 			}
 		}
 
@@ -343,6 +377,11 @@ class pageAdminController extends page
 			$object_key = 'mid_info:' . $module_info->module_srl;
 			$cache_key = $oCacheHandler->getGroupKey('site_and_module', $object_key);
 			$oCacheHandler->delete($cache_key);
+		}
+
+		if($expiry_failed)
+		{
+			return new BaseObject(-1, 'msg_external_page_expiry_failed');
 		}
 	}
 
@@ -373,7 +412,7 @@ class pageAdminController extends page
 		$document_srl = $obj->document_srl;
 
 		// 이미 존재하는 글인지 체크
-		$oDocument = $oDocumentModel->getDocument($obj->document_srl, true);
+		$oDocument = $oDocumentModel->getDocument($obj->document_srl);
 
 		$bAnonymous = false;
 		$target = ($obj->ismobile == 'Y') ? 'mdocument_srl' : 'document_srl';
@@ -381,6 +420,10 @@ class pageAdminController extends page
 		// 이미 존재하는 경우 수정
 		if($oDocument->isExists() && $oDocument->document_srl == $obj->document_srl) 
 		{
+			if(!$oDocument->isGranted())
+			{
+				return new BaseObject(-1, 'msg_not_permitted');
+			}
 			$output = $oDocumentController->updateDocument($oDocument, $obj);
 			$msg_code = 'success_updated';
 		}
@@ -395,8 +438,11 @@ class pageAdminController extends page
 		if(!isset($this->module_info->{$target}) || (isset($this->module_info->{$target}) && $this->module_info->{$target} !== $document_srl))
 		{
 			$oModuleController = getController('module');
-			$this->module_info->{$target} = $document_srl;
-			$oModuleController->updateModule($this->module_info);
+			// $this->module_info also has the skin settings, which must not be saved as the settings of the page
+			$oModuleModel = getModel('module');
+			$module_info = $oModuleModel->getModuleInfoByModuleSrl($this->module_info->module_srl);
+			$module_info->{$target} = $document_srl;
+			$oModuleController->updateModule($module_info);
 		}
 
 		// 오류 발생시 멈춤

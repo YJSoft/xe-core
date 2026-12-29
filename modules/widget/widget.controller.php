@@ -165,6 +165,7 @@ class widgetController extends widget
 			{
 				return new BaseObject(-1, 'msg_not_permitted');
 			}
+			if(!$oDocument->isGranted()) return new BaseObject(-1, 'msg_not_permitted');
 			$output = $oDocumentController->updateDocument($oDocument, $obj);
 		}
 		else

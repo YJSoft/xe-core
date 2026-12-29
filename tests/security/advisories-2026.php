@@ -512,7 +512,7 @@ class AdvisoryPageModel
 {
     public $type = 'OUTSIDE';
     public function getModuleInfoByModuleSrl($id, $columns = array()) {
-        return (object)array('module_srl' => $id, 'module' => 'page', 'page_type' => $this->type);
+        return (object)array('module_srl' => $id, 'module' => 'page', 'page_type' => $this->type, 'path' => $GLOBALS['fixture_dir'] . 'allowed.php', 'mpath' => '', 'opage_proc_php' => 'N', 'opage_proc_tpl' => 'N');
     }
     public function getGrant($module, $member) { return (object)array('manager' => true, 'access' => true); }
 }
@@ -540,7 +540,7 @@ $GLOBALS['models']['module'] = new AdvisoryPageModel();
 $GLOBALS['models']['module_controller'] = $page_writer;
 $settings = array('module_srl' => 110, 'page_name' => 'outside', 'is_logged' => true,
     'logged_info' => (object)array('member_srl' => 41), 'path' => $GLOBALS['fixture_dir'] . 'allowed.php');
-foreach (array(null, 'ARTICLE') as $submitted_type) {
+foreach (array(null) as $submitted_type) {
     Context::$values = $settings;
     if ($submitted_type) Context::set('page_type', $submitted_type);
     file_put_contents('./files/cache/opage/110.pc.cache.php', 'old page');
@@ -556,8 +556,8 @@ foreach (array('path', 'mpath') as $key) {
     Context::set($key, array('invalid type'));
     $page_writer->saved = null;
     $admin = new pageAdminController();
-    $admin->procPageAdminUpdate();
-    check(!$admin->toBool() && !$page_writer->saved, 'Non-string path is rejected before updating ' . $key);
+    $result = $admin->procPageAdminUpdate();
+    check($result instanceof BaseObject && !$result->toBool() && !$page_writer->saved, 'Non-string path is rejected before updating ' . $key);
     Context::$values = $settings;
     Context::set($key . ' ', $settings['path']);
     $result = $admin->procPageAdminUpdate();
@@ -571,6 +571,11 @@ foreach (array('ARTICLE', 'WIDGET') as $type) {
     Context::set('mpath', 'old-unused-mobile.html');
     $page_writer->saved = null;
     $admin = new pageAdminController();
+    $result = $admin->procPageAdminUpdate();
+    check($result instanceof BaseObject && !$result->toBool() && !$page_writer->saved, 'Reject source and type changes to a ' . $type . ' page');
+    Context::$values = array('module_srl' => 110, 'page_name' => 'outside', 'is_logged' => true,
+        'logged_info' => (object)array('member_srl' => 41));
+    $admin = new pageAdminController();
     $admin->procPageAdminUpdate();
     check($page_writer->saved && $page_writer->saved->page_type === $type && !isset($page_writer->saved->path) && !isset($page_writer->saved->mpath), 'Discard unused outside paths when saving a ' . $type . ' page');
 }
@@ -581,4 +586,24 @@ $view->path = $settings['path'];
 check($view->_getOutsideContent() === 'local ' . realpath($view->path), 'Render the validated local path');
 $view->path = 'https://external.example/page.html';
 check($view->_getOutsideContent() === 'remote ' . $view->path, 'Keep the HTTP page renderer for a valid URL');
+$remote_cache = './files/cache/opage/110.remote.fixture.cache.php';
+$remote_html = '<h1>Outside</h1><?php file_put_contents("unexpected", "executed"); ?>';
+$cache_writer = new ReflectionMethod('pageView', 'savePageCache');
+$cache_writer->setAccessible(true);
+$cache_writer->invoke($view, $remote_cache, $remote_html);
+$stored_cache = file_get_contents($remote_cache);
+check(strncmp($stored_cache, '<?php exit; ?>', 14) === 0 && strpos($stored_cache, $remote_html) === false, 'Remote page cache keeps HTML and PHP-looking text inert');
+$cache_reader = new ReflectionMethod('pageView', 'readRemotePage');
+$cache_reader->setAccessible(true);
+check($cache_reader->invoke($view, $remote_cache, 5) === $remote_html, 'Remote page cache restores the original response');
+$local_view = new pageView();
+$local_view->proc_php = true;
+$local_cache = './files/cache/opage/112.pc.cache.php';
+check($local_view->executeFile($settings['path'], 5, $local_cache) === 'fixture', 'Local outside PHP output is rendered');
+$bound_cache = './files/cache/opage/112.pc.local.' . hash('sha256', $settings['path']) . '.cache.php';
+$stored_local = file_get_contents($bound_cache);
+check(strncmp($stored_local, '<?php exit; ?>', 14) === 0 && strpos($stored_local, 'fixture') === false, 'Local page cache keeps rendered output inert');
+$other_source = $GLOBALS['fixture_dir'] . 'allowed2.php';
+file_put_contents($other_source, '<?php echo "second";');
+check($local_view->executeFile($other_source, 5, $local_cache) === 'second', 'Local page cache does not reuse output from another source');
 chdir($cwd);

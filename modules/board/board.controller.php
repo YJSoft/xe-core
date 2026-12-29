@@ -34,6 +34,39 @@ class boardController extends board
 	}
 
 	/**
+	 * Bind the board form to its author before document and comment triggers run.
+	 * Guest names are form fields. Member profiles are filled by the controllers.
+	 *
+	 * @param object $obj
+	 * @param documentItem|commentItem|null $source Original item when editing
+	 */
+	private function setBoardAuthor($obj, $source = NULL)
+	{
+		unset($obj->member_srl, $obj->user_id);
+		if($source)
+		{
+			if(!$source->get('member_srl'))
+			{
+				return;
+			}
+			$obj->member_srl = $source->get('member_srl');
+			$obj->user_id = $source->get('user_id');
+		}
+		elseif(Context::get('is_logged'))
+		{
+			$logged_info = Context::get('logged_info');
+			$obj->member_srl = $logged_info->member_srl;
+			$obj->user_id = htmlspecialchars_decode($logged_info->user_id);
+		}
+		else
+		{
+			return;
+		}
+
+		unset($obj->user_name, $obj->nick_name, $obj->email_address, $obj->homepage);
+	}
+
+	/**
 	 * @brief insert document
 	 **/
 	function procBoardInsertDocument()
@@ -100,6 +133,7 @@ class boardController extends board
 		}
 
 		$anonymous = $this->module_info->use_anonymous == 'Y';
+		if(!$anonymous) $this->setBoardAuthor($obj, $is_update ? $oDocument : NULL);
 
 		$use_status = $this->module_info->use_status;
 		if(!is_array($use_status)) $use_status = explode('|@|', (string)$use_status);
@@ -303,6 +337,17 @@ class boardController extends board
 				return new BaseObject(-1,'msg_not_permitted');
 			}
 
+			if($anonymous)
+			{
+				$obj->member_srl = -abs($comment->get('member_srl'));
+			}
+			else
+			{
+				$this->setBoardAuthor($obj, $comment);
+			}
+
+			// decides who can manage the comment while its document is in trash
+			$obj->module_srl = $comment->get('module_srl');
 			$obj->parent_srl = $comment->parent_srl;
 			$output = $oCommentController->updateComment($obj, $this->grant->manager, false, $anonymous);
 		}
@@ -317,6 +362,7 @@ class boardController extends board
 				}
 			}
 
+			if(!$anonymous) $this->setBoardAuthor($obj);
 			if(empty($obj->comment_srl)) $obj->comment_srl = getNextSequence();
 			$output = $oCommentController->insertComment($obj, false, $anonymous);
 		}
@@ -350,7 +396,8 @@ class boardController extends board
 		// generate comment  controller object
 		$oCommentController = getController('comment');
 
-		$output = $oCommentController->deleteComment($comment_srl, $this->grant->manager);
+		$oComment = getModel('comment')->getComment($comment_srl);
+		$output = $oCommentController->deleteComment($comment_srl, $oComment->isManager());
 		if(!$output->toBool())
 		{
 			return $output;

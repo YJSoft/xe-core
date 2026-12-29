@@ -153,9 +153,11 @@ class moduleModel extends module
 				$args = new stdClass();
 				$args->domain = $domain;
 				$output = executeQuery('module.getSiteInfoByDomain', $args);
-				$site_info = $output->data;
-
-				if($oCacheHandler->isSupport()) $oCacheHandler->put($domain_cache_key, $site_info);
+				if($output && $output->toBool())
+				{
+					$site_info = $output->data;
+					if($oCacheHandler->isSupport()) $oCacheHandler->put($domain_cache_key, $site_info);
+				}
 			}
 
 			if($site_info && $vid)
@@ -182,16 +184,23 @@ class moduleModel extends module
 				$args = new stdClass();
 				$args->site_srl = 0;
 				$output = executeQuery('module.getSiteInfo', $args);
-				// Update the related informaion if there is no default site info
+				if(!$output || !$output->toBool())
+				{
+					// Only a missing sites table calls for the legacy upgrade path.
+					$oDB = DB::getInstance();
+					if($oDB->isTableExists('sites')) return;
+					$oDB->createTableByXmlFile(_XE_PATH_.'modules/module/schemas/sites.xml');
+					if(!$oDB->isTableExists('sites')) return;
+					$output = executeQuery('module.getSiteInfo', $args);
+					if(!$output || !$output->toBool()) return;
+				}
+
 				if(!$output->data)
 				{
-					// Create a table if sites table doesn't exist
-					$oDB = &DB::getInstance();
-					if(!$oDB->isTableExists('sites')) $oDB->createTableByXmlFile(_XE_PATH_.'modules/module/schemas/sites.xml');
-					if(!$oDB->isTableExists('sites')) return;
-
+					$oDB = DB::getInstance();
 					// Get mid, language
 					$mid_output = $oDB->executeQuery('module.getDefaultMidInfo', $args);
+					if(!$mid_output || !$mid_output->toBool()) return;
 					$db_info = Context::getDBInfo();
 					$domain = Context::getDefaultUrl();
 					$url_info = parse_url($domain);
@@ -203,16 +212,10 @@ class moduleModel extends module
 					$site_args->domain = $domain;
 					$site_args->default_language = $db_info->lang_type;
 
-					if($output->data && !$output->data->index_module_srl)
-					{
-						$output = executeQuery('module.updateSite', $site_args);
-					}
-					else
-					{
-						$output = executeQuery('module.insertSite', $site_args);
-						if(!$output->toBool()) return $output;
-					}
+					$output = executeQuery('module.insertSite', $site_args);
+					if(!$output || !$output->toBool()) return $output;
 					$output = executeQuery('module.getSiteInfo', $args);
+					if(!$output || !$output->toBool()) return;
 				}
 				$site_info = $output->data;
 				if($oCacheHandler->isSupport()) $oCacheHandler->put($default_site_cache_key, $site_info);
@@ -258,6 +261,7 @@ class moduleModel extends module
 		if($module_info === false)
 		{
 			$output = executeQuery('module.getMidInfo', $args);
+			if(!$output || !$output->toBool()) return;
 			$module_info = $output->data;
 			if($oCacheHandler->isSupport())
 			{
@@ -388,6 +392,8 @@ class moduleModel extends module
 	 */
 	function getModuleInfoByModuleSrl($module_srl, $columnList = array())
 	{
+		// Every array would share the cache key 'mid_info:Array'.
+		if(is_array($module_srl)) $module_srl = implode(',', $module_srl);
 		$mid_info = false;
 
 		$oCacheHandler = CacheHandler::getInstance('object', null, true);
@@ -404,7 +410,7 @@ class moduleModel extends module
 			$args = new stdClass();
 			$args->module_srl = $module_srl;
 			$output = executeQuery('module.getMidInfo', $args);
-			if(!$output->toBool()) return;
+			if(!$output || !$output->toBool()) return;
 
 			$mid_info = $output->data;
 			$this->applyDefaultSkin($mid_info);
@@ -1075,6 +1081,7 @@ class moduleModel extends module
 		if(!count($list)) return;
 
 		natcasesort($list);
+		$skin_list = array();
 
 		foreach($list as $skin_name)
 		{
@@ -1083,7 +1090,7 @@ class moduleModel extends module
 				continue;
 			}
 			unset($skin_info);
-			$skin_info = $this->loadSkinInfo($path, $skin_name, $dir);
+			$skin_info = $this->readSkinInfo($path, $skin_name, $dir);
 			if(!$skin_info)
 			{
 				$skin_info = new stdClass();
@@ -1131,18 +1138,19 @@ class moduleModel extends module
 			{
 				$type = 'M';
 			}
-			$defaultSkinName = $this->getModuleDefaultSkin($module, $type, $site_info->site_srl);
+			$defaultSkinName = $this->getModuleDefaultSkin($module, $type, $siteInfo->site_srl);
 
 			if(isset($defaultSkinName))
 			{
 				$defaultSkinInfo = $this->loadSkinInfo($path, $defaultSkinName, $dir);
 
 				$useDefault = new stdClass();
-				$useDefault->title = Context::getLang('use_site_default_skin') . ' (' . $defaultSkinInfo->title . ')';
+				$defaultTitle = isset($defaultSkinInfo->title) ? $defaultSkinInfo->title : $defaultSkinName;
+				$useDefault->title = Context::getLang('use_site_default_skin') . ' (' . $defaultTitle . ')';
 
 				$useDefaultList['/USE_DEFAULT/'] = $useDefault;
 
-				$skin_list = array_merge($useDefaultList, $skin_list);
+				$skin_list = $useDefaultList + $skin_list;
 			}
 		}
 
@@ -1150,9 +1158,62 @@ class moduleModel extends module
 	}
 
 	/**
+	 * Match an installed directory exactly, including case and punctuation.
+	 * A skin can provide templates without a skin.xml file.
+	 */
+	public function isInstalledSkin($path, $skin, $dir = 'skins')
+	{
+		if(!is_string($skin) && !is_int($skin)) return false;
+		$skin = (string)$skin;
+		if($skin === '' || $skin[0] === '.' || strpbrk($skin, "/\\\0") !== false) return false;
+
+		$root = rtrim($path, '/') . '/' . $dir . '/';
+		return in_array($skin, FileHandler::readDir($root), true) && is_dir($root . $skin);
+	}
+
+	/**
+	 * A design selector can also refer to a registered desktop theme.
+	 * Check theme identifiers against their declaration, without registering layouts.
+	 */
+	public function isModuleSkin($module, $skin, $type)
+	{
+		if(!is_string($module) || !preg_match('/^[a-zA-Z0-9_-]+$/D', $module)) return false;
+		if($type !== 'M' && is_string($skin) && strpos($skin, '|@|') !== false)
+		{
+			// Reading the complete theme list may register new layouts.
+			list($theme, $target) = explode('|@|', $skin, 2);
+			if($target !== $module || !in_array($theme, FileHandler::readDir('./themes'), true)) return false;
+			$parser = new XmlParser();
+			$file = './themes/' . $theme . '/conf/info.xml';
+			if(!is_file($file)) return false;
+			$xml = $parser->loadXmlFile($file);
+			if(!isset($xml->theme->skininfos->skininfo)) return false;
+
+			$items = $xml->theme->skininfos->skininfo;
+			if(!is_array($items)) $items = array($items);
+			foreach($items as $item)
+			{
+				$path = $item->directory->attrs->path;
+				if(strpos($path, './themes/') === 0 && basename($path) === $module && is_dir($path)) return true;
+			}
+			return false;
+		}
+		$dir = $type === 'M' ? 'm.skins' : 'skins';
+		return $this->isInstalledSkin(ModuleHandler::getModulePath($module), $skin, $dir);
+	}
+
+	/**
 	 * @brief Get skin information on a specific location
 	 */
 	function loadSkinInfo($path, $skin, $dir = 'skins')
+	{
+		// The theme loader supplies the directory itself and two empty names.
+		if(!($dir === '' && $skin === '') && !$this->isInstalledSkin($path, $skin, $dir)) return;
+		return $this->readSkinInfo($path, $skin, $dir);
+	}
+
+	/** Read a selected skin without rescanning the folder for each entry in getSkins(). */
+	private function readSkinInfo($path, $skin, $dir)
 	{
 		// Read xml file having skin information
 		if(substr($path,-1) != '/')
@@ -1420,6 +1481,7 @@ class moduleModel extends module
 				$args->module = $module;
 				$args->site_srl = $site_srl;
 				$output = executeQuery('module.getModuleConfig', $args);
+				if(!$output || !$output->toBool()) return;
 				if($output->data->config) $config = unserialize($output->data->config);
 				else $config = null;
 
@@ -1460,6 +1522,7 @@ class moduleModel extends module
 				$args->module = $module;
 				$args->module_srl = $module_srl;
 				$output = executeQuery('module.getModulePartConfig', $args);
+				if(!$output || !$output->toBool()) return;
 				if($output->data->config) $config = unserialize($output->data->config);
 				else $config = null;
 
@@ -1829,7 +1892,7 @@ class moduleModel extends module
 			}
 			foreach($output->data as $key => $val)
 			{
-				if(in_array($val->name, array('mid','module')) || $val->value == 'Array') continue;
+				if(in_array($val->name, array('mid','module','site_srl')) || $val->value == 'Array') continue;
 
 				if(!isset($extra_vars[$val->module_srl]))
 				{
@@ -2031,6 +2094,36 @@ class moduleModel extends module
 			if(isset($module_info->{$val->name})) continue;
 			$module_info->{$val->name} = $val->value;
 		}
+	}
+
+	/**
+	 * @brief Check whether the logged-in member manages every module in the list
+	 * Numbers without a module need a site administrator.
+	 * @param int|string|array $module_srls Number, comma-separated list or array
+	 * @return bool
+	 */
+	function isModuleManager($module_srls)
+	{
+		$logged_info = Context::get('logged_info');
+		if($logged_info->is_admin == 'Y') return true;
+
+		if(is_array($module_srls)) $module_srls = implode(',', $module_srls);
+		foreach(explode(',', $module_srls) as $module_srl)
+		{
+			if($module_srl === '') continue;
+
+			$module_info = $this->getModuleInfoByModuleSrl((int)$module_srl);
+			if($module_info->module_srl)
+			{
+				$is_manager = $this->getGrant($module_info, $logged_info)->manager;
+			}
+			else
+			{
+				$is_manager = $this->isSiteAdmin($logged_info);
+			}
+			if(!$is_manager) return false;
+		}
+		return true;
 	}
 
 	/**

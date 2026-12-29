@@ -153,8 +153,12 @@ class editorView extends editor
 		}
 
 		$oModuleModel = getModel('module');
-		$skin_info = $oModuleModel->loadSkinInfo($this->module_path,$skin);
-		$colorset = isset($skin_info->colorset) ? $skin_info->colorset : null;
+		if(!$oModuleModel->isInstalledSkin($this->module_path, $skin))
+		{
+			return $this->stop('msg_invalid_request');
+		}
+		$skin_info = $oModuleModel->loadSkinInfo($this->module_path, $skin);
+		$colorset = isset($skin_info->colorset) ? $skin_info->colorset : NULL;
 		Context::set('colorset', $colorset);
 	}
 

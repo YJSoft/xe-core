@@ -36,10 +36,11 @@ class pageView extends page
 			));
 		}
 
-		if ($this->module_info->page_type === 'OUTSIDE')
+		if ($this->module_info->module === 'page' && $this->module_info->page_type === 'OUTSIDE')
 		{		
 			$this->interval = (int)(isset($this->module_info->page_caching_interval) ? $this->module_info->page_caching_interval : 0);
-			$this->path = isset($this->module_info->path) ? $this->module_info->path : '';
+			$source = $this instanceof pageMobile ? 'mpath' : 'path';
+			$this->path = isset($this->module_info->{$source}) ? $this->module_info->{$source} : '';
 			$this->proc_php = (isset($this->module_info->opage_proc_php) && $this->module_info->opage_proc_php === 'N') ? false : true;
 			$this->proc_tpl = (isset($this->module_info->opage_proc_tpl) && $this->module_info->opage_proc_tpl === 'Y') ? true : false;
 			$this->cache_file = vsprintf('%sfiles/cache/opage/%d.%s.%s.%s.%s.cache.php', array(
@@ -176,16 +177,47 @@ class pageView extends page
 	 */
 	function getHtmlPage($path, $caching_interval, $cache_file)
 	{
-		// Verify cache
-		if($caching_interval > 0 && file_exists($cache_file) && filemtime($cache_file) + $caching_interval*60 > $_SERVER['REQUEST_TIME'])
+		// Only reuse a successful response for this exact source and page variant.
+		$cache_file = FileHandler::getRealPath($cache_file);
+		$directory = dirname($cache_file);
+		$slot = basename($cache_file, '.cache.php');
+		$cache_file = $directory . '/' . $slot . '.remote.' . hash('sha256', $path) . '.cache.php';
+		$content = $this->readRemotePage($cache_file, $caching_interval);
+
+		if($content === FALSE)
 		{
-			$content = FileHandler::readFile($cache_file);
+			// A single writer per page variant. Never wait for another HTTP request.
+			$lock = FileHandler::makeDir($directory) ? @fopen($directory . '/remote.' . $slot . '.lock', 'c') : FALSE;
+			$busy = 0;
+			$writer = $lock && @flock($lock, LOCK_EX | LOCK_NB, $busy);
+			if($writer || $busy)
+			{
+				// Recheck freshness after locking. Only a competing reader may reuse expired content here.
+				FileHandler::clearStatCache($cache_file);
+				$content = $this->readRemotePage($cache_file, $caching_interval, $busy);
+			}
+			if($content === FALSE)
+			{
+				$content = FileHandler::getRemoteResource($path);
+				if(!is_string($content))
+				{
+					$content = $this->readRemotePage($cache_file, $caching_interval, TRUE);
+				}
+				elseif($writer)
+				{
+					$this->savePageCache($cache_file, $content);
+				}
+			}
+			if($lock)
+			{
+				fclose($lock);
+			}
+			if($content === FALSE)
+			{
+				return htmlspecialchars(Context::getLang('msg_external_page_unavailable'), ENT_COMPAT, 'UTF-8');
+			}
 		}
-		else
-		{
-			FileHandler::getRemoteFile($path, $cache_file);
-			$content = FileHandler::readFile($cache_file);
-		}
+
 		// Create opage controller
 		$oPageController = getController('page');
 		// change url of image, css, javascript and so on if the page is from external server
@@ -210,18 +242,75 @@ class pageView extends page
 	}
 
 	/**
-	 * @brief Create a cache file in order to include if it is an internal file
+	 * Read a successful response for this source only when caching is enabled.
+	 */
+	private function readRemotePage($cache_file, $caching_interval, $allow_expired = FALSE)
+	{
+		if($caching_interval <= 0 || !is_file($cache_file))
+		{
+			return FALSE;
+		}
+		if(!$allow_expired && @filemtime($cache_file) + $caching_interval * 60 <= $_SERVER['REQUEST_TIME'])
+		{
+			return FALSE;
+		}
+		$stored = @file_get_contents($cache_file);
+		$header = '<?php exit; ?>';
+		if($stored === FALSE || strncmp($stored, $header, strlen($header)) !== 0) return FALSE;
+		return base64_decode(substr($stored, strlen($header)), TRUE);
+	}
+
+	/**
+	 * Replace the previous response only after a complete write on the same filesystem.
+	 */
+	private function savePageCache($cache_file, $content)
+	{
+		$directory = dirname($cache_file);
+		$temp = @tempnam($directory, 'opage');
+		if($temp === FALSE)
+		{
+			return;
+		}
+
+		// tempnam() can fall back to the system temporary directory.
+		$stored = '<?php exit; ?>' . base64_encode($content);
+		if(realpath(dirname($temp)) !== realpath($directory)
+			|| @file_put_contents($temp, $stored) !== strlen($stored)
+			|| !@chmod($temp, 0644)
+			|| !FileHandler::rename($temp, $cache_file))
+		{
+			FileHandler::removeFile($temp);
+		}
+	}
+
+	/**
+	 * Only the selected, PHP-free HTML source can be an XE template.
+	 * A script's output is already rendered, including on cache hits.
 	 */
 	function executeFile($target_file, $caching_interval, $cache_file)
 	{
 		$real_target_file = FileHandler::getRealPath($target_file);
-		if (!file_exists($real_target_file)){
+		if (!is_file($real_target_file) || !is_readable($real_target_file)){
 			return;
 		}
 
-		// Return content from cache if available.
-		if ($caching_interval > 0 && file_exists($cache_file) && filemtime($cache_file) + ($caching_interval * 60) > $_SERVER['REQUEST_TIME'] && filemtime($cache_file) > filemtime($real_target_file)){
-			return file_get_contents($cache_file);
+		$cache_allowed = $caching_interval > 0 && $cache_file;
+		$header = '<?php exit; ?>';
+		if($cache_allowed)
+		{
+			$cache_file = FileHandler::getRealPath($cache_file);
+			$cache_file = dirname($cache_file) . '/' . basename($cache_file, '.cache.php') . '.local.' . hash('sha256', $real_target_file) . '.cache.php';
+			$source_mtime = filemtime($real_target_file);
+			if($this->proc_tpl) $source_mtime = max($source_mtime, filemtime(_XE_PATH_ . 'classes/template/TemplateHandler.class.php'));
+			if(is_file($cache_file) && filemtime($cache_file) + $caching_interval * 60 > $_SERVER['REQUEST_TIME'] && filemtime($cache_file) >= $source_mtime)
+			{
+				$stored = @file_get_contents($cache_file);
+				if($stored !== FALSE && strncmp($stored, $header, strlen($header)) === 0)
+				{
+					$content = base64_decode(substr($stored, strlen($header)), TRUE);
+					if($content !== FALSE) return $content;
+				}
+			}
 		}
 
 		// Parse as template if enabled.
@@ -271,7 +360,10 @@ class pageView extends page
 		$content = preg_replace_callback('/\b(target=|src=|href=|url\()("|\')?([^"\'\)]+)("|\'\))?/is', array($this, '_replacePath'), $content);
 		$content = preg_replace_callback('/(<!--%import\()(\")([^"]+)(\")/is', array($this, '_replacePath'), $content);
 
-		FileHandler::writeFile($cache_file, $content);
+		if($cache_allowed)
+		{
+			if(FileHandler::makeDir(dirname($cache_file))) FileHandler::writeFile($cache_file, $header . base64_encode($content));
+		}
 
 		return $content;
 	}

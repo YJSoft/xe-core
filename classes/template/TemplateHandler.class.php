@@ -90,6 +90,9 @@ class TemplateHandler
 	 */
 	protected function init($tpl_path, $tpl_filename, $tpl_file = '')
 	{
+		// A missing directory must not reuse the previous template.
+		$this->file = null;
+
 		// verify arguments
 		$tpl_path = preg_replace('/[\{\}\(\)\[\]<>\$\'"]/', '', $tpl_path);
 		$tpl_path = trim(preg_replace('@^' . preg_quote(_XE_PATH_, '@') . '|\./@', '', str_replace('\\', '/', $tpl_path)), '/') . '/';

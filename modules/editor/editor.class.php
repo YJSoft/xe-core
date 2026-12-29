@@ -95,6 +95,34 @@ class editor extends ModuleObject
 		return $unverified_guest_file ? null : $files;
 	}
 
+	/** Leave omitted choices local to their original module. */
+	protected function keepEditorSkins($settings, $previous)
+	{
+		foreach(array('editor_skin', 'comment_editor_skin') as $field)
+		{
+			if(!isset($settings->{$field}) && isset($previous->{$field}))
+			{
+				$settings->{$field} = $previous->{$field};
+			}
+		}
+	}
+
+	/** Validate both choices before starting a multi-module update. */
+	protected function hasValidEditorSkins()
+	{
+		$oModuleModel = getModel('module');
+		foreach(array('editor_skin', 'comment_editor_skin') as $field)
+		{
+			$skin = Context::get($field);
+			if($skin !== NULL && $skin !== '' && !$oModuleModel->isInstalledSkin($this->module_path, $skin))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+
 	/**
 	 * @brief Implement if additional tasks are necessary when installing
 	 */

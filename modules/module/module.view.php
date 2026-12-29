@@ -31,7 +31,12 @@ class moduleView extends module
 		if(!file_exists($skin_info_xml)) $this->stop("msg_invalid_request");
 
 		$oModuleModel = getModel('module');
-		$skin_info = $oModuleModel->loadSkinInfo($module_path, $skin);
+		if(!$oModuleModel->isModuleSkin($selected_module, $skin, 'P'))
+		{
+			return $this->stop('msg_invalid_request');
+		}
+		$skin_info = $oModuleModel->loadSkinInfo(ModuleHandler::getModulePath($selected_module), $skin);
+		if(!$skin_info) return $this->stop('msg_invalid_request');
 		Context::set('skin_info', $skin_info);
 
 		$this->setLayoutFile("popup_layout");
