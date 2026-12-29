@@ -446,7 +446,7 @@ class fileController extends file
 	/**
 	 * Delete an attachment from the editor
 	 *
-	 * @return BaseObject
+	 * @return BaseObject|void
 	 */
 	function procFileDelete()
 	{
@@ -456,23 +456,22 @@ class fileController extends file
 		$file_srls = $file_srls ? $file_srls : Context::get('file_srl');
 		$file_srls = explode(',', $file_srls);
 
-		// Exit a session if there is neither upload permission nor information
-		if(!$_SESSION['upload_info'][$editor_sequence]->enabled)
+		// Return a normal editor error so the client can keep its selection.
+		if(empty($_SESSION['upload_info'][$editor_sequence]->enabled))
 		{
-			return $this->stop('msg_invalid_request');
+			return new BaseObject(-1, 'msg_invalid_request');
 		}
 
 		$upload_target_srl = $_SESSION['upload_info'][$editor_sequence]->upload_target_srl;
 		if (!$upload_target_srl)
 		{
-			return $this->stop('msg_not_founded');
+			return new BaseObject(-1, 'msg_not_founded');
 		}
-		$module_srl = isset($_SESSION['upload_info'][$editor_sequence]->module_srl) ? $_SESSION['upload_info'][$editor_sequence]->module_srl : 0;
 
 		$logged_info = Context::get('logged_info');
 		$oFileModel = getModel('file');
 
-		$valid_file_srls = array();
+		$originals = array();
 		foreach ($file_srls as $file_srl)
 		{
 			$file_srl = (int)$file_srl;
@@ -502,15 +501,107 @@ class fileController extends file
 				continue;
 			}
 
-			$valid_file_srls[] = $file_srl;
+			$path = $file_info->uploaded_filename;
+			$identity = strpos($path, './files/attach/') === 0 ? self::fileIdentity($path) : NULL;
+			$originals[$file_srl] = array($path, $identity);
 		}
 
-		if (!count($valid_file_srls))
+		if(!$originals) return;
+
+		// Submit the verified selection only once. A hook may stop a batch after a DELETE.
+		try
 		{
-			return;
+			$output = $this->deleteFile(array_keys($originals));
+		}
+		catch(Exception $e)
+		{
+			$this->reconcileEditorDelete($upload_target_srl, $originals);
+			throw $e;
+		}
+		catch(Throwable $e)
+		{
+			$this->reconcileEditorDelete($upload_target_srl, $originals);
+			throw $e;
+		}
+		// Some older file controllers return no object on success.
+		if($output === FALSE || (is_object($output) && method_exists($output, 'toBool') && !$output->toBool()))
+		{
+			return $this->reconcileEditorDelete($upload_target_srl, $originals);
+		}
+	}
+
+	/**
+	 * Reconcile a stopped editor request without repeating any hooks.
+	 *
+	 * @param int $target Upload target ID.
+	 * @param array $originals Selected file IDs mapped to paths and local file identities.
+	 * @return BaseObject
+	 */
+	private function reconcileEditorDelete($target, $originals)
+	{
+		$db = DB::getInstance();
+		$args = new stdClass();
+		$args->upload_target_srl = $target;
+		$args->sort_index = 'file_srl';
+		$output = $db->executeQuery('file.getFiles', $args, array('file_srl', 'uploaded_filename'), 'master');
+		if(!$output || !$output->toBool()) return new BaseObject(-1, 'msg_error_occured');
+
+		$rows = is_object($output->data) ? array($output->data) : (array)$output->data;
+		$paths = array();
+		foreach($rows as $row)
+		{
+			unset($originals[$row->file_srl]);
+			$paths[$row->uploaded_filename] = TRUE;
+		}
+		if(!$originals) return new BaseObject(-1, 'msg_error_occured');
+
+		$args = new stdClass();
+		$args->document_srl = $target;
+		$args->uploaded_count = count($rows);
+		executeQuery('document.updateUploadedCount', $args);
+		documentItem::invalidateAttachmentCache($target);
+
+		// A stopped hook may have attached the same path to a new ID on another target.
+		// Check on the writer at removal time, even if an outer transaction delays it.
+		$isUnused = function($path) use ($db)
+		{
+			$args = (object)array('uploaded_filename' => $path);
+			$result = $db->executeQuery('file.getFileReferenceCount', $args, NULL, 'master');
+			return $result && $result->toBool() && isset($result->data->count) && (string)$result->data->count === '0';
+		};
+
+		foreach($originals as $srl => $file)
+		{
+			list($path, $identity) = $file;
+			if(!$identity || isset($paths[$path]) || self::fileIdentity($path) !== $identity) continue;
+
+			// An extension may have moved the row to a different target.
+			$check = $db->executeQuery('file.getFile', (object)array('file_srl' => $srl), NULL, 'master');
+			if(!$check || !$check->toBool() || $check->data) continue;
+			if($db->transaction_started && ($db instanceof DBMysqli_innodb || $db instanceof DBMysql_innodb))
+			{
+				$this->deferFileRemoval($db, $target, $path, $identity, $isUnused);
+			}
+			elseif($isUnused($path))
+			{
+				FileHandler::removeFile($path);
+			}
 		}
 
-		$output = $this->deleteFile($valid_file_srls);
+		// Let the editor reload the actual list. An outer transaction may still roll back.
+		return new BaseObject();
+	}
+
+	/**
+	 * @param string $path Local attachment path.
+	 * @return array|null Metadata used to protect a replacement at the same path.
+	 */
+	private static function fileIdentity($path)
+	{
+		$local = FileHandler::getRealPath($path);
+		clearstatcache(TRUE, $local);
+		$stat = @stat($local);
+		return $stat ? array($stat['dev'], $stat['ino'], $stat['size'], $stat['mtime'], $stat['ctime']) : NULL;
 	}
 
 	/**
@@ -1324,7 +1415,8 @@ class fileController extends file
 			return new BaseObject(-1, 'msg_not_founded');
 		}
 
-		if(!$this->manager && $file_info->member_srl != $this->user->member_srl)
+		$file_grant = $oFileModel->getFileGrant($file_info, $logged_info);
+		if(!$file_grant->is_deletable)
 		{
 			return new BaseObject(-1, 'msg_not_permitted');
 		}

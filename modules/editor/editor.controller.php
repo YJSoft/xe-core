@@ -23,7 +23,10 @@ class editorController extends editor
 		$args->document_srl = Context::get('document_srl');
 		$args->content = Context::get('content');
 		$args->title = Context::get('title');
+		if($args->title === null) $args->title = '';
+		if($args->content === null) $args->content = '';
 		$output = $this->doSaveDoc($args);
+		if(!($output instanceof BaseObject)) return new BaseObject(-1, 'msg_error_occured');
 		if(!$output->toBool()) return $output;
 
 		$this->setMessage('msg_auto_saved');
@@ -298,7 +301,6 @@ class editorController extends editor
 			$files = $this->getAutosaveFiles($target_srl, $module_info->module_srl);
 			if(!is_array($files)) return new BaseObject(-1, 'msg_not_permitted');
 		}
-		if(!$args->module_srl) return new BaseObject(-1, 'msg_invalid_request');
 
 		$identity = $this->getAutosaveIdentity($module_info->module_srl, true);
 		if(!$identity) return new BaseObject(-1, 'msg_not_permitted');
@@ -306,6 +308,10 @@ class editorController extends editor
 		$row = clone $identity;
 		$row->document_srl = $target_srl;
 		$row->title = escape($args->title, false);
+		if(!preg_match('/\A.{0,250}\z/us', $row->title))
+		{
+			return new BaseObject(-1, 'msg_autosave_title_too_long');
+		}
 		$row->content = removeHackTag(preg_replace('!<\!--(Before|After)(Document|Comment)\(([0-9]+),([0-9]+)\)-->!is', '', $args->content));
 		$row->ipaddress = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
 		$oDB = DB::getInstance();
@@ -330,14 +336,51 @@ class editorController extends editor
 				}
 			}
 		}
-		$output = executeQuery('editor.deleteSavedDoc', $identity);
-		if($output->toBool()) $output = executeQuery('editor.insertSavedDoc', $row);
+		try
+		{
+			$output = $this->saveDraft($oDB, $identity, $row);
+		}
+		catch(Exception $e)
+		{
+			$oDB->rollback();
+			return new BaseObject(-1, 'msg_error_occured');
+		}
 		if(!$output->toBool())
 		{
 			$oDB->rollback();
 			return $output;
 		}
 		$oDB->commit();
+		return $output;
+	}
+
+	/**
+	 * Keep the previous draft intact if the write fails, even on non-transactional tables.
+	 * Both reads and the update use the same routed module and verified owner.
+	 */
+	private function saveDraft($db, $identity, $row)
+	{
+		$existing = $db->executeQuery('editor.getSavedDocument', $identity, array('document_srl'), 'master_for_update');
+		if(!($existing instanceof BaseObject)) return new BaseObject(-1, 'msg_error_occured');
+		if(!$existing->toBool()) return $existing;
+		if(!isset($existing->data)) return new BaseObject(-1, 'msg_error_occured');
+		if(!$existing->data) return executeQuery('editor.insertSavedDoc', $row);
+		if(is_array($existing->data) && count($existing->data) > 1)
+		{
+			return new BaseObject(-1, 'msg_autosave_conflict');
+		}
+
+		$output = executeQuery('editor.updateSavedDoc', $row);
+		if(!$output->toBool()) return $output;
+
+		// A concurrent removal can leave a successful UPDATE with no matching row.
+		$saved = $db->executeQuery('editor.getSavedDocument', $identity, null, 'master_for_update');
+		if(!($saved instanceof BaseObject) || !$saved->toBool() || !is_object($saved->data)
+			|| (string)$saved->data->document_srl !== (string)$row->document_srl
+			|| (string)$saved->data->title !== $row->title || (string)$saved->data->content !== $row->content)
+		{
+			return new BaseObject(-1, 'msg_error_occured');
+		}
 		return $output;
 	}
 
