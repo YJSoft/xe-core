@@ -578,7 +578,7 @@ class fileController extends file
 			// An extension may have moved the row to a different target.
 			$check = $db->executeQuery('file.getFile', (object)array('file_srl' => $srl), NULL, 'master');
 			if(!$check || !$check->toBool() || $check->data) continue;
-			if($db->transaction_started && ($db instanceof DBMysqli_innodb || $db instanceof DBMysql_innodb))
+			if($db->transaction_started && $db instanceof DBMysql && $db->isInnoDB())
 			{
 				$this->deferFileRemoval($db, $target, $path, $identity, $isUnused);
 			}
@@ -1181,7 +1181,7 @@ class fileController extends file
 			$args->file_srl = $srl;
 			$transfer = isset($this->transferDeletes[$srl]) ? $this->transferDeletes[$srl] : NULL;
 			$db = DB::getInstance();
-			$defer = !$transfer && $db->transaction_started && ($db instanceof DBMysqli_innodb || $db instanceof DBMysql_innodb);
+			$defer = !$transfer && $db->transaction_started && $db instanceof DBMysql && $db->isInnoDB();
 			$output = $db->executeQuery('file.getFile', $args, NULL, ($transfer || $defer) ? 'master' : NULL);
 			if(!$output->toBool() || !$output->data)
 			{
@@ -1225,8 +1225,7 @@ class fileController extends file
 				if($db->transaction_started)
 				{
 					// Plain MySQL deletes persist unless a transfer compensates them.
-					$permanent = !$transfer && $db instanceof DBMysql
-						&& !($db instanceof DBMysql_innodb) && !($db instanceof DBMysqli_innodb);
+					$permanent = !$transfer && $db instanceof DBMysql && !$db->isInnoDB();
 					documentItem::invalidateAttachmentCache($target, $permanent);
 					$scheduled[$target] = TRUE;
 				}

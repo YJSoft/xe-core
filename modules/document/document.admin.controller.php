@@ -61,7 +61,7 @@ class documentAdminController extends document
 		$oDB = &DB::getInstance();
 		$oDB->begin();
 		require_once _XE_PATH_ . 'modules/file/file.transfer.php';
-		$compensate = $oDB instanceof DBMysql && !($oDB instanceof DBMysql_innodb) && !($oDB instanceof DBMysqli_innodb);
+		$compensate = $oDB instanceof DBMysql && !$oDB->isInnoDB();
 		$transfer = new XEAttachmentTransfer($compensate);
 		if(!$oDB->onTransactionEnd(array($transfer, 'finish'))) return new BaseObject(-1, 'msg_invalid_request');
 

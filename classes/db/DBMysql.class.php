@@ -566,6 +566,12 @@ class DBMysql extends DB
 		return 'MYISAM';
 	}
 
+	/** Plain MySQL drivers also track nesting, but cannot undo a delete. */
+	public function isInnoDB()
+	{
+		return $this instanceof DBMysql_innodb || $this instanceof DBMysqli_innodb || $this instanceof DBPdo_mysql_innodb;
+	}
+
 	/**
 	 * Handles insertAct
 	 * @param BaseObject $queryObject
@@ -646,7 +652,7 @@ class DBMysql extends DB
 				return;
 			}
 			// Current read for non-paginated XML queries, including nested transactions.
-			if(!empty($queryObject->variables['for_update']) && ($this instanceof DBMysql_innodb || $this instanceof DBMysqli_innodb))
+			if(!empty($queryObject->variables['for_update']) && $this->isInnoDB())
 			{
 				$query .= ' FOR UPDATE';
 			}
