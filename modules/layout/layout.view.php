@@ -46,7 +46,8 @@ class layoutView extends layout
 		$site_srl = isset($siteInfo->site_srl) ? (int)$siteInfo->site_srl : 0;
 		$module = preg_replace('/[^a-zA-Z0-9_]/', '', (string)Context::get('module_name'));
 		$mid = preg_replace('/[^a-zA-Z0-9\/_-]/', '', (string)Context::get('target_mid'));
-		$skin = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)Context::get('skin'));
+		// Resolve /USE_DEFAULT/ before checking the exact installed skin or theme.
+		$skin = Context::get('skin');
 		$skinType = Context::get('skin_type') === 'M' ? 'M' : 'P';
 
 		try

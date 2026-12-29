@@ -17,10 +17,8 @@ class fileModel extends file
 	/**
 	 * Return a file list attached in the document
 	 *
-	 * It is used when a file list of the upload_target_srl is requested for creating/updating a document.
-	 * Attempt to replace with sever-side session if upload_target_srl is not yet determined
-	 * A target without a registered document must be the one being edited or a number issued to this session.
-	 * Other sessions get only the attachments that are already registered, as in the document view.
+	 * Only the target stored for this editor in the session can include pending files.
+	 * Never select a different target from the request.
 	 *
 	 * @return BaseObject|void Error if the list of the target is not permitted
 	 */
@@ -28,9 +26,11 @@ class fileModel extends file
 	{
 		$oModuleModel = getModel('module');
 
-		$mid = Context::get('mid');
+		$files = array();
+		$attached_size = 0;
 		$editor_sequence = intval(Context::get('editor_sequence'));
-		$upload_target_srl = isset($_SESSION['upload_info'][$editor_sequence]->upload_target_srl) ? $_SESSION['upload_info'][$editor_sequence]->upload_target_srl : 0;
+		$upload_info = isset($_SESSION['upload_info'][$editor_sequence]) ? $_SESSION['upload_info'][$editor_sequence] : null;
+		$upload_target_srl = !empty($upload_info->enabled) && isset($upload_info->upload_target_srl) ? $upload_info->upload_target_srl : 0;
 
 		if($upload_target_srl)
 		{
@@ -52,13 +52,6 @@ class fileModel extends file
 				$oDocument = $oDocumentModel->getDocument($oComment->get('document_srl'));
 			}
 
-			// 등록된 문서가 없으면 편집 중인 번호이거나 이 세션에서 발급한 번호여야 함
-			$is_own_target = $upload_target_srl === $session_target_srl || checkUserSequence($upload_target_srl);
-			if(!$oDocument->isExists() && !$is_own_target)
-			{
-				return new BaseObject(-1, 'msg_not_permitted');
-			}
-
 			// document 권한 확인 (임시저장 문서는 비밀글과 같이 확인)
 			$is_temp = $oDocument->get('status') == $oDocumentModel->getConfigStatus('temp');
 			if($oDocument->isExists() && ($oDocument->isSecret() || $is_temp) && !$oDocument->isGranted())
@@ -76,8 +69,7 @@ class fileModel extends file
 				}
 			}
 
-			// 등록되지 않은 첨부는 편집 중인 세션에만 반환
-			$tmp_files = $this->getFiles($upload_target_srl, array(), 'file_srl', !$is_own_target);
+			$tmp_files = $this->getFiles($upload_target_srl);
 			if(!$tmp_files) $tmp_files = array();
 
 			foreach($tmp_files as $file_info)
@@ -97,17 +89,8 @@ class fileModel extends file
 				$attached_size += $file_info->file_size;
 			}
 		}
-		else
-		{
-			$upload_target_srl = 0;
-			$attached_size = 0;
-			$files = array();
-		}
 		// Display upload status
 		$upload_status = $this->getUploadStatus($attached_size);
-		// Check remained file size until upload complete
-		//$config = $oModuleModel->getModuleInfoByMid($mid);	//perhaps config varialbles not used
-
 		$file_config = $this->getUploadConfig();
 		$left_size = $file_config->allowed_attach_size*1024*1024 - $attached_size;
 		// Settings of required information
@@ -362,7 +345,7 @@ class fileModel extends file
 		$file_grant = new stdClass();
 		$document_grant = false;
 
-		if($_SESSION['__XE_UPLOADING_FILES_INFO__'][$file_info->file_srl])
+		if(!empty($_SESSION['__XE_UPLOADING_FILES_INFO__'][$file_info->file_srl]))
 		{
 			$file_grant->is_deletable = true;
 			return $file_grant;

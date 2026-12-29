@@ -73,6 +73,9 @@ function executeQuery($query, $args = null)
     $GLOBALS['query_log'][] = array($query, is_object($args) ? clone $args : $args);
     $output = new BaseObject(($GLOBALS['query_error'] || (isset($GLOBALS['query_fail_name']) && $GLOBALS['query_fail_name'] === $query)) ? -1 : 0, 'fixture_db_error');
     $output->data = isset($GLOBALS['query_data'][$query]) ? $GLOBALS['query_data'][$query] : null;
+    if ($query === 'editor.updateSavedDoc' && $output->toBool()) {
+        $GLOBALS['query_data']['editor.getSavedDocument'] = array(clone $args);
+    }
     return $output;
 }
 function executeQueryArray($query, $args = null) { return executeQuery($query, $args); }
@@ -304,6 +307,10 @@ class DB
     public function isColumnExists($table, $column) { return empty($GLOBALS['fixture_old_autosave_schema']) && $table === 'files' && $column === 'guest_upload_key'; }
     public function executeQuery($query, $args = null, $columns = null, $source = null) {
         $output = executeQuery($query, $args);
+        if ($query === 'editor.getSavedDocument') {
+            if (!isset($output->data)) $output->data = array();
+            if (is_array($output->data) && count($output->data) === 1) $output->data = reset($output->data);
+        }
         if ($query === 'document.getDocument' && $output->toBool() && !$output->data && isset($GLOBALS['models']['document'])) {
             $document = $GLOBALS['models']['document']->getDocument($args->document_srl);
             if ($document && $document->isExists()) $output->data = $document;

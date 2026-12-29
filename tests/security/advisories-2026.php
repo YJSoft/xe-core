@@ -125,6 +125,13 @@ function removeHackTag($content)
     $purifier->purify($content);
     return $content;
 }
+function lastAutosaveWrite()
+{
+    foreach (array_reverse($GLOBALS['query_log']) as $query) {
+        if ($query[0] === 'editor.updateSavedDoc' || $query[0] === 'editor.insertSavedDoc') return $query;
+    }
+    return null;
+}
 function setUserSequence($srl) { $_SESSION['seq'][] = $srl; $GLOBALS['advisory_sequences'][] = $srl; }
 class ModuleHandler
 {
@@ -188,7 +195,7 @@ $stored_row = $GLOBALS['query_log'][1][1];
 check($stored_row->module_srl === 100 && $stored_row->member_srl === 41, 'Routed module and authenticated author override all submitted identities');
 check($stored_row->document_srl === 0, 'Text-only autosave does not acquire an arbitrary upload target');
 check(strpos($stored_row->title, '<') === false && strpos($stored_row->content, '<script') === false && strpos($stored_row->content, 'onclick') === false, 'Autosaved title and content pass HTML filters');
-$GLOBALS['query_fail_name'] = 'editor.deleteSavedDoc';
+$GLOBALS['query_fail_name'] = 'editor.getSavedDocument';
 $GLOBALS['query_log'] = array();
 $result = $editor_controller->doSaveDoc(clone $row_input);
 check(!$result->toBool() && count($GLOBALS['query_log']) === 1, 'Database failure is returned without inserting a duplicate autosave');
@@ -199,6 +206,24 @@ $advisory_module->grant->write_document = false;
 $result = $editor_controller->procEditorSaveDoc();
 check($result instanceof BaseObject && !$result->toBool(), 'Autosave action propagates permission errors');
 $advisory_module->grant->write_document = true;
+$GLOBALS['query_log'] = array();
+$result = $editor_controller->procEditorSaveDoc();
+$write = end($GLOBALS['query_log']);
+check(!$result && $write[0] === 'editor.insertSavedDoc' && $write[1]->module_srl === 100, 'The autosave action needs only the routed module');
+Context::set('title', str_repeat('가', 251));
+$GLOBALS['query_log'] = array();
+$result = $editor_controller->procEditorSaveDoc();
+check(!$result->toBool() && !count($GLOBALS['query_log']), 'An overlong title cannot replace the stored draft');
+Context::set('title', $row_input->title);
+$GLOBALS['query_data']['editor.getSavedDocument'] = array($stored_row, $stored_row);
+$result = $editor_controller->procEditorSaveDoc();
+check(!$result->toBool() && count($GLOBALS['query_log']) === 1, 'Conflicting drafts are not overwritten');
+$GLOBALS['query_data']['editor.getSavedDocument'] = array($stored_row);
+$GLOBALS['query_fail_name'] = 'editor.updateSavedDoc';
+$GLOBALS['query_log'] = array();
+$result = $editor_controller->procEditorSaveDoc();
+check(!$result->toBool() && count($GLOBALS['query_log']) === 2 && $GLOBALS['query_log'][1][0] === 'editor.updateSavedDoc', 'Failed updates leave the old draft in place');
+unset($GLOBALS['query_fail_name'], $GLOBALS['query_data']['editor.getSavedDocument']);
 
 // A guest cannot select another guest or member merely by sharing an IP.
 Context::set('logged_info', null);
@@ -310,12 +335,12 @@ check(!$result->toBool(), 'Autosave rejects document_srl differing from its issu
 $row_input->document_srl = 300;
 $GLOBALS['query_log'] = array();
 $result = $editor_controller->doSaveDoc(clone $row_input);
-$stored_row = end($GLOBALS['query_log']);
+$stored_row = lastAutosaveWrite();
 check($result->toBool() && $stored_row[1]->document_srl === 300, 'Autosave preserves the authorized pending upload target');
 Context::set('editor_sequence', null);
 $GLOBALS['query_log'] = array();
 $result = $editor_controller->doSaveDoc(clone $row_input);
-$stored_row = end($GLOBALS['query_log']);
+$stored_row = lastAutosaveWrite();
 check($result->toBool() && $stored_row[1]->document_srl === 300, 'Older editor clients can autosave an already issued target without editor_sequence');
 Context::set('editor_sequence', 7);
 $row_input->document_srl = 200;
@@ -338,6 +363,7 @@ foreach (array(0, 41) as $author) {
     Context::set('logged_info', $author ? (object)array('member_srl' => $author, 'is_admin' => 'N') : null);
     Context::set('editor_sequence', 7);
     $row_input->document_srl = 300;
+    unset($GLOBALS['query_data']['editor.getSavedDocument']);
     $row_input->title = 'first draft';
     $row_input->content = '<p>first draft body</p>';
     setUserSequence(300);
@@ -372,9 +398,10 @@ foreach (array(0, 41) as $author) {
     $GLOBALS['query_data']['file.getFiles'][] = $added;
     $_SESSION['__XE_UPLOADING_FILES_INFO__'][502] = true;
     $row_input->title = 'edited draft';
+    $GLOBALS['query_log'] = array();
     $result = $editor_controller->doSaveDoc($row_input);
-    $write = end($GLOBALS['query_log']);
-    check($result->toBool() && $write[1]->title === 'edited draft' && $write[1]->document_srl === 300, 'Save again after adding a file to the restored draft');
+    $write = lastAutosaveWrite();
+    check($result->toBool() && $write[0] === 'editor.updateSavedDoc' && $write[1]->title === 'edited draft' && $write[1]->document_srl === 300, 'Save again after adding a file to the restored draft');
     $GLOBALS['query_data']['editor.getSavedDocument'] = array($write[1]);
     $_SESSION = array();
     $restored = $advisory_editor->getSavedDoc(null);

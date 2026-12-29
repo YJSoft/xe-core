@@ -489,9 +489,35 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 			$option = $editor->getModuleEditor($type, 123, 456, 'document_srl', 'content');
 			$this->assertInstanceOf('stdClass', $option);
 			$this->assertSame($type, $option->module_type);
+			$this->assertSame(123, $option->module_srl);
 			$this->assertSame('content', $option->content_key_name);
 			$this->assertTrue($option->allow_fileupload);
 		}
+	}
+
+	public function testAdminEditorUsesItsExplicitModuleForTheUploadSessionAndMid()
+	{
+		$db = $this->useQueryFixture();
+		$db->responses['file.getFilesCount'] = (object)array('count' => 0);
+		$this->useModuleFixture('module', new CompatibilityGrantModuleModel());
+		$this->useModuleFixture('file', new CompatibilityEditorFileModel());
+		Context::set('is_logged', true, false);
+		Context::set('logged_info', (object)array('is_admin' => 'Y', 'group_list' => array()), false);
+		Context::set('current_module_info', (object)array('module' => 'admin'), false);
+		Context::set('module_srl', 999, true);
+		$editor = new CompatibilityConfiguredEditorModel();
+		$editor->module_path = './modules/editor/';
+
+		// Product forms allocate a document number before opening the editor.
+		$html = $editor->getModuleEditor('document', '123', 456, 'document_srl', 'description');
+		$this->assertNotFalse(strpos($html, 'id="ckeditor_instance_456"'));
+		$this->assertSame(123, $_SESSION['upload_info'][456]->module_srl);
+		$this->assertSame(456, $_SESSION['upload_info'][456]->upload_target_srl);
+		$this->assertNotFalse(strpos(Context::getHtmlFooter(), 'editor_mid = "notice"'));
+
+		Context::set('current_module_info', (object)array('module_srl' => 789), false);
+		$editor->getModuleEditor('comment', 123, 567, 'comment_srl', 'content');
+		$this->assertSame(123, $_SESSION['upload_info'][567]->module_srl);
 	}
 
 	public function testEditorLoadsTheAttachmentCountForTheDocumentBeingEdited()
@@ -581,6 +607,23 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$GLOBALS['__XE_CACHE_HANDLER__']['object_file'] = $cache;
 		$editor = new editorModel();
 		$this->assertSame($cache->components, $editor->getComponentList(false));
+	}
+
+	public function testPagePreviewResolvesSiteDefaultBeforeCheckingInstalledSkins()
+	{
+		$this->useQueryFixture();
+		Context::set('module_name', 'ARTICLE', false);
+		Context::set('logged_info', (object)array('is_admin' => 'Y'), false);
+		Context::set('site_module_info', (object)array('site_srl' => 0), false);
+		Context::set('skin', '/USE_DEFAULT/', false);
+		$view = getView('layout');
+		$view->dispLayoutPreviewWithModule();
+		$this->assertTrue(is_object(Context::get('oDocument')));
+		$this->assertFalse(strpos(Context::get('content'), 'preview_error'));
+
+		Context::set('skin', 'missing_skin', false);
+		$view->dispLayoutPreviewWithModule();
+		$this->assertNotFalse(strpos(Context::get('content'), 'preview_error'));
 	}
 
 	public function testWidgetWithNoColorsetsReturnsNull()
@@ -710,7 +753,7 @@ class CompatibilityMenuController extends menuAdminController
 	}
 }
 
-class CompatibilityEditorModel extends editorModel
+class CompatibilityConfiguredEditorModel extends editorModel
 {
 	public function getEditorConfig($module_srl = null)
 	{
@@ -719,6 +762,11 @@ class CompatibilityEditorModel extends editorModel
 		foreach(array('upload_file_grant', 'enable_default_component_grant', 'enable_component_grant', 'enable_html_grant', 'comment_upload_file_grant', 'enable_comment_default_component_grant', 'enable_comment_component_grant', 'enable_comment_html_grant') as $key) $config->{$key} = array();
 		return $config;
 	}
+	public function getComponentList($filter_enabled = true, $site_srl = 0, $from_db = false) { return array(); }
+}
+
+class CompatibilityEditorModel extends CompatibilityConfiguredEditorModel
+{
 	public function getEditor($upload_target_srl = 0, $option = null) { return $option; }
 }
 

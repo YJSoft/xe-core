@@ -15,7 +15,7 @@ class EditorAutosaveQueryTest extends CompatibilityTestCase
 
 	public function testGuestZeroRemainsAnOwnershipConditionInAutosaveQueries()
 	{
-		foreach(array('getSavedDocument', 'deleteSavedDoc', 'updateSavedDocTarget') as $name)
+		foreach(array('getSavedDocument', 'deleteSavedDoc', 'updateSavedDocTarget', 'updateSavedDoc') as $name)
 		{
 			$args = (object)array('module_srl' => 100, 'member_srl' => 0, 'certify_key' => str_repeat('a', 40), 'document_srl' => 200);
 			$query = $this->compileQuery($name, $args);
@@ -40,8 +40,11 @@ class EditorAutosaveQueryTest extends CompatibilityTestCase
 		{
 			$args = (object)array('module_srl' => 100, 'member_srl' => 41, 'document_srl' => 200);
 			unset($args->$missing);
-			$query = $this->compileQuery('updateSavedDocTarget', $args);
-			$this->assertTrue($query instanceof BaseObject && !$query->toBool(), 'An incomplete ownership condition must return a query validation error');
+			foreach(array('updateSavedDocTarget', 'updateSavedDoc') as $name)
+			{
+				$query = $this->compileQuery($name, $args);
+				$this->assertTrue($query instanceof BaseObject && !$query->toBool(), 'An incomplete ownership condition must return a query validation error');
+			}
 		}
 	}
 }

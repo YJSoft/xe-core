@@ -381,8 +381,6 @@ class editorModel extends editor
 
 		$config = new stdClass();
 		$config->module_type = $type;
-		$option = new stdClass();
-		$option->module_srl = (int)$module_srl;
 
 		// Configurations listed according to a type
 		if($type == 'document')
@@ -425,6 +423,7 @@ class editorModel extends editor
 		}
 		// Pre-set option variables of editor
 		$option = new stdClass();
+		$option->module_srl = (int)$module_srl;
 		$option->module_type = $config->module_type;
 		$option->skin = $config->editor_skin;
 		$option->content_style = $config->content_style;
