@@ -563,12 +563,7 @@ class fileController extends file
 
 		// A stopped hook may have attached the same path to a new ID on another target.
 		// Check on the writer at removal time, even if an outer transaction delays it.
-		$isUnused = function($path) use ($db)
-		{
-			$args = (object)array('uploaded_filename' => $path);
-			$result = $db->executeQuery('file.getFileReferenceCount', $args, NULL, 'master');
-			return $result && $result->toBool() && isset($result->data->count) && (string)$result->data->count === '0';
-		};
+		$isUnused = self::unusedFileCheck($db);
 
 		foreach($originals as $srl => $file)
 		{
@@ -592,6 +587,17 @@ class fileController extends file
 		return new BaseObject();
 	}
 
+	/** Check all targets on the writer before removing a file, including after rollback. */
+	private static function unusedFileCheck($db)
+	{
+		return function($path) use ($db)
+		{
+			$args = (object)array('uploaded_filename' => $path);
+			$result = $db->executeQuery('file.getFileReferenceCount', $args, NULL, 'master');
+			return $result && $result->toBool() && isset($result->data->count) && (string)$result->data->count === '0';
+		};
+	}
+
 	/**
 	 * @param string $path Local attachment path.
 	 * @return array|null Metadata used to protect a replacement at the same path.
@@ -602,6 +608,18 @@ class fileController extends file
 		clearstatcache(TRUE, $local);
 		$stat = @stat($local);
 		return $stat ? array($stat['dev'], $stat['ino'], $stat['size'], $stat['mtime'], $stat['ctime']) : NULL;
+	}
+
+	/** PHP 5.3 transaction callbacks cannot call a private method via self::. */
+	private static function unchangedFileRemover()
+	{
+		return function($filename, $identity)
+		{
+			clearstatcache(TRUE, $filename);
+			$now = @stat($filename);
+			return $now && $identity === array($now['dev'], $now['ino'], $now['size'], $now['mtime'], $now['ctime'])
+				&& FileHandler::removeFile($filename);
+		};
 	}
 
 	/**
@@ -998,6 +1016,14 @@ class fileController extends file
 		$transfer = $manual_insert && isset($file_info['transfer']) && $file_info['transfer'] instanceof XEAttachmentTransfer
 			? $file_info['transfer'] : NULL;
 		if($transfer) $transfer->created($args->file_srl, $filename);
+		else
+		{
+			$db = DB::getInstance();
+			if($db->transaction_started && $db instanceof DBMysql && $db->isInnoDB())
+			{
+				$this->trackTransactionalUpload($db, $args->file_srl, $filename);
+			}
+		}
 		$output = executeQuery('file.insertFile', $args);
 		if(!$output->toBool()) return $output;
 		if($transfer) $transfer->remember('file.deleteFile', $args);
@@ -1019,6 +1045,26 @@ class fileController extends file
 	}
 
 	/**
+	 * The upload is already on disk when its INSERT or a later hook rolls back.
+	 * Capture its identity before hooks can replace the file or change the arguments.
+	 */
+	private function trackTransactionalUpload($db, $file_srl, $path)
+	{
+		$identity = self::fileIdentity($path);
+		$isUnused = self::unusedFileCheck($db);
+		$remove = self::unchangedFileRemover();
+		$db->onTransactionEnd(function($committed) use ($db, $file_srl, $path, $identity, $isUnused, $remove)
+		{
+			if($committed) return;
+			$args = (object)array('file_srl' => $file_srl);
+			$result = $db->executeQuery('file.getFile', $args, array('file_srl'), 'master');
+			if(!$result || !$result->toBool() || $result->data) return;
+			unset($_SESSION['__XE_UPLOADING_FILES_INFO__'][$file_srl]);
+			if($identity && $isUnused($path)) $remove(FileHandler::getRealPath($path), $identity);
+		});
+	}
+
+	/**
 	 * Remove originals only after commit. A rolled-back savepoint contributes no paths.
 	 *
 	 * @param DB $db
@@ -1037,7 +1083,8 @@ class fileController extends file
 		}
 		$pending = $this->pendingDeletes;
 		$pending->count++;
-		$db->onTransactionEnd(function($committed) use ($db, $pending, $target, $path, $identity, $recheck)
+		$remove = self::unchangedFileRemover();
+		$db->onTransactionEnd(function($committed) use ($db, $pending, $target, $path, $identity, $recheck, $remove)
 		{
 			if($committed)
 			{
@@ -1066,14 +1113,9 @@ class fileController extends file
 				{
 					if(isset($checks[$filename]) && !call_user_func($checks[$filename], $filename)) continue;
 					$filename = FileHandler::getRealPath($filename);
-					clearstatcache(TRUE, $filename);
-					$now = @stat($filename);
-					if($now && $original === array($now['dev'], $now['ino'], $now['size'], $now['mtime'], $now['ctime']))
+					if($remove($filename, $original) && strpos($filename, _XE_PATH_ . 'files/attach/') === 0)
 					{
-						if(FileHandler::removeFile($filename) && strpos($filename, _XE_PATH_ . 'files/attach/') === 0)
-						{
-							$directories[dirname($filename)] = TRUE;
-						}
+						$directories[dirname($filename)] = TRUE;
 					}
 				}
 				// deleteFiles() tried to remove these directories while the originals still existed.

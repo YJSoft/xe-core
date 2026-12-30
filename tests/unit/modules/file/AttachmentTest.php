@@ -7,6 +7,91 @@ require_once _XE_PATH_ . 'modules/file/file.model.php';
 
 class AttachmentTest extends CompatibilityTestCase
 {
+	private $uploadDirectory;
+
+	protected function _after()
+	{
+		parent::_after();
+		if($this->uploadDirectory)
+		{
+			@rmdir($this->uploadDirectory);
+			@rmdir(dirname($this->uploadDirectory));
+		}
+	}
+
+	private function insertInTransaction()
+	{
+		$queries = $this->useQueryFixture();
+		$db = new AttachmentTransactionDB($queries);
+		$GLOBALS['__DB__']['compatibility'] = $db;
+		$this->useModuleFixture('module', new AttachmentModuleModel());
+		$this->useModuleFixture('member', new AttachmentModuleModel());
+		$queries->responses['file.insertFile'] = null;
+		$queries->responses['file.getFile'] = null;
+		$queries->responses['file.getFileReferenceCount'] = (object)array('count' => '0');
+
+		// Use the real local copy path without a document transfer managing the file.
+		$module = mt_rand(1000000000, 2000000000);
+		$this->assertFalse(file_exists(_XE_PATH_ . 'files/attach/binaries/' . $module));
+		$file = array('name' => 'product.bin', 'tmp_name' => $this->fixture('product.bin', 'product'));
+		$db->begin();
+		$db->begin();
+		$result = getController('file')->insertFile($file, $module, 41, 0, true);
+		$this->assertTrue($result->toBool());
+		$path = $this->trackGeneratedFile($result->get('uploaded_filename'));
+		$this->uploadDirectory = dirname(FileHandler::getRealPath($path));
+		$this->assertSame('product', file_get_contents($path));
+		return array($db, $queries, $result->get('file_srl'), $path);
+	}
+
+	public function testOuterRollbackRemovesOnlyTheNewUpload()
+	{
+		list($db, $queries, $srl, $path) = $this->insertInTransaction();
+		$db->commit();
+		$this->assertTrue(is_file($path));
+		$this->assertTrue(isset($_SESSION['__XE_UPLOADING_FILES_INFO__'][$srl]));
+		$db->rollback();
+		$this->assertFalse(file_exists($path));
+		$this->assertFalse(isset($_SESSION['__XE_UPLOADING_FILES_INFO__'][$srl]));
+		$this->assertSame('product', file_get_contents($this->fixtureDir . 'product.bin'));
+		$this->assertSame(array('master', $srl), $db->reads['file.getFile']);
+		$this->assertSame(array('master', $path), $db->reads['file.getFileReferenceCount']);
+	}
+
+	public function testCommittedUploadRetainsFileAndSession()
+	{
+		list($db, $queries, $srl, $path) = $this->insertInTransaction();
+		$db->commit();
+		$db->commit();
+		$this->assertSame('product', file_get_contents($path));
+		$this->assertTrue(isset($_SESSION['__XE_UPLOADING_FILES_INFO__'][$srl]));
+		$this->assertSame(array(), $db->reads);
+	}
+
+	public static function protectedUploads()
+	{
+		return array(
+			'row still present' => array((object)array('file_srl' => 52), null, 'product'),
+			'failed row lookup' => array(new BaseObject(-1), null, 'product'),
+			'referenced by another file' => array(null, (object)array('count' => 1), 'product'),
+			'failed reference lookup' => array(null, new BaseObject(-1), 'product'),
+			'replaced at same path' => array(null, (object)array('count' => 0), 'replacement'),
+		);
+	}
+
+	/** @dataProvider protectedUploads */
+	public function testSavepointRollbackProtectsReusedOrUnverifiedFiles($row, $references, $contents)
+	{
+		list($db, $queries, $srl, $path) = $this->insertInTransaction();
+		$queries->responses['file.getFile'] = $row;
+		$queries->responses['file.getFileReferenceCount'] = $references;
+		if($contents !== 'product') file_put_contents($path, $contents);
+		$db->rollback();
+		$this->assertSame($row !== null, isset($_SESSION['__XE_UPLOADING_FILES_INFO__'][$srl]));
+		$db->commit();
+		$this->assertSame($contents, file_get_contents($path));
+	}
+
 	private function attachment($path)
 	{
 		return (object)array('file_srl' => 51, 'module_srl' => 7, 'upload_target_srl' => 41,
@@ -123,12 +208,16 @@ class AttachmentTest extends CompatibilityTestCase
 class AttachmentTransactionDB extends DBMysqli_innodb
 {
 	private $queries;
+	public $reads = array();
 	public function __construct($queries) { $this->queries = $queries; $this->master_db['is_connected'] = true; }
+	public function getNextSequence() { return 52; }
 	public function _begin($transactionLevel = 0) { return true; }
 	public function _commit() { return true; }
 	public function _rollback($transactionLevel = 0) { return true; }
 	public function executeQuery($query_id, $args = null, $arg_columns = null, $type = null)
 	{
+		if($query_id === 'file.getFile') $this->reads[$query_id] = array($type, $args->file_srl);
+		if($query_id === 'file.getFileReferenceCount') $this->reads[$query_id] = array($type, $args->uploaded_filename);
 		return $this->queries->executeQuery($query_id, $args, $arg_columns, $type);
 	}
 }
@@ -146,6 +235,7 @@ class AttachmentListModel extends fileModel
 
 class AttachmentModuleModel
 {
+	public function getLoggedMemberSrl() { return 23; }
 	public function getTriggers($name, $position) { return array(); }
 	public function getModuleInfoByModuleSrl($id) { return (object)array('module_srl' => $id); }
 	public function getGrant($module, $member) { return (object)array('manager' => false); }
