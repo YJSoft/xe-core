@@ -30,6 +30,16 @@ class pageAdminController extends page
 		$oModuleModel = getModel('module');
 		// Set board module
 		$args = Context::getRequestVars();
+		$allowed = array('module_srl', 'module_category_srl', 'site_srl', 'page_type',
+			'page_name', 'browser_title', 'description', 'layout_srl', 'mlayout_srl',
+			'use_mobile', 'skin', 'mskin', 'path', 'mpath', 'opage_proc_php',
+			'opage_proc_tpl', 'page_caching_interval');
+		foreach($args as $key => $value)
+		{
+			if(trim($key) !== (string)$key) return new BaseObject(-1, 'msg_invalid_request');
+			if(!in_array($key, $allowed, true)) unset($args->{$key});
+			else if(!is_scalar($value) && $value !== null) return new BaseObject(-1, 'msg_invalid_request');
+		}
 		$logged_info = Context::get('logged_info');
 		if(!Context::get('is_logged') || empty($logged_info->member_srl)) return new BaseObject(-1, 'msg_not_permitted');
 		if($update)
@@ -44,6 +54,7 @@ class pageAdminController extends page
 			$args->page_type = $module_info->page_type;
 			if($logged_info->is_admin !== 'Y')
 			{
+				$args->page_name = $module_info->mid;
 				foreach(array('path', 'mpath', 'opage_proc_php', 'opage_proc_tpl') as $field)
 				{
 					$args->{$field} = isset($module_info->{$field}) ? $module_info->{$field} : '';
@@ -65,6 +76,15 @@ class pageAdminController extends page
 		}
 		if(empty($args->page_type)) $args->page_type = 'WIDGET';
 		if(!in_array($args->page_type, array('WIDGET', 'ARTICLE', 'OUTSIDE'), true)) return new BaseObject(-1, 'msg_invalid_request');
+		if(!isset($args->page_name) || !is_scalar($args->page_name)) return new BaseObject(-1, 'msg_invalid_request');
+		foreach(array('browser_title', 'description') as $field)
+		{
+			if(isset($args->{$field}))
+			{
+				if(!is_scalar($args->{$field})) return new BaseObject(-1, 'msg_invalid_request');
+				$args->{$field} = htmlspecialchars((string)$args->{$field}, ENT_QUOTES, 'UTF-8', false);
+			}
+		}
 		// Extra-variable storage trims field names. Only accept the names checked here.
 		foreach($args as $key => $val)
 		{
@@ -213,12 +233,14 @@ class pageAdminController extends page
 	{
 		$module_srl = Context::get('module_srl');
 		$content = Context::get('content');
-		if(!$module_srl) return new BaseObject(-1,'msg_invalid_request');
 		$mcontent = Context::get('mcontent');
 		$type = Context::get('type');
-		// Guhaeom won information page
-		$oModuleModel = getModel('module');
-		$module_info = $oModuleModel->getModuleInfoByModuleSrl($module_srl);
+		$module_info = $this->getManagedPageInfo($module_srl);
+		if($module_info instanceof BaseObject) return $module_info;
+		if($module_info->page_type !== 'WIDGET' || ($content !== null && !is_string($content)) || ($mcontent !== null && !is_string($mcontent)))
+		{
+			return new BaseObject(-1, 'msg_invalid_request');
+		}
 		if($type == "mobile")
 		{
 			if(!$mcontent) $mcontent = '';
@@ -272,6 +294,8 @@ class pageAdminController extends page
 	function procPageAdminDelete()
 	{
 		$module_srl = Context::get('module_srl');
+		$module_info = $this->getManagedPageInfo($module_srl);
+		if($module_info instanceof BaseObject) return $module_info;
 		// Get an original
 		$oModuleController = getController('module');
 		$output = $oModuleController->deleteModule($module_srl);
@@ -336,12 +360,8 @@ class pageAdminController extends page
 	function procPageAdminRemoveWidgetCache()
 	{
 		$module_srl = Context::get('module_srl');
-
-		if(!$module_srl) return;
-
-		$oModuleModel = getModel('module');
-		$columnList = array('module_srl', 'content');
-		$module_info = $oModuleModel->getModuleInfoByModuleSrl($module_srl, $columnList);
+		$module_info = $this->getManagedPageInfo($module_srl);
+		if($module_info instanceof BaseObject) return $module_info;
 
 		$content = $module_info->content;
 
@@ -399,10 +419,15 @@ class pageAdminController extends page
 		{
 			return new BaseObject(-1, 'msg_not_permitted');
 		}
+		if($this->module_info->module !== 'page' || $this->module_info->page_type !== 'ARTICLE')
+		{
+			return new BaseObject(-1, 'msg_invalid_request');
+		}
 
 		$obj = Context::getRequestVars();
 		$obj->module_srl = $this->module_info->module_srl;
 		$obj->is_notice = 'N';
+		unset($obj->extra_vars);
 
 		settype($obj->title, "string");
 		if($obj->title == '') $obj->title = cut_str(strip_tags($obj->content),20,'...');
@@ -420,7 +445,7 @@ class pageAdminController extends page
 		// 이미 존재하는 경우 수정
 		if($oDocument->isExists() && $oDocument->document_srl == $obj->document_srl) 
 		{
-			if(!$oDocument->isGranted())
+			if((string)$oDocument->get('module_srl') !== (string)$this->module_info->module_srl || !$oDocument->isGranted())
 			{
 				return new BaseObject(-1, 'msg_not_permitted');
 			}

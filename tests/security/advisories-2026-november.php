@@ -166,6 +166,7 @@ Context::$values = array('is_logged' => true, 'logged_info' => (object)array('me
 $result = $rve_page->procPageAdminUpdate();
 check($result instanceof BaseObject && !$result->toBool() && !count($rve_module_controller->updated), 'RVE-2026-36 cannot convert another module into a page');
 $rve_modules->modules[100]->module = 'page';
+$rve_modules->modules[100]->mid = 'page';
 $rve_modules->modules[100]->page_type = 'ARTICLE';
 $rve_modules->modules[100]->site_srl = 0;
 $rve_page->origin_module_info = clone $rve_modules->modules[100];

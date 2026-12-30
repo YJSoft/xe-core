@@ -539,7 +539,7 @@ class AdvisoryPageModel
 {
     public $type = 'OUTSIDE';
     public function getModuleInfoByModuleSrl($id, $columns = array()) {
-        return (object)array('module_srl' => $id, 'module' => 'page', 'page_type' => $this->type, 'path' => $GLOBALS['fixture_dir'] . 'allowed.php', 'mpath' => '', 'opage_proc_php' => 'N', 'opage_proc_tpl' => 'N');
+        return (object)array('module_srl' => $id, 'module' => 'page', 'mid' => 'outside', 'site_srl' => 0, 'page_type' => $this->type, 'path' => $GLOBALS['fixture_dir'] . 'allowed.php', 'mpath' => '', 'opage_proc_php' => 'N', 'opage_proc_tpl' => 'N');
     }
     public function getGrant($module, $member) { return (object)array('manager' => true, 'access' => true); }
 }

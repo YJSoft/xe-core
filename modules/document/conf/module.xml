@@ -3,7 +3,7 @@
 	<grants />
 	<permissions>
 		<!-- member -->
-		<permission action="getDocumentCategories" target="member" />
+		<permission action="getDocumentCategories" target="manager" />
 		<permission action="procDocumentTempSave" target="member" />
 
 		<!-- manager -->

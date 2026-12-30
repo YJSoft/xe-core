@@ -2666,16 +2666,26 @@ class documentController extends document
 	{
 		if(!Context::get('is_logged')) return new BaseObject(-1,'msg_not_permitted');
 		$documentSrls = Context::get('document_srls');
-		if($documentSrls) $documentSrlList = explode(',', $documentSrls);
+		$documentSrlList = is_scalar($documentSrls) && $documentSrls !== '' ? explode(',', (string)$documentSrls) : array();
 
 		if(count($documentSrlList) > 0)
 		{
 			$oDocumentModel = getModel('document');
 			$columnList = array('document_srl', 'module_srl', 'member_srl', 'title', 'nick_name', 'status');
-			$documentList = $oDocumentModel->getDocuments($documentSrlList, $this->grant->is_admin, false, $columnList);
-			foreach((array)$documentList as $oDocument)
+			$documents = $oDocumentModel->getDocuments($documentSrlList, $this->grant->is_admin, false, $columnList);
+			$documentList = array();
+			foreach((array)$documents as $key => $oDocument)
 			{
 				if(!$oDocument->isGranted()) return new BaseObject(-1, 'msg_not_permitted');
+				// getDocuments() may return a fully populated cached item despite $columnList.
+				$item = new stdClass();
+				$item->document_srl = $oDocument->document_srl;
+				$item->variables = array(
+					'title' => $oDocument->get('title'),
+					'nick_name' => $oDocument->get('nick_name'),
+					'status' => $oDocument->get('status')
+				);
+				$documentList[$key] = $item;
 			}
 		}
 		else
