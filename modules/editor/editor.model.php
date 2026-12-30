@@ -90,6 +90,25 @@ class editorModel extends editor
 		return $editor_config;
 	}
 
+	/**
+	 * Check the current member's file grant for a document or comment editor.
+	 * A previously issued upload session does not prove the grant is still valid.
+	 */
+	function isFileUploadAllowed($module_srl, $type = 'document', $editor_config = null)
+	{
+		if(!$editor_config) $editor_config = $this->getEditorConfig($module_srl);
+		$upload_grant = $type === 'comment' ? $editor_config->comment_upload_file_grant : $editor_config->upload_file_grant;
+		$logged_info = Context::get('logged_info');
+		if($logged_info && $logged_info->is_admin === 'Y') return true;
+		if(!is_array($upload_grant) || !count($upload_grant)) return true;
+		if(!$logged_info || !is_array($logged_info->group_list)) return false;
+		foreach($logged_info->group_list as $group_srl => $group_info)
+		{
+			if(in_array($group_srl, $upload_grant)) return true;
+		}
+		return false;
+	}
+
 	function loadDrComponents()
 	{
 		$drComponentPath = _XE_PATH_ . 'modules/editor/skins/dreditor/drcomponents/';
@@ -430,20 +449,7 @@ class editorModel extends editor
 		$option->content_font_size = $config->content_font_size;
 		$option->colorset = $config->sel_editor_colorset;
 		// Permission check for file upload
-		$option->allow_fileupload = false;
-		if($logged_info->is_admin=='Y') $option->allow_fileupload = true;
-		elseif(count($config->upload_file_grant))
-		{
-			foreach($group_list as $group_srl => $group_info)
-			{
-				if(in_array($group_srl, $config->upload_file_grant))
-				{
-					$option->allow_fileupload = true;
-					break;
-				}
-			}
-		}
-		else $option->allow_fileupload = true;
+		$option->allow_fileupload = $this->isFileUploadAllowed($module_srl, $type, $editor_config);
 		// Permission check for using default components
 		$option->enable_default_component = false;
 		if($logged_info->is_admin=='Y') $option->enable_default_component = true;

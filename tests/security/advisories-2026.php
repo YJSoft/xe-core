@@ -17,6 +17,8 @@ class AdvisoryModuleModel
     public function __construct() { $this->grant = (object)array('access' => true, 'view' => true, 'manager' => false); }
     public function getModuleInfoByModuleSrl($srl) { return (object)array('module_srl' => $srl, 'module' => 'board'); }
     public function getGrant($module, $member) { return $this->grant; }
+    public function getModulePartConfig($module, $srl) { return new stdClass(); }
+    public function getModuleConfig($module) { return new stdClass(); }
 }
 class AdvisoryWidgetController extends widgetController
 {
