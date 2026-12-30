@@ -139,6 +139,10 @@ class memberController extends member
 		// Get document
 		$oDocumentModel = getModel('document');
 		$oDocument = $oDocumentModel->getDocument($document_srl);
+		if(!$oDocument->isExists() || !$oDocument->isAccessible(true))
+		{
+			return new BaseObject(-1, 'msg_not_permitted');
+		}
 
 		if($oDocument->isSecret() && !$oDocument->isGranted())
 		{

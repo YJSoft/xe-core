@@ -658,7 +658,7 @@ class boardView extends board
 	function dispBoardTagList()
 	{
 		// check if there is not grant fot view list, then alert an warning message. Without a board, the query returns the tags of all boards
-		if(!$this->grant->list || !$this->module_srl)
+		if(!$this->grant->list || !$this->module_srl || $this->consultation)
 		{
 			return $this->dispBoardMessage('msg_not_permitted');
 		}
@@ -670,6 +670,7 @@ class boardView extends board
 		$obj->module_srl = $this->module_srl;
 		$obj->list_count = 10000;
 		$output = $oTagModel->getTagList($obj);
+		$tag_list = array();
 
 		// automatically order
 		if(count($output->data))

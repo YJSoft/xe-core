@@ -9,8 +9,10 @@
     </columns>
     <conditions>
         <condition operation="equal" column="T.document_srl" default="D.document_srl" />
+        <condition operation="equal" column="T.module_srl" default="D.module_srl" pipe="and" />
         <condition operation="notequal" column="D.module_srl" default="0" pipe="and" />
         <condition operation="in" column="T.module_srl" var="module_srl" pipe="and" />
+        <condition operation="equal" column="D.status" default="PUBLIC" pipe="and" />
     </conditions>
     <navigation>
         <index var="count" default="count" order="desc" />

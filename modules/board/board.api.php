@@ -164,13 +164,14 @@ class boardAPI extends board {
 			else
 			{
 				$output->content = $content->isSecret() ? Context::getLang('msg_is_secret') : '';
+				unset($output->tags, $output->extra_vars);
 			}
 
 			$t_width  = Context::get('thumbnail_width');
 			$t_height = Context::get('thumbnail_height');
 			$t_type   = Context::get('thumbnail_type');
 
-			if ($t_width && $t_height && $t_type && $content->thumbnailExists($t_width, $t_height, $t_type)) {
+			if ($is_readable && $t_width && $t_height && $t_type && $content->thumbnailExists($t_width, $t_height, $t_type)) {
 				$output->thumbnail_src = $content->getThumbnail($t_width, $t_height, $t_type);
 			}
 		}

@@ -88,7 +88,7 @@
 			</ul>
 		</div>
 		<div class="tns">
-			{@ $tag_list = $oDocument->get('tag_list') }
+			{@ $tag_list = $oDocument->isAccessible(true) ? $oDocument->get('tag_list') : array() }
 			<span class="tags" cond="!empty($tag_list)">
 				<i class="xi-tags"></i>
 				<!--@for($i=0;$i<count($tag_list);$i++)-->
