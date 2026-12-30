@@ -2681,6 +2681,7 @@ class documentController extends document
 				$item = new stdClass();
 				$item->document_srl = $oDocument->document_srl;
 				$item->variables = array(
+					'document_srl' => $oDocument->document_srl,
 					'title' => $oDocument->get('title'),
 					'nick_name' => $oDocument->get('nick_name'),
 					'status' => $oDocument->get('status')

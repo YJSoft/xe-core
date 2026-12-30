@@ -1432,6 +1432,8 @@ class commentController extends comment
 				}
 				$item = new stdClass();
 				$item->comment_srl = $value->comment_srl;
+				$item->document_srl = $value->get('document_srl');
+				$item->variables = array('document_srl' => $value->get('document_srl'));
 				$item->content = strip_tags($value->get('content'));
 				$item->nick_name = $value->get('nick_name');
 				$item->is_secret = $value->get('is_secret');
