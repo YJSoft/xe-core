@@ -78,7 +78,7 @@ $documents->grant = (object)array('is_admin' => false);
 $documents->procDocumentGetList();
 $list = $documents->get('document_list');
 $item = reset($list);
-check($item->document_srl == 123 && $item->variables['title'] === '&lt;b&gt;Title&lt;/b&gt;',
+check($item->document_srl == 123 && $item->variables['document_srl'] == 123 && $item->variables['title'] === '&lt;b&gt;Title&lt;/b&gt;',
     'Document list retains required display fields');
 check(!isset($item->variables['email_address']) && !isset($item->variables['password']) && !isset($item->variables['content']),
     'Document list excludes cached private fields');
@@ -86,12 +86,26 @@ $comments = new commentController();
 $comments->procCommentGetList();
 $list = $comments->get('comment_list');
 $item = reset($list);
-check($item->content === 'Comment' && $item->nick_name === '&lt;img src=x&gt;',
+check($item->document_srl == 123 && $item->variables['document_srl'] == 123 &&
+    $item->content === 'Comment' && $item->nick_name === '&lt;img src=x&gt;',
     'Comment list retains escaped display fields');
-check(!isset($item->email_address) && !isset($item->password) && !isset($item->variables),
-    'Comment list excludes private fields and the full model');
+check(!isset($item->email_address) && !isset($item->password) &&
+    !isset($item->variables['email_address']) && !isset($item->variables['password']),
+    'Comment list retains parent identifiers without exposing private fields');
 check(!in_array('password', $GLOBALS['models']['comment']->columns),
     'Comment query selects only required columns');
+require_once _XE_PATH_ . 'classes/display/XMLDisplayHandler.php';
+$list_display = new XMLDisplayHandler();
+$document_xml = $list_display->toDoc($documents);
+$comment_xml = $list_display->toDoc($comments);
+check(substr_count($document_xml, '<document_srl>123</document_srl>') >= 2 &&
+    substr_count($comment_xml, '<document_srl>123</document_srl>') >= 2,
+    'Serialized list responses retain top-level and nested parent document IDs');
+check(strpos($document_xml, 'private@example.test') === false &&
+    strpos($comment_xml, 'private@example.test') === false &&
+    strpos($document_xml, 'password-hash') === false &&
+    strpos($comment_xml, 'password-hash') === false,
+    'Serialized list responses omit private contact and password fields');
 
 $widget = new widgetController();
 $args = (object)array('document_srl' => 123, 'style' => '',
