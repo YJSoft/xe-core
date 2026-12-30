@@ -4,7 +4,7 @@ class Rve60Member extends RveMemberController
 {
 	function stop($message) { return new BaseObject(-1, $message); }
 }
-function ztime($date) { return $_SERVER['REQUEST_TIME']; }
+function ztime($date) { return isset($GLOBALS['rve_test_ztime']) ? $GLOBALS['rve_test_ztime'] : $_SERVER['REQUEST_TIME']; }
 function zgap() { return 0; }
 
 function checkRve60()
@@ -38,7 +38,13 @@ function checkRve60()
 			check(!$controller->$action()->toBool() && count($GLOBALS['query_log']) === 1 && $GLOBALS['query_log'][0][0] === $lookup, $action . ' leaves unverified mail intact');
 		}
 		$GLOBALS['query_log'] = array();
-		$GLOBALS['query_data'][$lookup] = (object)array('auth_key' => $key, 'member_srl' => 10, 'user_id' => 'member@example.org', 'is_register' => 'Y', 'new_password' => '', 'regdate' => '20261201000000');
+		$mail = (object)array('auth_key' => $key, 'member_srl' => 10, 'user_id' => 'member@example.org', 'is_register' => 'Y', 'new_password' => 'existing-password-hash', 'regdate' => '20261201000000');
+		if($action === 'procMemberAuthEmailAddress')
+		{
+			$mail->is_register = 'N';
+			$mail->new_password = 'XE_change_emaill_address';
+		}
+		$GLOBALS['query_data'][$lookup] = $mail;
 		$controller->$action();
 		$delete = $action === 'procMemberAuthAccount' ? 'member.deleteAuthMail' : 'member.deleteAuthChangeEmailAddress';
 		check(count($GLOBALS['query_log']) === 3 && $GLOBALS['query_log'][2][0] === $delete && $GLOBALS['query_log'][2][1]->member_srl === '10', $action . ' clears verified mail for its member only');

@@ -1337,6 +1337,12 @@ class memberController extends member
 		{
 			return $this->stop('msg_invalid_auth_key');
 		}
+		// Email-change links use the same table but must never set a password.
+		if(!isset($output->data->new_password) || !is_string($output->data->new_password)
+			|| $output->data->new_password === 'XE_change_emaill_address')
+		{
+			return $this->stop('msg_invalid_auth_key');
+		}
 
 		if(ztime($output->data->regdate) < $_SERVER['REQUEST_TIME'] + zgap() - 86400)
 		{
@@ -2811,6 +2817,17 @@ class memberController extends member
 		$output = executeQuery('member.getAuthMail', $args);
 		if(!$output->toBool() || !isset($output->data->auth_key) || $output->data->auth_key !== $args->auth_key)
 		{
+			return $this->stop('msg_invalid_modify_email_auth_key');
+		}
+		// A password-reset or registration link cannot authorize an email change.
+		if(!isset($output->data->new_password) || $output->data->new_password !== 'XE_change_emaill_address'
+			|| !empty($output->data->is_register) && $output->data->is_register === 'Y')
+		{
+			return $this->stop('msg_invalid_modify_email_auth_key');
+		}
+		if(!isset($output->data->regdate) || ztime($output->data->regdate) < $_SERVER['REQUEST_TIME'] + zgap() - 86400)
+		{
+			executeQuery('member.deleteAuthChangeEmailAddress', $args);
 			return $this->stop('msg_invalid_modify_email_auth_key');
 		}
 
