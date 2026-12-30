@@ -169,6 +169,7 @@ class integration_searchModel extends module
 		$args->order_type = 'desc';
 		$args->isvalid = 'Y';
 		$args->direct_download = $direct_download=='Y'?'Y':'N';
+		$args->public_only = true;
 		// Get a list of documents
 		$oFileAdminModel = getAdminModel('file');
 		$output = $oFileAdminModel->getFileList($args);

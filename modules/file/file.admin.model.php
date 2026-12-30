@@ -80,8 +80,9 @@ class fileAdminModel extends file
 		$args->page_count = $obj->page_count?$obj->page_count:10;
 		$args->s_module_srl = $obj->module_srl;
 		$args->exclude_module_srl = $obj->exclude_module_srl;
-		// Execute the file.getFileList query
-		$output = executeQuery('file.getFileList', $args, $columnList);
+		// Public searches must exclude private targets before pagination and totals.
+		$query = !empty($obj->public_only) ? 'file.getPublicFileList' : 'file.getFileList';
+		$output = executeQuery($query, $args, $columnList);
 		// Return if no result or an error occurs
 		if(!$output->toBool()||!count($output->data)) return $output;
 
