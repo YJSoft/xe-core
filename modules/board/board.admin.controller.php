@@ -15,6 +15,32 @@ class boardAdminController extends board {
 	function init() {
 	}
 
+	/** Resolve a board and its grant from the requested target, not the routed mid. */
+	private function getEditableBoard($module_srl)
+	{
+		if(!is_scalar($module_srl) || !preg_match('/^[1-9][0-9]*$/D', (string)$module_srl))
+		{
+			return new BaseObject(-1, 'msg_invalid_request');
+		}
+		$oModuleModel = getModel('module');
+		$module_info = $oModuleModel->getModuleInfoByModuleSrl($module_srl);
+		if(!$module_info || $module_info->module !== 'board' || (string)$module_info->module_srl !== (string)$module_srl)
+		{
+			return new BaseObject(-1, 'msg_invalid_request');
+		}
+		$logged_info = Context::get('logged_info');
+		if(!Context::get('is_logged') || empty($logged_info->member_srl))
+		{
+			return new BaseObject(-1, 'msg_not_permitted');
+		}
+		$grant = $oModuleModel->getGrant($module_info, $logged_info);
+		if(empty($grant->access) || empty($grant->manager))
+		{
+			return new BaseObject(-1, 'msg_not_permitted');
+		}
+		return $module_info;
+	}
+
 	/**
 	 * @brief insert borad module
 	 **/
@@ -23,11 +49,87 @@ class boardAdminController extends board {
 		$oModuleController = getController('module');
 		$oModuleModel = getModel('module');
 
-		// setup the board module infortmation
+		// Set up the board module information
 		$args = Context::getRequestVars();
+		$logged_info = Context::get('logged_info');
+		if(!Context::get('is_logged') || empty($logged_info->member_srl))
+		{
+			return new BaseObject(-1, 'msg_not_permitted');
+		}
+		$requested_srl = isset($args->module_srl) ? $args->module_srl : null;
+		if($requested_srl !== null && $requested_srl !== '' && $requested_srl !== 0 && $requested_srl !== '0')
+		{
+			if(!is_scalar($requested_srl) || !preg_match('/^[1-9][0-9]*$/D', (string)$requested_srl))
+			{
+				return new BaseObject(-1, 'msg_invalid_request');
+			}
+			$module_info = $oModuleModel->getModuleInfoByModuleSrl($requested_srl);
+			if(!$module_info || $module_info->module !== 'board' || (string)$module_info->module_srl !== (string)$requested_srl)
+			{
+				return new BaseObject(-1, 'msg_invalid_request');
+			}
+			$grant = $oModuleModel->getGrant($module_info, $logged_info);
+			if(empty($grant->access) || empty($grant->manager))
+			{
+				return new BaseObject(-1, 'msg_not_permitted');
+			}
+			$args->module_srl = $module_info->module_srl;
+			$args->site_srl = $module_info->site_srl;
+			if($logged_info->is_admin !== 'Y')
+			{
+				$args->board_name = $module_info->mid;
+				$args->header_text = $module_info->header_text;
+				$args->footer_text = $module_info->footer_text;
+			}
+		}
+		else
+		{
+			if($requested_srl !== null && !is_scalar($requested_srl))
+			{
+				return new BaseObject(-1, 'msg_invalid_request');
+			}
+			$site_info = Context::get('site_module_info');
+			$site_srl = isset($site_info->site_srl) ? $site_info->site_srl : 0;
+			if($logged_info->is_admin !== 'Y' && !$oModuleModel->isSiteAdmin($logged_info, $site_srl))
+			{
+				return new BaseObject(-1, 'msg_not_permitted');
+			}
+			unset($args->module_srl);
+			$args->site_srl = $site_srl;
+		}
+		$allowed = array('board_name', 'module_srl', 'module_category_srl', 'site_srl',
+			'browser_title', 'description', 'layout_srl', 'mlayout_srl', 'skin', 'mskin',
+			'use_mobile', 'list_count', 'search_list_count', 'page_count',
+			'mobile_list_count', 'mobile_search_list_count', 'mobile_page_count',
+			'except_notice', 'use_anonymous', 'consultation', 'protect_content',
+			'order_target', 'order_type', 'use_status', 'mobile_use_editor',
+			'header_text', 'footer_text', 'admin_mail');
+		foreach($args as $key => $value)
+		{
+			if(!in_array($key, $allowed, true)) unset($args->{$key});
+		}
+		if(!isset($args->board_name) || !is_scalar($args->board_name))
+		{
+			return new BaseObject(-1, 'msg_invalid_request');
+		}
+		foreach(array('browser_title', 'description', 'admin_mail') as $field)
+		{
+			if(isset($args->{$field}))
+			{
+				if(!is_scalar($args->{$field})) return new BaseObject(-1, 'msg_invalid_request');
+				$args->{$field} = htmlspecialchars((string)$args->{$field}, ENT_QUOTES, 'UTF-8', false);
+			}
+		}
 		$args->module = 'board';
 		$args->mid = $args->board_name;
-		if(is_array($args->use_status)) $args->use_status = implode('|@|', $args->use_status);
+		if(isset($args->use_status) && is_array($args->use_status))
+		{
+			foreach($args->use_status as $status)
+			{
+				if(!is_scalar($status)) return new BaseObject(-1, 'msg_invalid_request');
+			}
+			$args->use_status = implode('|@|', $args->use_status);
+		}
 		unset($args->board_name);
 
 		// setup extra_order_target
@@ -49,12 +151,6 @@ class boardAdminController extends board {
 		if($args->protect_content!= 'Y') $args->protect_content = 'N';
 		if(!in_array($args->order_target,$this->order_target) && !array_key_exists($args->order_target, $extra_order_target)) $args->order_target = 'list_order';
 		if(!in_array($args->order_type, array('asc', 'desc'))) $args->order_type = 'asc';
-
-		// if there is an existed module
-		if($args->module_srl) {
-			$module_info = $oModuleModel->getModuleInfoByModuleSrl($args->module_srl);
-			if($module_info->module_srl != $args->module_srl) unset($args->module_srl);
-		}
 
 		// insert/update the board module based on module_srl
 		if(!$args->module_srl) {
@@ -100,34 +196,59 @@ class boardAdminController extends board {
 	 */
 	public function procBoardAdminUpdateBoardFroBasic()
 	{
-		$args = Context::getRequestVars();
-
-		// for board info
-		$args->module = 'board';
-		$args->mid = $args->board_name;
+		$request = Context::getRequestVars();
+		$module_info = $this->getEditableBoard(isset($request->module_srl) ? $request->module_srl : null);
+		if($module_info instanceof BaseObject) return $module_info;
+		if(isset($request->admin_member) && !is_scalar($request->admin_member))
+		{
+			return new BaseObject(-1, 'msg_invalid_request');
+		}
+		$args = clone $module_info;
+		foreach(array('browser_title', 'description', 'list_count', 'search_list_count',
+			'page_count', 'mobile_list_count', 'mobile_search_list_count', 'mobile_page_count',
+			'order_target', 'order_type', 'use_status', 'use_mobile') as $field)
+		{
+			if(isset($request->{$field}))
+			{
+				if(!is_scalar($request->{$field}) && !($field === 'use_status' && is_array($request->{$field})))
+				{
+					return new BaseObject(-1, 'msg_invalid_request');
+				}
+				$args->{$field} = $request->{$field};
+			}
+		}
+		$logged_info = Context::get('logged_info');
+		if($logged_info->is_admin === 'Y' && isset($request->board_name))
+		{
+			if(!is_scalar($request->board_name)) return new BaseObject(-1, 'msg_invalid_request');
+			$args->mid = $request->board_name;
+		}
 		if(is_array($args->use_status))
 		{
+			foreach($args->use_status as $status)
+			{
+				if(!is_scalar($status)) return new BaseObject(-1, 'msg_invalid_request');
+			}
 			$args->use_status = implode('|@|', $args->use_status);
 		}
-		unset($args->board_name);
-
-		if(!in_array($args->order_target, $this->order_target))
+		foreach(array('browser_title', 'description') as $field)
 		{
-			$args->order_target = 'list_order';
+			$args->{$field} = htmlspecialchars((string)$args->{$field}, ENT_QUOTES, 'UTF-8', false);
 		}
-		if(!in_array($args->order_type, array('asc', 'desc')))
-		{
-			$args->order_type = 'asc';
-		}
-
+		if(!in_array($args->order_target, $this->order_target)) $args->order_target = 'list_order';
+		if(!in_array($args->order_type, array('asc', 'desc'))) $args->order_type = 'asc';
+		$args->module = 'board';
+		$args->module_srl = $module_info->module_srl;
+		$args->site_srl = $module_info->site_srl;
 		$oModuleController = getController('module');
 		$output = $oModuleController->updateModule($args);
+		if(!$output->toBool()) return $output;
 
 		// for grant info, Register Admin ID
-		$oModuleController->deleteAdminId($args->module_srl);
-		if($args->admin_member)
+		if(isset($request->admin_member))
 		{
-			$admin_members = explode(',',$args->admin_member);
+			$oModuleController->deleteAdminId($args->module_srl);
+			$admin_members = explode(',', $request->admin_member);
 			for($i=0;$i<count($admin_members);$i++)
 			{
 				$admin_id = trim($admin_members[$i]);
@@ -142,6 +263,8 @@ class boardAdminController extends board {
 	 **/
 	function procBoardAdminDeleteBoard() {
 		$module_srl = Context::get('module_srl');
+		$module_info = $this->getEditableBoard($module_srl);
+		if($module_info instanceof BaseObject) return $module_info;
 
 		// get the current module
 		$oModuleController = getController('module');
@@ -158,8 +281,8 @@ class boardAdminController extends board {
 		$module_srl = Context::get('module_srl');
 		$mid = Context::get('mid');
 
-		$oModuleModel = getModel('module');
-		$module_info = $oModuleModel->getModuleInfoByModuleSrl($module_srl);
+		$module_info = $this->getEditableBoard($module_srl);
+		if($module_info instanceof BaseObject) return $module_info;
 		if($module_info->mid != $mid)
 		{
 			return new BaseObject(-1, 'msg_invalid_request');

@@ -7,6 +7,32 @@
  */
 class page extends ModuleObject
 {
+	/** Check the requested page itself, regardless of the mid used to route here. */
+	protected function getManagedPageInfo($module_srl)
+	{
+		if(!is_scalar($module_srl) || !preg_match('/^[1-9][0-9]*$/D', (string)$module_srl))
+		{
+			return new BaseObject(-1, 'msg_invalid_request');
+		}
+		$oModuleModel = getModel('module');
+		$module_info = $oModuleModel->getModuleInfoByModuleSrl($module_srl);
+		if(!$module_info || $module_info->module !== 'page' || (string)$module_info->module_srl !== (string)$module_srl)
+		{
+			return new BaseObject(-1, 'msg_invalid_request');
+		}
+		$logged_info = Context::get('logged_info');
+		if(!Context::get('is_logged') || empty($logged_info->member_srl))
+		{
+			return new BaseObject(-1, 'msg_not_permitted');
+		}
+		$grant = $oModuleModel->getGrant($module_info, $logged_info);
+		if(empty($grant->access) || empty($grant->manager))
+		{
+			return new BaseObject(-1, 'msg_not_permitted');
+		}
+		return $module_info;
+	}
+
 	/** Resolve the path that may be saved or rendered. Empty settings are allowed. */
 	public static function resolveExternalPath($path)
 	{

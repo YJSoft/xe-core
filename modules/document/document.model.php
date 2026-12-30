@@ -937,6 +937,18 @@ class documentModel extends document
 	{
 		if(!Context::get('is_logged')) return new BaseObject(-1,'msg_not_permitted');
 		$module_srl = Context::get('module_srl');
+		if(!is_scalar($module_srl) || !preg_match('/^[1-9][0-9]*$/D', (string)$module_srl))
+		{
+			return new BaseObject(-1, 'msg_invalid_request');
+		}
+		$oModuleModel = getModel('module');
+		$module_info = $oModuleModel->getModuleInfoByModuleSrl($module_srl);
+		if(!$module_info || (string)$module_info->module_srl !== (string)$module_srl)
+		{
+			return new BaseObject(-1, 'msg_invalid_request');
+		}
+		$grant = $oModuleModel->getGrant($module_info, Context::get('logged_info'));
+		if(empty($grant->manager)) return new BaseObject(-1, 'msg_not_permitted');
 		$categories= $this->getCategoryList($module_srl);
 		$lang = Context::get('lang');
 		// No additional category
@@ -1027,7 +1039,15 @@ class documentModel extends document
 		$oMemberModel = getModel('member');
 		// Get information on the menu for the parameter settings
 		$module_srl = Context::get('module_srl');
+		if(!is_scalar($module_srl) || !preg_match('/^[1-9][0-9]*$/D', (string)$module_srl))
+		{
+			return new BaseObject(-1, 'msg_invalid_request');
+		}
 		$module_info = $oModuleModel->getModuleInfoByModuleSrl($module_srl);
+		if(!$module_info || (string)$module_info->module_srl !== (string)$module_srl)
+		{
+			return new BaseObject(-1, 'msg_invalid_request');
+		}
 		// Check permissions
 		$grant = $oModuleModel->getGrant($module_info, Context::get('logged_info'));
 		if(!$grant->manager) return new BaseObject(-1,'msg_not_permitted');

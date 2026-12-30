@@ -59,17 +59,31 @@ class widgetAdminView extends widget
 	function dispWidgetAdminAddContent()
 	{
 		$module_srl = Context::get('module_srl');
-		if(!$module_srl) return $this->stop("msg_invalid_request");
+		if(!is_scalar($module_srl) || !preg_match('/^[1-9][0-9]*$/D', (string)$module_srl)) return $this->stop('msg_invalid_request');
+		$module_srl = (string)$module_srl;
+		$logged_info = Context::get('logged_info');
+		if(!$logged_info || !$logged_info->member_srl) return $this->stop('msg_not_permitted');
+
+		$oModuleModel = getModel('module');
+		$module_info = $oModuleModel->getModuleInfoByModuleSrl($module_srl, array('module_srl', 'module', 'mid'));
+		if($module_info && $module_info->module_srl && $module_info->module === 'page')
+		{
+			$grant = $oModuleModel->getGrant($module_info, $logged_info);
+			if(!$grant->manager) return $this->stop('msg_not_permitted');
+		}
+		else
+		{
+			// Faceoff layouts are edited by site administrators, not unrelated module managers.
+			$oLayoutModel = getModel('layout');
+			$layout_info = $oLayoutModel->getLayout($module_srl);
+			if(!$layout_info || $layout_info->type !== 'faceoff' || $logged_info->is_admin !== 'Y') return $this->stop('msg_not_permitted');
+		}
 
 		$document_srl = Context::get('document_srl');
 		$oDocumentModel = getModel('document');
 		$oDocument = $oDocumentModel->getDocument($document_srl);
-		if($oDocument->isExists() && !$oDocument->isGranted()) return $this->stop('msg_not_permitted');
+		if($oDocument->isExists() && ((string)$oDocument->get('module_srl') !== $module_srl || !$oDocument->isGranted())) return $this->stop('msg_not_permitted');
 		Context::set('oDocument', $oDocument);
-
-		$oModuleModel = getModel('module');
-		$columnList = array('module_srl', 'mid');
-		$module_info = $oModuleModel->getModuleInfoByModuleSrl($module_srl, $columnList);
 		Context::set('module_info', $module_info);
 		// Editors settings of the module by calling getEditor
 		$oEditorModel = getModel('editor');

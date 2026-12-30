@@ -1415,26 +1415,28 @@ class commentController extends comment
 		}
 
 		$commentSrls = Context::get('comment_srls');
-		if($commentSrls)
-		{
-			$commentSrlList = explode(',', $commentSrls);
-		}
+		$commentSrlList = is_scalar($commentSrls) && $commentSrls !== '' ? explode(',', (string)$commentSrls) : array();
 
 		if(count($commentSrlList) > 0)
 		{
 			$oCommentModel = getModel('comment');
-			$commentList = $oCommentModel->getComments($commentSrlList);
+			$columnList = array('comment_srl', 'document_srl', 'module_srl', 'member_srl', 'content', 'nick_name', 'is_secret', 'status');
+			$comments = $oCommentModel->getComments($commentSrlList, $columnList);
+			$commentList = array();
 
-			if(is_array($commentList))
+			foreach((array)$comments as $key => $value)
 			{
-				foreach($commentList as $value)
+				if(!$value->isGranted())
 				{
-					if(!$value->isGranted())
-					{
-						return new BaseObject(-1, 'msg_not_permitted');
-					}
-					$value->content = strip_tags($value->content);
+					return new BaseObject(-1, 'msg_not_permitted');
 				}
+				$item = new stdClass();
+				$item->comment_srl = $value->comment_srl;
+				$item->content = strip_tags($value->get('content'));
+				$item->nick_name = $value->get('nick_name');
+				$item->is_secret = $value->get('is_secret');
+				$item->status = $value->get('status');
+				$commentList[$key] = $item;
 			}
 		}
 		else

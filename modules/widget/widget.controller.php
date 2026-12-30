@@ -71,12 +71,13 @@ class widgetController extends widget
 
 		if(!in_array($widget,array('widgetBox','widgetContent')) && !Context::get('skin')) return new BaseObject(-1,Context::getLang('msg_widget_skin_is_null'));
 
-		$attribute = $this->arrangeWidgetVars($widget, Context::getRequestVars(), $vars);
-		// Wanted results
-		if($widget === 'widgetContent' && !empty($vars->document_srl))
+		// Validate the source before arrangeWidgetVars() can invalidate a widget cache.
+		$source_srl = Context::get('document_srl');
+		if($widget === 'widgetContent' && $source_srl)
 		{
+			if(!is_scalar($source_srl) || !preg_match('/^[1-9][0-9]*$/D', (string)$source_srl)) return new BaseObject(-1, 'msg_invalid_request');
 			$oDocumentModel = getModel('document');
-			$oDocument = $oDocumentModel->getDocument($vars->document_srl);
+			$oDocument = $oDocumentModel->getDocument($source_srl);
 			if(!$oDocument->isExists()) return new BaseObject(-1, 'msg_invalid_request');
 
 			// Xnaru's isAccessible() only checks the password session, not module grants.
@@ -90,6 +91,7 @@ class widgetController extends widget
 				return new BaseObject(-1, 'msg_not_permitted');
 			}
 		}
+		$attribute = $this->arrangeWidgetVars($widget, Context::getRequestVars(), $vars);
 		$widget_code = $this->execute($widget, $vars, true, false);
 
 		$oModuleController = getController('module');
@@ -530,6 +532,7 @@ class widgetController extends widget
 					{
 						$oDocumentModel = getModel('document');
 						$oDocument = $oDocumentModel->getDocument($args->document_srl);
+						if(!$oDocument->isAccessible(true)) return '';
 						$body = $oDocument->getContent(false,false,false, false);
 					}
 					else
@@ -570,6 +573,7 @@ class widgetController extends widget
 					{
 						$oDocumentModel = getModel('document');
 						$oDocument = $oDocumentModel->getDocument($args->document_srl);
+						if(!$oDocument->isAccessible(true)) return '';
 						$body = $oDocument->getContent(false,false,false);
 					}
 					else

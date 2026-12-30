@@ -11,6 +11,22 @@ class pageAdminView extends page
 	var $list_count = 20;
 	var $page_count = 10;
 
+	private function validatePageTarget()
+	{
+		$module_srl = Context::get('module_srl');
+		if(!$module_srl && !empty($this->module_info->module_srl))
+		{
+			$module_srl = $this->module_info->module_srl;
+		}
+		$page_info = $this->getManagedPageInfo($module_srl);
+		if(!($page_info instanceof BaseObject))
+		{
+			$this->module_info = $page_info;
+			Context::set('module_info', $page_info);
+		}
+		return $page_info;
+	}
+
 	/**
 	 * @brief Initialization
 	 */
@@ -23,11 +39,11 @@ class pageAdminView extends page
 		// module_srl two come over to save the module, putting the information in advance
 		if($module_srl)
 		{
-			$module_info = $oModuleModel->getModuleInfoByModuleSrl($module_srl);
-			if(!$module_info)
+			$module_info = $this->getManagedPageInfo($module_srl);
+			if($module_info instanceof BaseObject)
 			{
-				Context::set('module_srl','');
-				$this->act = 'list';
+				$this->stop('msg_not_permitted');
+				return;
 			}
 			else
 			{
@@ -99,9 +115,10 @@ class pageAdminView extends page
 	{
 		// Get module_srl by GET parameter
 		$module_srl = Context::get('module_srl');
-		$module_info = Context::get('module_info');
 		// If you do not value module_srl just showing the index page
 		if(!$module_srl) return $this->dispPageAdminContent();
+		$module_info = $this->validatePageTarget();
+		if($module_info instanceof BaseObject) return $module_info;
 		// If the layout is destined to add layout information haejum (layout_title, layout)
 		if($module_info->layout_srl)
 		{
@@ -161,6 +178,8 @@ class pageAdminView extends page
 
 	function dispPageAdminMobileContent()
 	{
+		$page_info = $this->validatePageTarget();
+		if($page_info instanceof BaseObject) return $page_info;
 		if($this->module_info->page_type == 'OUTSIDE')
 		{
 			return $this->stop(-1, 'msg_invalid_request');
@@ -197,6 +216,8 @@ class pageAdminView extends page
 
 	function dispPageAdminMobileContentModify()
 	{
+		$page_info = $this->validatePageTarget();
+		if($page_info instanceof BaseObject) return $page_info;
 		Context::set('module_info', $this->module_info);
 
 		if ($this->module_info->page_type == 'WIDGET')
@@ -205,7 +226,7 @@ class pageAdminView extends page
 		}
 		else if ($this->module_info->page_type == 'ARTICLE')
 		{
-			$this->_setArticleTypeContentModify(true);
+			return $this->_setArticleTypeContentModify(true);
 		}
 	}
 
@@ -214,6 +235,8 @@ class pageAdminView extends page
 	 */
 	function dispPageAdminContentModify()
 	{
+		$page_info = $this->validatePageTarget();
+		if($page_info instanceof BaseObject) return $page_info;
 		// Set the module information
 		Context::set('module_info', $this->module_info);
 
@@ -223,7 +246,7 @@ class pageAdminView extends page
 		}
 		else if ($this->module_info->page_type == 'ARTICLE')
 		{
-			$this->_setArticleTypeContentModify();
+			return $this->_setArticleTypeContentModify();
 		}
 	}
 
@@ -265,7 +288,6 @@ class pageAdminView extends page
 	function _setArticleTypeContentModify($isMobile = false)
 	{
 		$oDocumentModel = getModel('document');
-		$oDocument = $oDocumentModel->getDocument(0, true);
 
 		if($isMobile)
 		{
@@ -278,20 +300,23 @@ class pageAdminView extends page
 			$target = 'document_srl';
 		}
 
-		if($this->module_info->{$target})
+		$document_srl = !empty($this->module_info->{$target}) ? $this->module_info->{$target} : Context::get('document_srl');
+		if($document_srl)
 		{
-			$document_srl = $this->module_info->{$target};
-			$oDocument->setDocument($document_srl);
-			Context::set('document_srl', $document_srl);
-		} 
-		else if(Context::get('document_srl'))
-		{
-			$document_srl = Context::get('document_srl');
-			$oDocument->setDocument($document_srl);
+			if(!is_scalar($document_srl) || !preg_match('/^[1-9][0-9]*$/D', (string)$document_srl))
+			{
+				return new BaseObject(-1, 'msg_invalid_request');
+			}
+			$oDocument = $oDocumentModel->getDocument($document_srl, true);
+			if(!$oDocument->isExists() || (string)$oDocument->get('module_srl') !== (string)$this->module_info->module_srl || !$oDocument->isGranted())
+			{
+				return new BaseObject(-1, 'msg_not_permitted');
+			}
 			Context::set('document_srl', $document_srl);
 		}
 		else
 		{
+			$oDocument = $oDocumentModel->getDocument(0, true);
 			$oDocument->add('module_srl', $this->module_info->module_srl);
 		}
 
