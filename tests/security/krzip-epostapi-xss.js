@@ -43,7 +43,9 @@ function check(scriptName) {
 	var closeCount = 0;
 	function jQuery(element) {
 		if (element instanceof Element) return element;
-		if (element === "<li>") return new Element("li");
+		if (element === "<li>" || element === "<strong>" || element === "<br>") {
+			return new Element(element.slice(1, -1));
+		}
 		throw new Error("Unexpected jQuery selector: " + element);
 	}
 	jQuery.fn = {};
@@ -51,6 +53,13 @@ function check(scriptName) {
 	var context = {
 		jQuery: jQuery,
 		window: popup,
+		document: {
+			createTextNode: function (value) {
+				var node = new Element("#text");
+				node.textValue = String(value);
+				return node;
+			}
+		},
 		opener: {
 			jQuery: function (selector) {
 				parentCalls.push({selector: selector});
@@ -73,7 +82,17 @@ function check(scriptName) {
 	elements[".krzip-search"].trigger("click");
 	var results = elements[".krzip-addressList"];
 	assert.strictEqual(results.items.length, 1, scriptName + " renders one address");
-	assert.strictEqual(results.items[0].textValue, maliciousAddress.join(" "), scriptName + " renders address as text");
+	var children = results.items[0].items;
+	assert.deepStrictEqual(children.map(function (node) { return node.name; }),
+		["strong", "#text", "strong", "#text", "br", "#text", "#text", "br", "#text"],
+		scriptName + " preserves emphasis, spacing and line breaks");
+	assert.strictEqual(children[0].textValue, "(12345)", scriptName + " displays postcode first");
+	assert.strictEqual(children[1].textValue + children[3].textValue + children[6].textValue, "   ",
+		scriptName + " preserves separators around the original line breaks");
+	assert.strictEqual(children[2].textValue, maliciousAddress[1] + "(추가)",
+		scriptName + " keeps the extra address with the road name as safe text");
+	assert.strictEqual(children[5].textValue, maliciousAddress[2], scriptName + " follows with the jibun address");
+	assert.strictEqual(children[8].textValue, maliciousAddress[3], scriptName + " ends with the detail address");
 
 	function select() { results.handlers.click.call(results.items[0], {}); }
 	popup.name = "<img src=x onerror=alert(2)>";
@@ -91,10 +110,12 @@ function check(scriptName) {
 	assert.strictEqual(parentCalls[0].address, maliciousAddress);
 	assert.strictEqual(closeCount, 1);
 
-	addressList = [["54321", "두 번째 검색"]];
+	addressList = [["54321", "두 번째 검색", "지번", "", "부가"]];
 	elements[".krzip-search"].trigger("click");
 	assert.strictEqual(results.items.length, 1, scriptName + " replaces old search results");
-	assert.strictEqual(results.items[0].textValue, "54321 두 번째 검색");
+	assert.strictEqual(results.items[0].items[0].textValue, "(54321)");
+	assert.strictEqual(results.items[0].items[2].textValue, "두 번째 검색(부가)");
+	assert.strictEqual(results.items[0].items[5].textValue, "지번");
 	failSearch = true;
 	elements[".krzip-search"].trigger("click");
 	assert.strictEqual(results.items.length, 0, scriptName + " clears failed search results");

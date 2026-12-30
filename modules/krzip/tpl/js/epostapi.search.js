@@ -23,7 +23,16 @@
 					ui.addressList.empty();
 					for(var i = 0; i < address_list.length; i++) {
 						var val = address_list[i];
-						var $li = $("<li>").data("index", i).text(val.join(" "));
+						var $li = $("<li>").data("index", i);
+						$li.append($("<strong>").text("(" + val[0] + ")"));
+						$li.append(document.createTextNode(" "));
+						$li.append($("<strong>").text(val[1] + "(" + val[4] + ")"));
+						$li.append(document.createTextNode(" "));
+						$li.append($("<br>"));
+						$li.append(document.createTextNode(val[2]));
+						$li.append(document.createTextNode(" "));
+						$li.append($("<br>"));
+						$li.append(document.createTextNode(val[3]));
 						ui.addressList.append($li);
 					}
 				},
