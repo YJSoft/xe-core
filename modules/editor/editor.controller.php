@@ -397,12 +397,20 @@ class editorController extends editor
 		$saved_doc = $oEditorModel->getSavedDoc(null);
 		if(!$saved_doc) return new BaseObject(-1, 'msg_not_permitted');
 
-		// Only an editor already authorized for uploads may restore its attachment target.
+		// A comment editor or a revoked group can leave an enabled session for this module.
+		// Recheck the document upload grant before retargeting that session.
 		$upload_info = isset($_SESSION['upload_info'][$editor_sequence]) ? $_SESSION['upload_info'][$editor_sequence] : null;
 		if(!empty($upload_info->enabled) && isset($upload_info->module_srl) && (int)$upload_info->module_srl === (int)$saved_doc->module_srl)
 		{
-			$oFileController = getController('file');
-			$oFileController->setUploadInfo($editor_sequence, $saved_doc->document_srl, intval($saved_doc->module_srl));
+			if($oEditorModel->isFileUploadAllowed($saved_doc->module_srl, 'document'))
+			{
+				$oFileController = getController('file');
+				$oFileController->setUploadInfo($editor_sequence, $saved_doc->document_srl, intval($saved_doc->module_srl));
+			}
+			else
+			{
+				$_SESSION['upload_info'][$editor_sequence]->enabled = false;
+			}
 		}
 		$this->add("editor_sequence", $editor_sequence);
 		$this->add("key", escape($primary_key));
