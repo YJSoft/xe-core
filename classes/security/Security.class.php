@@ -328,7 +328,7 @@ class Security
 	{
 		if(is_string($var))
 		{
-			if(strncmp('$user_lang->', $var, 12) !== 0)
+			if(!preg_match('/\A\$user_lang->[a-z0-9_]+\z/i', $var))
 			{
 				$var = htmlspecialchars($var, ENT_COMPAT | ENT_HTML401, 'UTF-8', false);
 			}

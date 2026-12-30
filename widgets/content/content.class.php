@@ -900,7 +900,7 @@ class contentItem extends BaseObject
 		if($cut_size) $nick_name = cut_str($this->get('nick_name'), $cut_size, $tail);
 		else $nick_name = $this->get('nick_name');
 
-		return $nick_name;
+		return htmlspecialchars($nick_name, ENT_COMPAT | ENT_HTML401, 'UTF-8', false);
 	}
 	function getAuthorSite()
 	{

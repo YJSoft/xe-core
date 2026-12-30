@@ -788,7 +788,7 @@ class mcontentItem extends BaseObject
 	}
 	function getNickName()
 	{
-		return $this->get('nick_name');
+		return htmlspecialchars($this->get('nick_name'), ENT_COMPAT | ENT_HTML401, 'UTF-8', false);
 	}
 	function getAuthorSite()
 	{
