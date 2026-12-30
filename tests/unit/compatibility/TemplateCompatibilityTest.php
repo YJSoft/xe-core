@@ -94,14 +94,23 @@ class TemplateCompatibilityTest extends CompatibilityTestCase
 		$this->assertTrue($start !== false, 'The board tag section must exist in ' . $skin);
 		$end = strpos($source, '<a class="document_', $start);
 		$this->assertTrue($end !== false, 'The board tag section must have an end in ' . $skin);
+		$module = new CompatibilityTagModuleModel();
+		$this->useModuleFixture('module', $module);
 		$document = new documentItem();
-		$document->add('tag_list', $tags);
+		$document->document_srl = 10;
+		$document->adds((object)array('module_srl' => 1, 'status' => 'PUBLIC', 'tag_list' => $tags));
 		Context::set('oDocument', $document, false);
 		Context::set('site_module_info', (object)array('domain' => ''), false);
 		$_SERVER['REQUEST_METHOD'] = 'GET';
 		$html = $this->render(substr($source, $start, $end - $start));
 		$this->assertSame(!empty($tags), strpos($html, 'class="tags"') !== false);
-		if($tags) $this->assertTrue(strpos($html, 'regression') !== false);
+		if($tags)
+		{
+			$this->assertTrue(strpos($html, 'regression') !== false);
+			$module->listAllowed = false;
+			$html = $this->render(substr($source, $start, $end - $start));
+			$this->assertFalse(strpos($html, 'regression') !== false);
+		}
 	}
 
 	public function testPointGroupTemplateAcceptsMissingConfiguration()
@@ -293,4 +302,12 @@ class TemplateCompatibilityTest extends CompatibilityTestCase
 			$this->assertSame($dismissible, strpos($html, 'security_patch_confirm_description') !== false);
 		}
 	}
+}
+
+/** Board grants for the live document access check in tag templates. */
+class CompatibilityTagModuleModel
+{
+	public $listAllowed = true;
+	function getModuleInfoByModuleSrl($module_srl) { return (object)array('module_srl' => $module_srl, 'module' => 'board'); }
+	function getGrant($module_info, $logged_info) { return (object)array('access' => true, 'list' => $this->listAllowed, 'view' => true); }
 }

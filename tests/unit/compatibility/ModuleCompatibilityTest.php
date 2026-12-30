@@ -715,7 +715,7 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 		$_SERVER['REQUEST_METHOD'] = 'GET';
 		$document = new documentItem();
 		$document->document_srl = 10;
-		$document->adds((object)array('title' => 'Article', 'content' => 'Article body', 'nick_name' => 'Author', 'is_secret' => 'N', 'uploaded_count' => 0, 'lang_code' => 'en', 'regdate' => '20260101000000', 'last_update' => '20260102000000'));
+		$document->adds((object)array('module_srl' => 1, 'status' => 'PUBLIC', 'title' => 'Article', 'content' => 'Article body', 'nick_name' => 'Author', 'is_secret' => 'N', 'uploaded_count' => 0, 'lang_code' => 'en', 'regdate' => '20260101000000', 'last_update' => '20260102000000'));
 		Context::set('oDocument', $document, false);
 		foreach(array(null, array('PHP', 'XE')) as $tags)
 		{
@@ -728,6 +728,28 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 			$this->assertSame(array('article'), $meta['og:type']);
 			$this->assertSame($tags ? $tags : array(), isset($meta['article:tag']) ? $meta['article:tag'] : array());
 		}
+	}
+
+	public function testPublicBoardGrantDefaultsKeepDocumentAccessible()
+	{
+		$db = $this->useQueryFixture();
+		$db->responses['module.getModuleGrants'] = array();
+		$module = new CompatibilityPublicBoardModel();
+		$this->useModuleFixture('module', $module);
+		$guest = (object)array('member_srl' => 0, 'is_admin' => 'N', 'group_list' => array());
+		Context::set('logged_info', $guest, false);
+		Context::set('is_logged', false, false);
+		Context::set('site_module_info', (object)array('site_srl' => 0), false);
+		$grant = $module->getGrant($module->boardInfo, $guest);
+		$this->assertTrue($grant->access);
+		$this->assertTrue($grant->list);
+		$this->assertTrue($grant->view);
+		$document = new documentItem();
+		$document->document_srl = 10;
+		$document->adds((object)array('module_srl' => 100, 'status' => 'PUBLIC'));
+		$this->assertTrue($document->isAccessible(true));
+		$db->responses['module.getModuleGrants'] = array((object)array('name' => 'list', 'group_srl' => -1));
+		$this->assertFalse($document->isAccessible(true));
 	}
 }
 
@@ -760,6 +782,23 @@ class CompatibilitySeoModuleModel extends CompatibilityModuleModel
 	public function getModuleInfoByModuleSrl($module_srl, $columnList = array()) { return (object)array('module_srl' => $module_srl, 'module' => 'board', 'site_srl' => 0); }
 	public function getModuleActionXml($module) { return (object)array('grant' => (object)array('list' => true, 'view' => true)); }
 	public function getGrant($module_info, $member_info, $xml_info = '') { return (object)array('access' => true, 'list' => true, 'view' => true, 'manager' => false); }
+}
+
+class CompatibilityPublicBoardModel extends CompatibilityModuleModel
+{
+	public $boardInfo;
+	function __construct() { $this->boardInfo = (object)array('module_srl' => 100, 'module' => 'board', 'site_srl' => 0, 'consultation' => 'N'); }
+	function getModuleInfoByModuleSrl($module_srl, $columnList = array()) { return $this->boardInfo; }
+	function getModuleActionXml($module)
+	{
+		$xml = simplexml_load_file(_XE_PATH_ . 'modules/board/conf/module.xml');
+		$info = (object)array('grant' => new stdClass());
+		foreach($xml->grants->grant as $item)
+		{
+			$info->grant->{(string)$item['name']} = (object)array('default' => (string)$item['default']);
+		}
+		return $info;
+	}
 }
 
 class CompatibilityModuleConfigController
