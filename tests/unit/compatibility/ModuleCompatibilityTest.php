@@ -158,6 +158,7 @@ class ModuleCompatibilityTest extends CompatibilityTestCase
 	public function testBoardListsNoticesByDocumentIdAndCanExcludeThemFromTheRegularList()
 	{
 		$db = $this->useQueryFixture();
+		$db->responses['module.getTriggers'] = array();
 		$view = new boardView();
 		$view->module_srl = 77;
 		$view->grant = (object)array('list' => true);
