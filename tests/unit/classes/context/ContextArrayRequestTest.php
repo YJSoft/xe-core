@@ -25,7 +25,7 @@ PHP;
 		$this->assertSame('[null,true,null,true,"Widget.done"]', trim($this->runPhp($this->bootstrappedSource($source))));
 	}
 
-	public function testArrayLanguageCookieAndSessionParametersDoNotAbortInitialization()
+	private function initializedLanguage($request)
 	{
 		$source = <<<'PHP'
 require %BOOTSTRAP%;
@@ -33,30 +33,34 @@ $_SERVER['HTTP_HOST'] = 'example.com';
 $_SERVER['REQUEST_METHOD'] = 'GET';
 $_SERVER['REQUEST_TIME'] = time();
 $_SERVER['SCRIPT_NAME'] = '/index.php';
+%REQUEST%
+Context::getInstance()->init();
+echo Context::getLangType();
+PHP;
+		return trim($this->runPhp($this->bootstrappedSource(str_replace('%REQUEST%', $request, $source))));
+	}
+
+	public function testArrayLanguageCookieAndSessionParametersDoNotAbortInitialization()
+	{
+		// The install suite can leave a site with a non-English default language.
+		$default = $this->initializedLanguage('');
+		$this->assertNotSame('', $default);
+		$request = <<<'PHP'
 $_GET['l'] = array('en');
 $_REQUEST['l'] = array('en');
 $_COOKIE['lang_type'] = array('fr');
 $_POST[session_name()] = array('invalid-session-id');
-Context::getInstance()->init();
-echo Context::getLangType();
 PHP;
-		$this->assertSame('en', trim($this->runPhp($this->bootstrappedSource($source))));
+		$this->assertSame($default, $this->initializedLanguage($request));
 	}
 
 	public function testScalarLanguageSelectionStillWorks()
 	{
-		$source = <<<'PHP'
-require %BOOTSTRAP%;
-$_SERVER['HTTP_HOST'] = 'example.com';
-$_SERVER['REQUEST_METHOD'] = 'GET';
-$_SERVER['REQUEST_TIME'] = time();
-$_SERVER['SCRIPT_NAME'] = '/index.php';
+		$request = <<<'PHP'
 $_GET['l'] = 'ko';
 $_REQUEST['l'] = 'ko';
 $_COOKIE['lang_type'] = 'en';
-Context::getInstance()->init();
-echo Context::getLangType();
 PHP;
-		$this->assertSame('ko', trim($this->runPhp($this->bootstrappedSource($source))));
+		$this->assertSame('ko', $this->initializedLanguage($request));
 	}
 }
