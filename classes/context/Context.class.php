@@ -310,14 +310,16 @@ class Context
 		$lang_supported = $this->loadLangSelected();
 
 		// Retrieve language type set in user's cookie
-		if($this->lang_type = $this->get('l'))
+		$requested_lang_type = $this->get('l');
+		if(is_string($requested_lang_type) && $requested_lang_type !== '')
 		{
-			if($_COOKIE['lang_type'] != $this->lang_type)
+			$this->lang_type = $requested_lang_type;
+			if(!isset($_COOKIE['lang_type']) || !is_string($_COOKIE['lang_type']) || $_COOKIE['lang_type'] !== $this->lang_type)
 			{
 				setcookie('lang_type', $this->lang_type, $_SERVER['REQUEST_TIME'] + 3600 * 24 * 1000);
 			}
 		}
-		elseif($_COOKIE['lang_type'])
+		elseif(isset($_COOKIE['lang_type']) && is_string($_COOKIE['lang_type']) && $_COOKIE['lang_type'] !== '')
 		{
 			$this->lang_type = $_COOKIE['lang_type'];
 		}
@@ -355,7 +357,8 @@ class Context
 			);
 		}
 
-		if($sess = $_POST[session_name()]) session_id($sess);
+		$sess = isset($_POST[session_name()]) ? $_POST[session_name()] : null;
+		if(is_string($sess) && $sess !== '') session_id($sess);
 		session_start();
 
 		// set authentication information in Context and session
@@ -1653,11 +1656,11 @@ class Context
 	public static function getJSCallbackFunc()
 	{
 		$self = self::getInstance();
-		$js_callback_func = isset($_GET['xe_js_callback']) ? $_GET['xe_js_callback'] : $_POST['xe_js_callback'];
+		$js_callback_func = isset($_GET['xe_js_callback']) ? $_GET['xe_js_callback'] : (isset($_POST['xe_js_callback']) ? $_POST['xe_js_callback'] : null);
 
-		if(!preg_match('/^[a-z0-9\.]+$/i', $js_callback_func))
+		if($js_callback_func !== null && (!is_string($js_callback_func) || !preg_match('/^[a-z0-9\.]+$/i', $js_callback_func)))
 		{
-			unset($js_callback_func);
+			$js_callback_func = null;
 			unset($_GET['xe_js_callback']);
 			unset($_POST['xe_js_callback']);
 		}
