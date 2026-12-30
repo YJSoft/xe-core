@@ -252,6 +252,11 @@ class pollController extends poll
 	function procPollViewResult()
 	{
 		$poll_srl = Context::get('poll_srl');
+		// Without this condition the optional query filter can return another poll.
+		if(!(is_int($poll_srl) || is_string($poll_srl)) || !preg_match('/^[1-9][0-9]*$/D', (string)$poll_srl))
+		{
+			return new BaseObject(-1, 'msg_invalid_request');
+		}
 		$oPollModel = getModel('poll');
 
 		$args = new stdClass;
