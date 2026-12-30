@@ -66,7 +66,7 @@ $GLOBALS['models']['module'] = $rve_modules;
 $GLOBALS['models']['document'] = $rve_documents;
 $GLOBALS['models']['comment'] = $rve_comments;
 $rve_modules->modules[100] = (object)array('module_srl' => 100, 'module' => 'board', 'consultation' => 'Y');
-$rve_modules->grants[100] = (object)array('access' => true, 'view' => true, 'manager' => false, 'consultation_read' => false, 'write_comment' => true);
+$rve_modules->grants[100] = (object)array('access' => true, 'list' => true, 'view' => true, 'manager' => false, 'consultation_read' => false, 'write_comment' => true);
 $rve_document = new RveDocument();
 $rve_documents->documents[200] = $rve_document;
 $rve_comment = new RveComment();
@@ -102,6 +102,9 @@ check($rve_document->isAccessible(true), 'Password-authorized secret documents r
 $rve_modules->grants[100]->view = false;
 check(!$rve_document->isAccessible(true), 'Password sessions cannot bypass module view grants');
 $rve_modules->grants[100]->view = true;
+$rve_modules->grants[100]->list = false;
+check(!$rve_document->isAccessible(true), 'Strict document access requires the board list grant');
+$rve_modules->grants[100]->list = true;
 $rve_document->add('status', 'PUBLIC');
 $rve_document->add('module_srl', 999);
 check(!$rve_board->dispBoardWriteComment()->toBool(), 'Comment forms reject parent documents in another module');

@@ -210,6 +210,7 @@ class documentItem extends BaseObject
 			if(!$module_info || !$module_info->module_srl) return false;
 			$grant = $oModuleModel->getGrant($module_info, Context::get('logged_info'));
 			if(empty($grant->access) || (isset($grant->view) && !$grant->view && !$this->isGranted())) return false;
+			if($module_info->module === 'board' && empty($grant->list)) return false;
 			if($module_info->module === 'board' && isset($module_info->consultation) && $module_info->consultation === 'Y' &&
 				!$this->isNotice() && empty($grant->manager) && empty($grant->consultation_read) && !$this->isGranted()) return false;
 			if(in_array($this->get('status'), array('TEMP', 'PRIVATE'), true) && !$this->isGranted()) return false;

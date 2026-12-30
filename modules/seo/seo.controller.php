@@ -240,6 +240,10 @@ class seoController extends seo
 		{
 			return false;
 		}
+		if($module_info->module === 'board' && !$oDocument->isAccessible(true))
+		{
+			return false;
+		}
 
 		$xml_info = $oModuleModel->getModuleActionXml($module_info->module);
 
