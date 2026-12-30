@@ -1,0 +1,47 @@
+<query id="getPublicFileList" action="select">
+    <tables>
+        <table name="files" alias="files" />
+        <table name="comments" alias="comments" type="left join">
+            <conditions>
+                <condition operation="equal" column="comments.comment_srl" default="files.upload_target_srl" />
+                <condition operation="equal" column="files.upload_target_type" default="com" pipe="and" />
+            </conditions>
+        </table>
+        <table name="documents" alias="documents" />
+    </tables>
+    <columns>
+        <column name="files.*" />
+    </columns>
+    <conditions>
+        <condition operation="equal" column="documents.document_srl" default="COALESCE(comments.document_srl,files.upload_target_srl)" />
+        <condition operation="equal" column="documents.module_srl" default="files.module_srl" pipe="and" />
+        <condition operation="equal" column="documents.status" default="PUBLIC" pipe="and" />
+        <condition operation="in" column="files.module_srl" var="s_module_srl" pipe="and" />
+        <condition operation="notin" column="files.module_srl" var="exclude_module_srl" pipe="and" />
+        <condition operation="equal" column="files.isvalid" var="isvalid" pipe="and" />
+        <condition operation="equal" column="files.direct_download" var="direct_download" pipe="and" />
+        <condition operation="like" column="files.source_filename" var="s_filename" pipe="and" />
+        <group pipe="and">
+            <condition operation="equal" column="files.upload_target_type" default="doc" />
+            <condition operation="more" column="comments.comment_srl" default="0" pipe="or" />
+        </group>
+        <group pipe="and">
+            <condition operation="equal" column="files.upload_target_type" default="doc" />
+            <condition operation="equal" column="comments.is_secret" default="N" pipe="or" />
+        </group>
+        <group pipe="and">
+            <condition operation="equal" column="files.upload_target_type" default="doc" />
+            <condition operation="equal" column="comments.status" default="1" pipe="or" />
+        </group>
+        <group pipe="and">
+            <condition operation="equal" column="files.upload_target_type" default="doc" />
+            <condition operation="equal" column="comments.module_srl" default="files.module_srl" pipe="or" />
+        </group>
+    </conditions>
+    <navigation>
+        <index var="sort_index" default="files.file_srl" order="desc" />
+        <list_count var="list_count" default="20" />
+        <page_count var="page_count" default="10" />
+        <page var="page" default="1" />
+    </navigation>
+</query>
